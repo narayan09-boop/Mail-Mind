@@ -1,0 +1,92 @@
+[
+  {
+    "id": "eval_01",
+    "sender": "Sarah Connor <sarah.connor@northstar.co>",
+    "subject": "Urgent: Q4 Marketing Campaign Sign-off Needed",
+    "date": "2026-10-15T09:30:00Z",
+    "body": "Alex, we need your final sign-off on the Q4 paid acquisition budget ($145,000) by 2:00 PM today. If we do not submit by 2:00 PM, Northstar will lose our booked production slot for November. Please confirm approval directly on this thread.",
+    "ground_truth": {
+      "category": "Work",
+      "priority": "critical",
+      "has_task": true,
+      "expected_task_keyword": "sign-off",
+      "expected_deadline_text": "2:00 PM",
+      "requires_response": true
+    }
+  },
+  {
+    "id": "eval_02",
+    "sender": "Marcus Brody <m.brody@acmecorp.com>",
+    "subject": "Contract Revisions Review - Acme Corp Partnership",
+    "date": "2026-10-14T16:45:00Z",
+    "body": "Hi Alex, Our legal counsel completed the review of section 4.2 regarding indemnity terms. Can we sync tomorrow at 10:00 AM EDT for 30 minutes to finalize before Thursday's board vote? Let me know if this slot works.",
+    "ground_truth": {
+      "category": "Meetings",
+      "priority": "high",
+      "has_task": true,
+      "expected_task_keyword": "sync",
+      "expected_deadline_text": "10:00 AM",
+      "requires_response": true
+    }
+  },
+  {
+    "id": "eval_03",
+    "sender": "Amazon Web Services <billing@amazon.com>",
+    "subject": "AWS Cloud Invoice - Payment Due October 24",
+    "date": "2026-10-14T12:00:00Z",
+    "body": "Dear Customer, Your AWS invoice for September 2026 is now available. Account ID: 9842-1204-5511. Total Amount: $2,840.00 USD. Payment Due Date: October 24, 2026. Auto-pay will process on the due date.",
+    "ground_truth": {
+      "category": "Finance",
+      "priority": "high",
+      "has_task": true,
+      "expected_task_keyword": "invoice",
+      "expected_deadline_text": "October 24",
+      "requires_response": false
+    }
+  },
+  {
+    "id": "eval_04",
+    "sender": "Elena Rostova <elena@talentforge.io>",
+    "subject": "Candidate Shortlist: Senior Backend Engineer",
+    "date": "2026-10-14T08:00:00Z",
+    "body": "Hi Alex, We screened 22 applicants and selected the top 4 candidates for your engineering team. Please review their profiles by Wednesday evening so we can schedule technical screens. Thanks, Elena",
+    "ground_truth": {
+      "category": "Applications",
+      "priority": "high",
+      "has_task": true,
+      "expected_task_keyword": "review",
+      "expected_deadline_text": "Wednesday evening",
+      "requires_response": true
+    }
+  },
+  {
+    "id": "eval_05",
+    "sender": "TechSummit Network <events@techsummit.io>",
+    "subject": "Invitation: AI Infrastructure Summit 2026",
+    "date": "2026-10-13T14:00:00Z",
+    "body": "Join 2,000 engineering leaders at the annual AI Infrastructure Summit in San Francisco or online. Early bird registration ends this Friday.",
+    "ground_truth": {
+      "category": "Promotions",
+      "priority": "low",
+      "has_task": false,
+      "expected_task_keyword": "",
+      "expected_deadline_text": "Friday",
+      "requires_response": false
+    }
+  },
+  {
+    "id": "eval_06",
+    "sender": "David Zhang <david.zhang@gmail.com>",
+    "subject": "Catch up next weekend?",
+    "date": "2026-10-13T10:15:00Z",
+    "body": "Hey Alex, Long time no see! Hope work at Northstar is going well. Are you free for dinner next Saturday around 7 PM? Let me know!",
+    "ground_truth": {
+      "category": "Personal",
+      "priority": "medium",
+      "has_task": false,
+      "expected_task_keyword": "",
+      "expected_deadline_text": "Saturday",
+      "requires_response": true
+    }
+  }
+]
