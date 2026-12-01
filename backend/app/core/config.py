@@ -1,8 +1,9 @@
 import os
 import secrets
 from typing import List
+from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 from pydantic_settings import BaseSettings
-from pydantic import Field, field_validator
+from pydantic import Field, field_validator, model_validator
 
 
 class Settings(BaseSettings):
@@ -35,7 +36,7 @@ class Settings(BaseSettings):
         description="Base64 32-byte key for AES-Fernet token encryption"
     )
 
-    # Database: Supports SQLite (aiosqlite) for zero-setup local dev/test, and PostgreSQL (asyncpg) for production/docker
+    # Database: Supports SQLite (aiosqlite) for zero-setup local dev/test, and PostgreSQL (asyncpg) for production/Render
     DATABASE_URL: str = Field(
         default="sqlite+aiosqlite:///./mailmind.db",
         description="Async database connection string"
@@ -44,6 +45,7 @@ class Settings(BaseSettings):
         default="sqlite:///./mailmind.db",
         description="Sync database connection string for Alembic"
     )
+    DATABASE_SSL: bool = Field(default=False)
 
     # MongoDB Configuration
     MONGODB_URI: str = Field(
@@ -98,6 +100,52 @@ class Settings(BaseSettings):
         "http://127.0.0.1:8443",
         "http://localhost:3000",
     ]
+    CORS_ORIGIN_REGEX: str = Field(
+        default=r"^https://.*\.vercel\.app$",
+        description="Optional regex for allowed CORS origins (e.g. Vercel preview & production domains)"
+    )
+
+    @field_validator("CORS_ORIGINS", mode="before")
+    @classmethod
+    def parse_cors_origins(cls, v):
+        if isinstance(v, str):
+            raw = v.strip()
+            if raw.startswith("["):
+                import json
+                return json.loads(raw)
+            return [item.strip().rstrip("/") for item in raw.split(",") if item.strip()]
+        return v
+
+    @model_validator(mode="after")
+    def normalize_production_settings(self):
+        # 1. Ensure FRONTEND_URL has no trailing slash and is allowed in CORS_ORIGINS
+        if self.FRONTEND_URL:
+            self.FRONTEND_URL = self.FRONTEND_URL.strip().rstrip("/")
+            if self.FRONTEND_URL and self.FRONTEND_URL not in self.CORS_ORIGINS:
+                self.CORS_ORIGINS = [*self.CORS_ORIGINS, self.FRONTEND_URL]
+
+        # 2. Normalize Render / cloud postgres:// or postgresql:// URLs for SQLAlchemy asyncpg
+        db_url = (self.DATABASE_URL or "").strip()
+        if db_url.startswith("postgres://") or db_url.startswith("postgresql://"):
+            if db_url.startswith("postgres://"):
+                db_url = "postgresql+asyncpg://" + db_url[len("postgres://"):]
+            elif db_url.startswith("postgresql://") and "+asyncpg" not in db_url:
+                db_url = "postgresql+asyncpg://" + db_url[len("postgresql://"):]
+
+            parsed = urlparse(db_url)
+            q_params = parse_qsl(parsed.query, keep_blank_values=True)
+            filtered_params = []
+            for k, val in q_params:
+                if k.lower() == "sslmode":
+                    if val.lower() in ("require", "verify-ca", "verify-full"):
+                        self.DATABASE_SSL = True
+                else:
+                    filtered_params.append((k, val))
+            if parsed.hostname and parsed.hostname.endswith(".render.com"):
+                self.DATABASE_SSL = True
+            self.DATABASE_URL = urlunparse(parsed._replace(query=urlencode(filtered_params)))
+
+        return self
 
     model_config = {
         "env_file": ".env",

@@ -49,6 +49,7 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=settings.CORS_ORIGINS,
+    allow_origin_regex=settings.CORS_ORIGIN_REGEX or None,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -57,10 +58,12 @@ app.add_middleware(
 
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
+    import re
     logger.error(f"Unhandled exception on {request.method} {request.url.path}: {exc}", exc_info=True)
     headers = {}
     origin = request.headers.get("origin")
-    if origin and (origin in settings.CORS_ORIGINS or "*" in settings.CORS_ORIGINS):
+    regex_ok = bool(origin and settings.CORS_ORIGIN_REGEX and re.match(settings.CORS_ORIGIN_REGEX, origin))
+    if origin and (origin in settings.CORS_ORIGINS or "*" in settings.CORS_ORIGINS or regex_ok):
         headers["Access-Control-Allow-Origin"] = origin
         headers["Access-Control-Allow-Credentials"] = "true"
     return JSONResponse(
