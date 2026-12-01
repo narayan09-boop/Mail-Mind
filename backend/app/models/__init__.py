@@ -7,6 +7,7 @@ from backend.app.models.summary import Summary
 from backend.app.models.draft import ReplyDraft
 from backend.app.models.briefing import DailyBriefing
 from backend.app.models.log import AIProcessingLog
+from backend.app.models.workspace import CalendarEventRecord, UserPreference, AgentMessage, EmailRule, VipContact
 
 __all__ = [
     "Base",
@@ -22,4 +23,9 @@ __all__ = [
     "ReplyDraft",
     "DailyBriefing",
     "AIProcessingLog",
+    "CalendarEventRecord",
+    "UserPreference",
+    "AgentMessage",
+    "EmailRule",
+    "VipContact",
 ]

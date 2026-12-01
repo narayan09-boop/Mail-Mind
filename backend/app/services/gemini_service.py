@@ -21,6 +21,27 @@ from backend.app.prompts.intelligence import (
 )
 
 
+from pydantic import BaseModel, Field
+
+
+class BriefingCriticalItem(BaseModel):
+    title: str
+    meta: str = "Due today"
+    detail: str = ""
+
+
+class BriefingWaitingItem(BaseModel):
+    subject: str
+    sender: str = "Collaborator"
+    status: str = "Awaiting response"
+
+
+class BriefingSynthesisOutput(BaseModel):
+    executive_summary: str = Field(description="2-3 sentences capturing primary focus of the day and critical blockers.")
+    critical_items: List[BriefingCriticalItem] = Field(default_factory=list)
+    waiting_on_responses: List[BriefingWaitingItem] = Field(default_factory=list)
+
+
 class GeminiService:
     """Dedicated AI service layer interfacing with Google Gemini API with robust
 
@@ -66,8 +87,8 @@ class GeminiService:
                     email_content=wrap_untrusted_content(body_text),
                 )
                 
-                # Request structured JSON using Gemini
-                response = self._client.models.generate_content(
+                # Request structured JSON using Gemini asynchronously
+                response = await self._client.aio.models.generate_content(
                     model=self.model_name,
                     contents=prompt,
                     config={
@@ -127,7 +148,7 @@ class GeminiService:
                     defense_preamble=DEFENSE_PREAMBLE,
                     thread_messages="\n".join(formatted_msgs),
                 )
-                response = self._client.models.generate_content(
+                response = await self._client.aio.models.generate_content(
                     model=self.model_name,
                     contents=prompt,
                     config={
@@ -184,7 +205,7 @@ class GeminiService:
                     style=style,
                     user_instructions=user_instructions or "None provided.",
                 )
-                response = self._client.models.generate_content(
+                response = await self._client.aio.models.generate_content(
                     model=self.model_name,
                     contents=prompt,
                 )
@@ -194,14 +215,66 @@ class GeminiService:
 
         # Fallback template replies based on style
         sender_first_name = sender.split()[0] if sender else "there"
+        sign_off_name = recipient.split()[0] if recipient and "@" not in recipient else (recipient.split("@")[0].title() if recipient else "Best")
         if style == "concise":
-            return f"Hi {sender_first_name},\n\nThanks for following up on this. I have received your message and will review the details today.\n\nBest,\nAlex"
+            return f"Hi {sender_first_name},\n\nThanks for following up on this. I have received your message and will review the details today.\n\nBest,\n{sign_off_name}"
         elif style == "friendly":
-            return f"Hi {sender_first_name},\n\nGreat to hear from you! Thanks for passing this along. Looking forward to connecting and sorting this out soon.\n\nWarm regards,\nAlex"
+            return f"Hi {sender_first_name},\n\nGreat to hear from you! Thanks for passing this along. Looking forward to connecting and sorting this out soon.\n\nWarm regards,\n{sign_off_name}"
         elif style == "follow_up":
-            return f"Hi {sender_first_name},\n\nJust wanted to follow up on this thread to confirm next steps and ensure we are aligned.\n\nThanks,\nAlex"
+            return f"Hi {sender_first_name},\n\nJust wanted to follow up on this thread to confirm next steps and ensure we are aligned.\n\nThanks,\n{sign_off_name}"
         else:
-            return f"Dear {sender_first_name},\n\nThank you for reaching out regarding {subject}. I am currently reviewing the materials and will provide our confirmation shortly.\n\nSincerely,\nAlex Kim"
+            return f"Dear {sender_first_name},\n\nThank you for reaching out regarding {subject}. I am currently reviewing the materials and will provide our confirmation shortly.\n\nSincerely,\n{sign_off_name}"
+
+    async def synthesize_daily_briefing(
+        self,
+        today_date: str,
+        emails_summary: str,
+        tasks_summary: str,
+        deadlines_summary: str,
+    ) -> Optional[BriefingSynthesisOutput]:
+        """Synthesizes a real executive daily briefing using Gemini."""
+        if not self.is_available():
+            return None
+        try:
+            prompt = DAILY_BRIEFING_PROMPT.format(
+                today_date=today_date,
+                emails_summary=emails_summary or "No recent emails.",
+                tasks_summary=tasks_summary or "No pending tasks.",
+                deadlines_summary=deadlines_summary or "No upcoming deadlines.",
+            )
+            response = await self._client.aio.models.generate_content(
+                model=self.model_name,
+                contents=prompt,
+                config={
+                    "response_mime_type": "application/json",
+                    "response_schema": BriefingSynthesisOutput,
+                },
+            )
+            return BriefingSynthesisOutput.model_validate(json.loads(response.text))
+        except Exception as e:
+            logger.warning(f"Gemini daily briefing synthesis failed, using deterministic synthesis: {e}")
+            return None
+
+    async def polish_email_text(self, text: str, instruction: str = "professional") -> str:
+        """Rewrites or polishes an email/draft body according to the requested tone/instruction."""
+        if not text.strip():
+            return text
+        if self.is_available():
+            try:
+                prompt = (
+                    "You are an executive communication editor. Rewrite the email text below following this instruction: "
+                    f"'{instruction}'. Preserve all factual details, numbers, and names. Output ONLY the rewritten email body.\n\n"
+                    f"Original text:\n{text}"
+                )
+                response = await self._client.aio.models.generate_content(
+                    model=self.model_name,
+                    contents=prompt,
+                )
+                if response.text:
+                    return response.text.strip()
+            except Exception as e:
+                logger.warning(f"Gemini polish_email_text failed: {e}")
+        return text
 
     # ----------------------------------------------------
     # Deterministic Heuristic Analysis Engine (Fallback)

@@ -22,9 +22,16 @@ class AuthService:
         self.user_repo = UserRepository(db)
         self.account_repo = AccountRepository(db)
 
-    def get_google_auth_url(self, state: Optional[str] = None) -> Dict[str, str]:
-        url, state = google_oauth.get_authorization_url(state)
-        return {"auth_url": url, "state": state}
+    def get_google_auth_url(
+        self,
+        state: Optional[str] = None,
+        redirect_origin: Optional[str] = None,
+    ) -> Dict[str, str]:
+        url, signed_state = google_oauth.get_authorization_url(
+            state=state,
+            redirect_origin=redirect_origin,
+        )
+        return {"auth_url": url, "state": signed_state}
 
     async def handle_google_callback(self, code: str, state: Optional[str] = None) -> Dict[str, Any]:
         """Exchanges Google code, provisions user, securely stores tokens, and creates session JWT."""
@@ -104,9 +111,9 @@ async def get_current_user(
     token: Optional[str] = Depends(oauth2_scheme),
     db: AsyncSession = Depends(get_db),
 ) -> User:
-    """Dependency that authenticates the user from JWT token, with automatic dev fallback."""
+    """Dependency that strictly authenticates the user from a valid Bearer JWT token."""
     user_repo = UserRepository(db)
-    
+
     if token:
         payload = decode_access_token(token)
         if payload and "sub" in payload:
@@ -115,23 +122,8 @@ async def get_current_user(
             if user and user.is_active:
                 return user
 
-    # Seamless development mode fallback: return or create the default demo user Alex Kim
-    demo_user = await user_repo.get_by_email("alex@northstar.co")
-    if not demo_user:
-        demo_user = await user_repo.create(
-            user_in=UserCreate(
-                email="alex@northstar.co",
-                full_name="Alex Kim",
-                avatar_url="https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80",
-            )
-        )
-        # Ensure default connected account exists for dev
-        account_repo = AccountRepository(db)
-        await account_repo.save_or_update_account(
-            user_id=demo_user.id,
-            account_email="alex@northstar.co",
-            access_token="mock_dev_access_token",
-            refresh_token="mock_dev_refresh_token",
-            scopes=" ".join(settings.GMAIL_SCOPES),
-        )
-    return demo_user
+    raise HTTPException(
+        status_code=status.HTTP_401_UNAUTHORIZED,
+        detail="Authentication required. Please sign in with Google.",
+        headers={"WWW-Authenticate": "Bearer"},
+    )

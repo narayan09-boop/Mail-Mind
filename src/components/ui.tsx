@@ -1,45 +1,163 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
 import { X } from 'lucide-react'
 
-export function Button({ variant = 'default', className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: 'default' | 'primary' | 'quiet' | 'danger' }) {
-  return <button className={`button button-${variant} ${className}`} {...props} />
+export function Button({
+  variant = 'default',
+  size = 'md',
+  className = '',
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
+  variant?: 'default' | 'primary' | 'quiet' | 'danger'
+  size?: 'sm' | 'md' | 'lg'
+}) {
+  const sizeCls = size === 'sm' ? 'mm-btn-sm' : size === 'lg' ? 'mm-btn-lg' : ''
+  return <button className={`mm-btn mm-btn-${variant} ${sizeCls} ${className}`} {...props} />
 }
 
-export function IconButton({ label, className = '', ...props }: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
-  return <button className={`icon-button ${className}`} aria-label={label} title={label} {...props} />
+export function IconButton({
+  label,
+  active = false,
+  className = '',
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string; active?: boolean }) {
+  return (
+    <button
+      type="button"
+      className={`mm-icon-btn ${active ? 'active' : ''} ${className}`}
+      aria-label={label}
+      title={label}
+      {...props}
+    />
+  )
 }
 
-export function Input(props: InputHTMLAttributes<HTMLInputElement>) {
-  return <input className={`input ${props.className ?? ''}`} {...props} />
+export function Input({ className = '', ...props }: InputHTMLAttributes<HTMLInputElement>) {
+  return <input className={`mm-input ${className}`} {...props} />
 }
 
-export function Select(props: SelectHTMLAttributes<HTMLSelectElement>) {
-  return <select className={`select ${props.className ?? ''}`} {...props} />
+export function Select({ className = '', ...props }: SelectHTMLAttributes<HTMLSelectElement>) {
+  return <select className={`mm-select ${className}`} {...props} />
 }
 
-export function Textarea(props: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={`textarea ${props.className ?? ''}`} {...props} />
+export function Textarea({ className = '', ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  return <textarea className={`mm-textarea ${className}`} {...props} />
 }
 
-export function Switch({ label, defaultChecked = false }: { label: string; defaultChecked?: boolean }) {
-  return <label className="switch"><span>{label}</span><input type="checkbox" defaultChecked={defaultChecked} /><i /></label>
+export function Switch({
+  label,
+  description,
+  checked,
+  defaultChecked,
+  onChange,
+}: {
+  label: string
+  description?: string
+  checked?: boolean
+  defaultChecked?: boolean
+  onChange?: (checked: boolean) => void
+}) {
+  return (
+    <label className="mm-switch">
+      <div>
+        <div style={{ fontSize: '13.5px', fontWeight: 500, color: 'var(--text)' }}>{label}</div>
+        {description && <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: 2 }}>{description}</div>}
+      </div>
+      <input
+        type="checkbox"
+        checked={checked}
+        defaultChecked={checked === undefined ? defaultChecked : undefined}
+        onChange={(e) => onChange?.(e.target.checked)}
+      />
+      <span className="mm-switch-track" />
+    </label>
+  )
 }
 
-export function Badge({ children, tone = 'neutral' }: { children: ReactNode; tone?: string }) {
-  return <span className={`badge badge-${tone}`}>{children}</span>
+export function Badge({
+  children,
+  tone = 'neutral',
+  className = '',
+}: {
+  children: ReactNode
+  tone?: 'neutral' | 'accent' | 'success' | 'warning' | 'danger'
+  className?: string
+}) {
+  return <span className={`mm-badge mm-badge-${tone} ${className}`}>{children}</span>
 }
 
-export function Modal({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
+export function Modal({
+  title,
+  children,
+  onClose,
+  maxWidth,
+}: {
+  title: string
+  children: ReactNode
+  onClose: () => void
+  maxWidth?: string
+}) {
   return (
     <div className="modal-backdrop" role="presentation" onMouseDown={onClose}>
-      <section className="modal" role="dialog" aria-modal="true" aria-label={title} onMouseDown={(event) => event.stopPropagation()}>
-        <div className="modal-head"><h2>{title}</h2><IconButton label="Close" onClick={onClose}><X size={18} /></IconButton></div>
+      <section
+        className="modal-box"
+        style={maxWidth ? { maxWidth } : undefined}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        onMouseDown={(event) => event.stopPropagation()}
+      >
+        <div className="modal-head">
+          <h2>{title}</h2>
+          <IconButton label="Close" onClick={onClose}>
+            <X size={17} />
+          </IconButton>
+        </div>
         {children}
       </section>
     </div>
   )
 }
 
-export function EmptyState({ icon, title, detail, action }: { icon: ReactNode; title: string; detail: string; action?: ReactNode }) {
-  return <div className="empty-state"><div className="empty-icon">{icon}</div><h3>{title}</h3><p>{detail}</p>{action}</div>
+export function EmptyState({
+  icon,
+  title,
+  detail,
+  action,
+}: {
+  icon: ReactNode
+  title: string
+  detail: string
+  action?: ReactNode
+}) {
+  return (
+    <div
+      className="card"
+      style={{
+        padding: '44px 24px',
+        textAlign: 'center',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        gap: '10px',
+      }}
+    >
+      <div
+        style={{
+          width: 44,
+          height: 44,
+          borderRadius: 12,
+          background: 'var(--accent-soft)',
+          color: 'var(--accent-text)',
+          display: 'grid',
+          placeItems: 'center',
+          marginBottom: 4,
+        }}
+      >
+        {icon}
+      </div>
+      <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 700 }}>{title}</h3>
+      <p style={{ fontSize: 13.5, color: 'var(--text-muted)', maxWidth: 420 }}>{detail}</p>
+      {action && <div style={{ marginTop: 8 }}>{action}</div>}
+    </div>
+  )
 }

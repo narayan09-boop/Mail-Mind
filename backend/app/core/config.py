@@ -2,7 +2,7 @@ import os
 import secrets
 from typing import List
 from pydantic_settings import BaseSettings
-from pydantic import Field
+from pydantic import Field, field_validator
 
 
 class Settings(BaseSettings):
@@ -13,6 +13,15 @@ class Settings(BaseSettings):
     # Environment
     ENVIRONMENT: str = Field(default="development", description="development, staging, or production")
     DEBUG: bool = Field(default=True)
+
+    @field_validator("DEBUG", mode="before")
+    @classmethod
+    def parse_debug(cls, v):
+        if isinstance(v, bool):
+            return v
+        if isinstance(v, str):
+            return v.strip().lower() in ("true", "1", "t", "yes", "y", "debug", "dev")
+        return bool(v)
 
     # Security & Tokens
     SECRET_KEY: str = Field(default_factory=lambda: secrets.token_hex(32))
@@ -36,6 +45,16 @@ class Settings(BaseSettings):
         description="Sync database connection string for Alembic"
     )
 
+    # MongoDB Configuration
+    MONGODB_URI: str = Field(
+        default="",
+        description="MongoDB connection URI (e.g. mongodb+srv://<user>:<password>@cluster.mongodb.net or mongodb://localhost:27017)"
+    )
+    MONGODB_DB_NAME: str = Field(
+        default="mailmind",
+        description="MongoDB target database name"
+    )
+
     # Redis for caching & background jobs
     REDIS_URL: str = Field(default="redis://localhost:6379/0")
 
@@ -43,18 +62,25 @@ class Settings(BaseSettings):
     GOOGLE_CLIENT_ID: str = Field(default="")
     GOOGLE_CLIENT_SECRET: str = Field(default="")
     GOOGLE_REDIRECT_URI: str = Field(default="http://localhost:8000/api/auth/callback")
+    FRONTEND_URL: str = Field(default="http://localhost:8443")
     GMAIL_SCOPES: List[str] = [
         "openid",
         "https://www.googleapis.com/auth/userinfo.email",
         "https://www.googleapis.com/auth/userinfo.profile",
-        "https://www.googleapis.com/auth/gmail.readonly",
+        "https://www.googleapis.com/auth/gmail.modify",
+        "https://www.googleapis.com/auth/gmail.compose",
+        "https://www.googleapis.com/auth/gmail.send",
+        "https://www.googleapis.com/auth/calendar.readonly",
+        "https://www.googleapis.com/auth/calendar.events",
     ]
     # Upgraded scope when user explicitly authorizes drafting/sending
     GMAIL_COMPOSE_SCOPE: str = "https://www.googleapis.com/auth/gmail.compose"
+    GMAIL_SEND_SCOPE: str = "https://www.googleapis.com/auth/gmail.send"
+    GMAIL_MODIFY_SCOPE: str = "https://www.googleapis.com/auth/gmail.modify"
 
     # Google Gemini AI Layer
     GEMINI_API_KEY: str = Field(default="")
-    GEMINI_MODEL: str = Field(default="gemini-1.5-flash")
+    GEMINI_MODEL: str = Field(default="gemini-2.5-flash")
     GEMINI_FALLBACK_TO_HEURISTICS: bool = Field(
         default=True,
         description="Gracefully degrade to heuristic extraction if Gemini API is unreachable or unconfigured"

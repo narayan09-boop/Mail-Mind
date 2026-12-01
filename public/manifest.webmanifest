@@ -1,0 +1,28 @@
+{
+  "name": "MailMind: AI Email Intelligence Assistant",
+  "short_name": "MailMind",
+  "description": "AI-powered Email Intelligence and Productivity Assistant",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#111B20",
+  "theme_color": "#111B20",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "64x64",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/app-icon-dark.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/app-icon-light.svg",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    }
+  ]
+}

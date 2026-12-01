@@ -1,0 +1,480 @@
+import { useEffect, useRef, useState } from 'react'
+import {
+  CheckCircle2,
+  MessageSquarePlus,
+  Send,
+  Sparkles,
+  Trash2,
+  Wrench,
+  X,
+} from 'lucide-react'
+import { api } from '../services/api'
+import type { AgentChatMessage, AgentPendingAction, AgentSession } from '../types'
+import { MailMindMascot } from './BrandSystem'
+import { Badge, Button, IconButton, Select, Textarea } from './ui'
+
+interface AgentCopilotProps {
+  mode: 'page' | 'drawer'
+  open?: boolean
+  onClose?: () => void
+  initialPrompt?: string
+  onConsumeInitialPrompt?: () => void
+  onMutated: (resources: string[]) => Promise<void> | void
+  toast: (msg: string) => void
+}
+
+const SUGGESTED_PROMPTS = [
+  'Analyze my inbox & show top senders, categories, and priority breakdown',
+  'Summarize my unread critical and high priority emails',
+  'Create tasks for any pending deadlines in my inbox',
+  'List all my upcoming calendar events and pending tasks',
+  'Create a rule to auto-archive promotional newsletters',
+]
+
+function renderFormattedText(text: string) {
+  const lines = text.split('\n')
+  return lines.map((line, i) => {
+    const trimmed = line.trim()
+    if (!trimmed) return <div key={i} style={{ height: 6 }} />
+    const parts = line.split(/(\*\*.*?\*\*|`.*?`)/g)
+    const rendered = parts.map((part, idx) => {
+      if (part.startsWith('**') && part.endsWith('**')) {
+        return <strong key={idx}>{part.slice(2, -2)}</strong>
+      }
+      if (part.startsWith('`') && part.endsWith('`')) {
+        return (
+          <code
+            key={idx}
+            style={{
+              fontFamily: 'var(--font-mono)',
+              fontSize: '0.88em',
+              background: 'var(--bg-subtle)',
+              padding: '1px 5px',
+              borderRadius: 4,
+            }}
+          >
+            {part.slice(1, -1)}
+          </code>
+        )
+      }
+      return <span key={idx}>{part}</span>
+    })
+
+    if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
+      return (
+        <div key={i} style={{ display: 'flex', gap: 8, paddingLeft: 4, margin: '2px 0' }}>
+          <span style={{ color: 'var(--accent)', fontWeight: 700 }}>•</span>
+          <div style={{ flex: 1 }}>{rendered}</div>
+        </div>
+      )
+    }
+    return <div key={i} style={{ margin: '2px 0' }}>{rendered}</div>
+  })
+}
+
+export function AgentCopilot({
+  mode,
+  open = true,
+  onClose,
+  initialPrompt,
+  onConsumeInitialPrompt,
+  onMutated,
+  toast,
+}: AgentCopilotProps) {
+  const [sessionId, setSessionId] = useState('default')
+  const [sessions, setSessions] = useState<AgentSession[]>([])
+  const [messages, setMessages] = useState<AgentChatMessage[]>([])
+  const [input, setInput] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [loadingHistory, setLoadingHistory] = useState(true)
+  const [executedConfirmIds, setExecutedConfirmIds] = useState<Record<string, boolean>>({})
+  const bottomRef = useRef<HTMLDivElement>(null)
+
+  const loadSessionData = async (sid: string) => {
+    setLoadingHistory(true)
+    try {
+      const [histRes, sessRes] = await Promise.all([
+        api.getAgentHistory(sid),
+        api.getAgentSessions().catch(() => ({ sessions: [] })),
+      ])
+      setMessages(histRes.messages || [])
+      setSessions(sessRes.sessions || [])
+    } catch {
+      // ignore
+    } finally {
+      setLoadingHistory(false)
+    }
+  }
+
+  useEffect(() => {
+    if (mode === 'drawer' && !open) return
+    loadSessionData(sessionId)
+  }, [mode, open, sessionId])
+
+  useEffect(() => {
+    bottomRef.current?.scrollIntoView({ behavior: 'smooth' })
+  }, [messages, loading])
+
+  useEffect(() => {
+    if (initialPrompt && (mode === 'page' || open)) {
+      const promptToSend = initialPrompt
+      onConsumeInitialPrompt?.()
+      handleSend(promptToSend)
+    }
+  }, [initialPrompt, mode, open])
+
+  const handleNewChat = () => {
+    const nextId = `session_${Date.now()}`
+    setSessionId(nextId)
+    setMessages([])
+    toast('Started new AI session')
+  }
+
+  const handleSend = async (customText?: string) => {
+    const text = (customText ?? input).trim()
+    if (!text || loading) return
+    if (!customText) setInput('')
+
+    const optimisticUser: AgentChatMessage = {
+      id: `local_${Date.now()}`,
+      role: 'user',
+      content: text,
+      created_at: new Date().toISOString(),
+    }
+    setMessages((prev) => [...prev, optimisticUser])
+    setLoading(true)
+
+    try {
+      const reply = await api.agentChat(text, sessionId)
+      setMessages((prev) => [...prev, reply])
+      api.getAgentSessions().then((r) => setSessions(r.sessions || [])).catch(() => {})
+      if (reply.mutated_resources && reply.mutated_resources.length > 0) {
+        await onMutated(reply.mutated_resources)
+      }
+    } catch (err: any) {
+      toast(err.message || 'AI Agent request failed')
+      setMessages((prev) => [
+        ...prev,
+        {
+          id: `err_${Date.now()}`,
+          role: 'assistant',
+          content: `I encountered an error: ${err.message || 'Unable to process request.'}`,
+        },
+      ])
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  const handleClear = async () => {
+    try {
+      await api.clearAgentHistory(sessionId)
+      setMessages([])
+      api.getAgentSessions().then((r) => setSessions(r.sessions || [])).catch(() => {})
+      toast('Session cleared')
+    } catch {
+      toast('Failed to clear history')
+    }
+  }
+
+  const handleConfirmPending = async (msgId: string, idx: number, action: AgentPendingAction) => {
+    const key = `${msgId}_${idx}`
+    try {
+      const res = await api.confirmAgentAction(action)
+      setExecutedConfirmIds((prev) => ({ ...prev, [key]: true }))
+      toast(res.result?.message || 'Action confirmed and executed!')
+      if (res.mutated_resources?.length) {
+        await onMutated(res.mutated_resources)
+      }
+    } catch (err: any) {
+      toast(err.message || 'Failed to execute action')
+    }
+  }
+
+  if (mode === 'drawer' && !open) return null
+
+  const containerStyle =
+    mode === 'drawer'
+      ? undefined
+      : {
+          height: 'calc(100vh - 58px)',
+          display: 'flex',
+          flexDirection: 'column' as const,
+          maxWidth: 1020,
+          margin: '0 auto',
+          padding: '20px 24px',
+          width: '100%',
+        }
+
+  return (
+    <div className={mode === 'drawer' ? 'copilot-drawer' : ''} style={containerStyle}>
+      <div
+        className={mode === 'page' ? 'card' : ''}
+        style={{
+          display: 'flex',
+          flexDirection: 'column',
+          flex: 1,
+          minHeight: 0,
+          overflow: 'hidden',
+        }}
+      >
+        {/* Header */}
+        <div
+          style={{
+            padding: '12px 16px',
+            borderBottom: '1px solid var(--line)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+            flexWrap: 'wrap',
+            background: 'var(--surface)',
+          }}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <MailMindMascot size={36} withBackdrop={false} />
+            <div>
+              <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14.5 }}>
+                MailMind AI Agent
+              </div>
+              <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                Full workspace access · Emails, Rules, VIPs, Analytics & Calendar
+              </div>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            {sessions.length > 0 && (
+              <Select
+                aria-label="Select chat session"
+                value={sessionId}
+                onChange={(e) => setSessionId(e.target.value)}
+                style={{ width: 150, height: 30, fontSize: 12 }}
+              >
+                {!sessions.some((s) => s.session_id === sessionId) && (
+                  <option value={sessionId}>Current Session</option>
+                )}
+                {sessions.map((s) => (
+                  <option key={s.session_id} value={s.session_id}>
+                    {s.title || s.session_id}
+                  </option>
+                ))}
+              </Select>
+            )}
+            <IconButton label="New conversation" onClick={handleNewChat}>
+              <MessageSquarePlus size={15} />
+            </IconButton>
+            <IconButton label="Clear conversation" onClick={handleClear}>
+              <Trash2 size={15} />
+            </IconButton>
+            {mode === 'drawer' && onClose && (
+              <IconButton label="Close Copilot" onClick={onClose}>
+                <X size={17} />
+              </IconButton>
+            )}
+          </div>
+        </div>
+
+        {/* Message List */}
+        <div
+          style={{
+            flex: 1,
+            overflowY: 'auto',
+            padding: 18,
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 14,
+            background: 'var(--bg)',
+          }}
+        >
+          {loadingHistory ? (
+            <div style={{ color: 'var(--text-muted)', fontSize: 13, textAlign: 'center', padding: 24 }}>
+              Loading conversation history…
+            </div>
+          ) : messages.length === 0 ? (
+            <div style={{ padding: '16px 6px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div className="card" style={{ padding: 18, display: 'flex', alignItems: 'center', gap: 14 }}>
+                <MailMindMascot size={64} />
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600, fontSize: 14, marginBottom: 6 }}>
+                    What can I manage for you today?
+                  </div>
+                  <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.55 }}>
+                    I can search and read emails, compute live mailbox & sender analytics, create automation rules, mark VIP contacts, archive or delete messages, manage tasks & drafts, send emails, and schedule Google Calendar events.
+                  </p>
+                </div>
+              </div>
+              <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                Try asking
+              </div>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                {SUGGESTED_PROMPTS.map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    className="card"
+                    onClick={() => handleSend(p)}
+                    style={{
+                      padding: '10px 14px',
+                      textAlign: 'left',
+                      fontSize: 13,
+                      color: 'var(--text-secondary)',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            messages.map((msg) => (
+              <div
+                key={msg.id}
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: msg.role === 'user' ? 'flex-end' : 'flex-start',
+                  gap: 6,
+                }}
+              >
+                <div
+                  style={{
+                    maxWidth: '88%',
+                    padding: '10px 14px',
+                    borderRadius: 12,
+                    fontSize: 13.5,
+                    lineHeight: 1.55,
+                    background: msg.role === 'user' ? 'var(--accent)' : 'var(--surface)',
+                    color: msg.role === 'user' ? '#FFFFFF' : 'var(--text)',
+                    border: msg.role === 'user' ? 'none' : '1px solid var(--line)',
+                    boxShadow: 'var(--shadow-xs)',
+                  }}
+                >
+                  {msg.role === 'user' ? msg.content : renderFormattedText(msg.content)}
+                </div>
+
+                {msg.tool_calls && msg.tool_calls.length > 0 && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, maxWidth: '88%' }}>
+                    {msg.tool_calls.map((tc, idx) => (
+                      <Badge key={idx} tone={tc.status === 'error' ? 'danger' : 'accent'}>
+                        <Wrench size={10} /> {tc.name}
+                      </Badge>
+                    ))}
+                  </div>
+                )}
+
+                {msg.pending_actions &&
+                  msg.pending_actions.map((act, idx) => {
+                    const done = executedConfirmIds[`${msg.id}_${idx}`]
+                    return (
+                      <div
+                        key={idx}
+                        className="card"
+                        style={{
+                          padding: 12,
+                          maxWidth: '88%',
+                          borderColor: 'var(--accent)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 8,
+                        }}
+                      >
+                        <div style={{ fontSize: 12.5, fontWeight: 600 }}>
+                          Confirmation required: {act.label}
+                        </div>
+                        {act.subject && (
+                          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                            Subject: {act.subject}
+                          </div>
+                        )}
+                        {act.body && (
+                          <div
+                            style={{
+                              fontSize: 12,
+                              background: 'var(--bg)',
+                              padding: 8,
+                              borderRadius: 6,
+                              whiteSpace: 'pre-wrap',
+                              maxHeight: 120,
+                              overflowY: 'auto',
+                            }}
+                          >
+                            {act.body}
+                          </div>
+                        )}
+                        <div>
+                          {done ? (
+                            <Badge tone="success">
+                              <CheckCircle2 size={12} /> Sent & Executed
+                            </Badge>
+                          ) : (
+                            <Button size="sm" variant="primary" onClick={() => handleConfirmPending(msg.id, idx, act)}>
+                              <Send size={12} /> Confirm & Send Email
+                            </Button>
+                          )}
+                        </div>
+                      </div>
+                    )
+                  })}
+              </div>
+            ))
+          )}
+
+          {loading && (
+            <div
+              className="card"
+              style={{
+                padding: '10px 14px',
+                alignSelf: 'flex-start',
+                fontSize: 13,
+                color: 'var(--text-muted)',
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+              }}
+            >
+              <Sparkles size={14} className="sync-spinning" color="var(--accent)" />
+              Executing tools and analyzing workspace…
+            </div>
+          )}
+          <div ref={bottomRef} />
+        </div>
+
+        {/* Input Box */}
+        <div
+          style={{
+            padding: 14,
+            borderTop: '1px solid var(--line)',
+            background: 'var(--surface)',
+            display: 'flex',
+            gap: 10,
+            alignItems: 'flex-end',
+          }}
+        >
+          <Textarea
+            rows={2}
+            placeholder="Ask MailMind AI to analyze emails, create rules, edit tasks, archive threads, schedule meetings…"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault()
+                handleSend()
+              }
+            }}
+            style={{ minHeight: 44, maxHeight: 140 }}
+          />
+          <Button
+            variant="primary"
+            disabled={loading || !input.trim()}
+            onClick={() => handleSend()}
+            style={{ height: 44, padding: '0 16px' }}
+          >
+            <Send size={15} />
+          </Button>
+        </div>
+      </div>
+    </div>
+  )
+}

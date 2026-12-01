@@ -1,8 +1,7 @@
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 from fastapi import HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.core.config import settings
-from backend.app.core.logging import logger
 from backend.app.models.user import User
 from backend.app.schemas.intelligence import GeneratedReplyResponse
 from backend.app.schemas.draft import ReplyDraftCreate
@@ -11,6 +10,7 @@ from backend.app.repositories.draft_repository import DraftRepository
 from backend.app.repositories.account_repository import AccountRepository
 from backend.app.services.gemini_service import gemini_service
 from backend.app.integrations.gmail_client import GmailClient
+from backend.app.integrations.google_credentials import ensure_fresh_access_token, make_token_refresher
 
 
 class ReplyService:
@@ -32,7 +32,6 @@ class ReplyService:
         if not email_obj:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Source email not found.")
 
-        # Build thread context if available
         thread_context = ""
         if email_obj.thread_id:
             thread_obj = await self.email_repo.get_thread_with_emails(email_obj.thread_id, user.id)
@@ -45,7 +44,6 @@ class ReplyService:
         reply_subject = email_obj.subject if email_obj.subject.lower().startswith("re:") else f"Re: {email_obj.subject}"
         recipient = email_obj.sender_email
 
-        # Generate reply text
         reply_content = await gemini_service.generate_reply(
             subject=email_obj.subject,
             sender=email_obj.sender_name or email_obj.sender_email,
@@ -56,7 +54,6 @@ class ReplyService:
             user_instructions=custom_instructions,
         )
 
-        # Persist as draft
         draft = await self.draft_repo.create(
             user_id=user.id,
             gmail_thread_id=email_obj.gmail_thread_id,
@@ -78,11 +75,11 @@ class ReplyService:
             content=reply_content,
             style=style,
             is_sent=False,
-            warning="Draft created in draft-only mode. External sending requires explicit user confirmation and compose permissions.",
+            warning="Draft created. Review and click Send when ready.",
         )
 
-    async def send_draft(self, draft_id: str, user: User) -> Dict[str, Any]:
-        """Strict sending check: requires explicit compose permission and confirmation."""
+    async def send_draft(self, draft_id: str, user: User, save_only: bool = False) -> Dict[str, Any]:
+        """Sends a draft via Gmail API (or saves as Gmail draft when save_only=True)."""
         draft = await self.draft_repo.get_by_id(draft_id=draft_id, user_id=user.id)
         if not draft:
             raise HTTPException(status_code=404, detail="Draft not found.")
@@ -92,27 +89,89 @@ class ReplyService:
             raise HTTPException(status_code=400, detail="No connected Google account found.")
 
         account = accounts[0]
-        # Verify compose scope
-        if settings.GMAIL_COMPOSE_SCOPE not in account.scopes and not account.access_token.startswith("mock_"):
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Direct sending disabled: The connected Gmail account only has read-only permission. You must authorize 'gmail.compose' to send directly.",
-            )
+        is_mock = (account.access_token or "").startswith("mock_")
+        scopes = account.scopes or ""
 
-        client = GmailClient(access_token=account.access_token, refresh_token=account.refresh_token)
-        gmail_draft_resp = await client.create_draft(
+        if not is_mock:
+            required = settings.GMAIL_COMPOSE_SCOPE if save_only else settings.GMAIL_SEND_SCOPE
+            if required not in scopes and settings.GMAIL_COMPOSE_SCOPE not in scopes and settings.GMAIL_MODIFY_SCOPE not in scopes:
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Gmail send/compose permission missing. Please reconnect your Gmail account in Settings to grant send permissions.",
+                )
+
+        fresh_token = await ensure_fresh_access_token(account, self.db)
+        client = GmailClient(
+            access_token=fresh_token,
+            refresh_token=account.refresh_token,
+            on_refresh_token=make_token_refresher(account, self.db),
+        )
+
+        if save_only:
+            resp = await client.create_draft(
+                to=draft.recipient,
+                subject=draft.subject,
+                body=draft.content,
+                thread_id=draft.gmail_thread_id,
+            )
+            draft.gmail_draft_id = resp.get("id")
+            await self.db.flush()
+            return {
+                "status": "success",
+                "mode": "gmail_draft",
+                "message": "Draft synced to your Gmail Drafts folder.",
+                "gmail_draft_id": draft.gmail_draft_id,
+            }
+
+        resp = await client.send_message(
             to=draft.recipient,
             subject=draft.subject,
             body=draft.content,
             thread_id=draft.gmail_thread_id,
         )
-
         draft.is_sent = True
-        draft.gmail_draft_id = gmail_draft_resp.get("id")
+        draft.gmail_draft_id = resp.get("id")
         await self.db.flush()
 
         return {
             "status": "success",
-            "message": "Draft created in your Gmail mailbox.",
-            "gmail_draft_id": draft.gmail_draft_id,
+            "mode": "sent",
+            "message": f"Email sent to {draft.recipient}!",
+            "gmail_message_id": resp.get("id"),
+        }
+
+    async def send_new_email(
+        self,
+        user: User,
+        to: str,
+        subject: str,
+        body: str,
+        cc: Optional[List[str]] = None,
+        thread_id: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Composes and sends a brand new email (or reply/forward) via Gmail API."""
+        accounts = await self.account_repo.get_by_user_id(user.id)
+        if not accounts:
+            raise HTTPException(status_code=400, detail="No connected Google account found. Connect Gmail first.")
+
+        account = accounts[0]
+        fresh_token = await ensure_fresh_access_token(account, self.db)
+        client = GmailClient(
+            access_token=fresh_token,
+            refresh_token=account.refresh_token,
+            on_refresh_token=make_token_refresher(account, self.db),
+        )
+        resp = await client.send_message(
+            to=to,
+            subject=subject,
+            body=body,
+            thread_id=thread_id,
+            cc=cc,
+        )
+        return {
+            "status": "sent",
+            "to": to,
+            "subject": subject,
+            "gmail_message_id": resp.get("id"),
+            "message": f"Email sent to {to}",
         }

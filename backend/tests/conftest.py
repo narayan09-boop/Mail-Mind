@@ -5,6 +5,7 @@ from httpx import AsyncClient, ASGITransport
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
 from backend.app.core.database import Base, get_db
 from backend.app.core.config import settings
+from backend.app.core.security import create_access_token
 from backend.app.main import app
 from backend.app.models.user import User
 from backend.app.models.account import ConnectedAccount
@@ -69,7 +70,12 @@ async def client(db_session: AsyncSession):
         yield db_session
 
     app.dependency_overrides[get_db] = override_get_db
+    token = create_access_token(subject="test_user_id_123", extra_claims={"email": "alex@northstar.co"})
     transport = ASGITransport(app=app)
-    async with AsyncClient(transport=transport, base_url="http://test") as ac:
+    async with AsyncClient(
+        transport=transport,
+        base_url="http://test",
+        headers={"Authorization": f"Bearer {token}"},
+    ) as ac:
         yield ac
     app.dependency_overrides.clear()

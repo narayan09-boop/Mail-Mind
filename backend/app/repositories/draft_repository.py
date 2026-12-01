@@ -39,6 +39,10 @@ class DraftRepository:
         await self.db.refresh(draft)
         return draft
 
+    async def delete(self, draft: ReplyDraft) -> None:
+        await self.db.delete(draft)
+        await self.db.flush()
+
     async def list_drafts(self, user_id: str) -> List[ReplyDraft]:
         stmt = select(ReplyDraft).where(ReplyDraft.user_id == user_id).order_by(desc(ReplyDraft.created_at))
         res = await self.db.execute(stmt)

@@ -19,8 +19,10 @@ class EmailRepository:
         res = await self.db.execute(stmt)
         return res.scalar_one_or_none()
 
-    async def get_by_gmail_id(self, gmail_message_id: str) -> Optional[Email]:
+    async def get_by_gmail_id(self, gmail_message_id: str, user_id: Optional[str] = None) -> Optional[Email]:
         stmt = select(Email).where(Email.gmail_message_id == gmail_message_id)
+        if user_id:
+            stmt = stmt.where(Email.user_id == user_id)
         res = await self.db.execute(stmt)
         return res.scalar_one_or_none()
 
@@ -60,7 +62,7 @@ class EmailRepository:
                 thread.snippet = snippet
             if is_unread:
                 thread.is_unread = True
-        
+
         await self.db.flush()
         await self.db.refresh(thread)
         return thread
@@ -74,10 +76,13 @@ class EmailRepository:
         """Saves or updates email, returning (email_record, is_new)."""
         existing = await self.get_by_gmail_id(parsed_data["gmail_message_id"])
         if existing:
-            # Update read status if changed
-            existing.is_unread = parsed_data.get("is_unread", existing.is_unread)
-            await self.db.flush()
-            return existing, False
+            if existing.user_id == user_id:
+                existing.is_unread = parsed_data.get("is_unread", existing.is_unread)
+                existing.is_starred = parsed_data.get("is_starred", existing.is_starred)
+                await self.db.flush()
+                return existing, False
+            # Make gmail_message_id user-scoped if same message synced across accounts
+            parsed_data["gmail_message_id"] = f"{user_id[:8]}_{parsed_data['gmail_message_id']}"
 
         new_email = Email(
             user_id=user_id,
@@ -109,16 +114,25 @@ class EmailRepository:
         category: Optional[str] = None,
         priority: Optional[str] = None,
         unread_only: bool = False,
+        starred_only: bool = False,
+        include_archived: bool = False,
+        archived_only: bool = False,
         search_query: Optional[str] = None,
     ) -> Tuple[List[Email], int]:
-        stmt = select(Email).where(Email.user_id == user_id, Email.is_archived == False)
+        stmt = select(Email).where(Email.user_id == user_id)
+        if archived_only:
+            stmt = stmt.where(Email.is_archived == True)
+        elif not include_archived:
+            stmt = stmt.where(Email.is_archived == False)
 
-        if category and category.lower() != "all":
+        if category and category.lower() not in ("all", "all mail"):
             stmt = stmt.where(Email.category.ilike(category))
         if priority:
             stmt = stmt.where(Email.priority == priority.lower())
         if unread_only:
             stmt = stmt.where(Email.is_unread == True)
+        if starred_only:
+            stmt = stmt.where(Email.is_starred == True)
         if search_query:
             term = f"%{search_query}%"
             stmt = stmt.where(
@@ -127,20 +141,49 @@ class EmailRepository:
                     Email.sender_name.ilike(term),
                     Email.sender_email.ilike(term),
                     Email.snippet.ilike(term),
+                    Email.body_text.ilike(term),
+                    Email.ai_summary.ilike(term),
                 )
             )
 
-        # Count total matching
         count_stmt = select(func.count()).select_from(stmt.subquery())
         total_res = await self.db.execute(count_stmt)
         total = total_res.scalar_one()
 
-        # Paginate ordered by received_at desc
         stmt = stmt.order_by(desc(Email.received_at)).offset((page - 1) * page_size).limit(page_size)
         res = await self.db.execute(stmt)
         items = list(res.scalars().all())
-
         return items, total
+
+    async def update_email_fields(
+        self,
+        email_obj: Email,
+        is_unread: Optional[bool] = None,
+        is_starred: Optional[bool] = None,
+        is_archived: Optional[bool] = None,
+        category: Optional[str] = None,
+        priority: Optional[str] = None,
+        priority_reason: Optional[str] = None,
+    ) -> Email:
+        if is_unread is not None:
+            email_obj.is_unread = is_unread
+        if is_starred is not None:
+            email_obj.is_starred = is_starred
+        if is_archived is not None:
+            email_obj.is_archived = is_archived
+        if category is not None:
+            email_obj.category = category
+        if priority is not None:
+            email_obj.priority = priority
+        if priority_reason is not None:
+            email_obj.priority_reason = priority_reason
+        await self.db.flush()
+        await self.db.refresh(email_obj)
+        return email_obj
+
+    async def delete_email(self, email_obj: Email) -> None:
+        await self.db.delete(email_obj)
+        await self.db.flush()
 
     async def get_thread_with_emails(self, thread_id: str, user_id: str) -> Optional[EmailThread]:
         stmt = (

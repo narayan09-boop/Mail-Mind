@@ -8,6 +8,7 @@ venv/
 .env
 .env.local
 *.env
+client_secret_*.json
 
 # Python caches and compiled files
 __pycache__/

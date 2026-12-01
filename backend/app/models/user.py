@@ -22,3 +22,8 @@ class User(Base, TimestampMixin):
     tasks = relationship("Task", back_populates="user", cascade="all, delete-orphan")
     drafts = relationship("ReplyDraft", back_populates="user", cascade="all, delete-orphan")
     briefings = relationship("DailyBriefing", back_populates="user", cascade="all, delete-orphan")
+    calendar_events = relationship("CalendarEventRecord", back_populates="user", cascade="all, delete-orphan")
+    preferences = relationship("UserPreference", back_populates="user", uselist=False, cascade="all, delete-orphan")
+    agent_messages = relationship("AgentMessage", back_populates="user", cascade="all, delete-orphan")
+    email_rules = relationship("EmailRule", back_populates="user", cascade="all, delete-orphan")
+    vip_contacts = relationship("VipContact", back_populates="user", cascade="all, delete-orphan")

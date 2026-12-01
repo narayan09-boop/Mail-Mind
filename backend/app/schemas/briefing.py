@@ -39,10 +39,19 @@ class DashboardOverviewResponse(BaseModel):
 
 class AnalyticsResponse(BaseModel):
     total_emails_processed: int
+    unread_count: int = 0
+    starred_count: int = 0
+    archived_count: int = 0
     emails_by_category: Dict[str, int]
     emails_by_priority: Dict[str, int]
+    emails_over_time: List[Dict[str, Any]] = []
+    top_senders: List[Dict[str, Any]] = []
     tasks_completion_rate: float
     total_tasks_created: int
     total_tasks_completed: int
+    tasks_by_priority: Dict[str, int] = {}
+    upcoming_events_count: int = 0
     avg_ai_latency_ms: float
+    total_tokens_used: int = 0
+    model_breakdown: Dict[str, int] = {}
     estimated_time_saved_minutes: int

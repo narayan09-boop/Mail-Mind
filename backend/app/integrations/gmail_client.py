@@ -1,10 +1,7 @@
 import asyncio
 import base64
-import email
-from email.header import decode_header
-import json
 import random
-from typing import Dict, Any, List, Optional, Tuple
+from typing import Dict, Any, List, Optional, Callable, Awaitable
 import httpx
 from backend.app.core.logging import logger
 
@@ -12,14 +9,22 @@ GMAIL_API_BASE = "https://gmail.googleapis.com/gmail/v1/users/me"
 
 
 class GmailClient:
-    """Production-grade Gmail API client supporting incremental history sync,
-
-    rate limiting, exponential backoff, and pagination.
+    """Production-grade Gmail API client supporting full read/modify/send/trash,
+    rate limiting, exponential backoff, and automatic token refresh on 401.
     """
 
-    def __init__(self, access_token: str, refresh_token: Optional[str] = None):
+    def __init__(
+        self,
+        access_token: str,
+        refresh_token: Optional[str] = None,
+        on_refresh_token: Optional[Callable[[], Awaitable[Optional[str]]]] = None,
+    ):
         self.access_token = access_token
         self.refresh_token = refresh_token
+        self.on_refresh_token = on_refresh_token
+
+    def is_mock(self) -> bool:
+        return not self.access_token or self.access_token.startswith("mock_")
 
     def _headers(self) -> Dict[str, str]:
         return {
@@ -35,9 +40,10 @@ class GmailClient:
         json_data: Optional[Dict[str, Any]] = None,
         max_retries: int = 3,
     ) -> httpx.Response:
-        """Executes HTTP request with exponential backoff and jitter for transient errors."""
+        """Executes HTTP request with exponential backoff and automatic 401 refresh."""
         url = f"{GMAIL_API_BASE}/{endpoint.lstrip('/')}"
         delay = 1.0
+        refreshed_once = False
 
         for attempt in range(max_retries + 1):
             try:
@@ -49,6 +55,13 @@ class GmailClient:
                         params=params,
                         json=json_data,
                     )
+
+                if resp.status_code == 401 and not refreshed_once and self.on_refresh_token:
+                    refreshed_once = True
+                    new_token = await self.on_refresh_token()
+                    if new_token:
+                        self.access_token = new_token
+                        continue
 
                 if resp.status_code in (429, 500, 503):
                     if attempt == max_retries:
@@ -74,8 +87,7 @@ class GmailClient:
         query: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Lists message IDs from Gmail mailbox."""
-        # Development / test mock handling
-        if self.access_token.startswith("mock_"):
+        if self.is_mock():
             return self._get_mock_messages_list()
 
         params: Dict[str, Any] = {"maxResults": min(max_results, 100)}
@@ -92,7 +104,7 @@ class GmailClient:
 
     async def get_message(self, message_id: str, format_type: str = "full") -> Dict[str, Any]:
         """Fetches full email message details by message ID."""
-        if self.access_token.startswith("mock_"):
+        if self.is_mock():
             return self._get_mock_message(message_id)
 
         params = {"format": format_type}
@@ -108,8 +120,7 @@ class GmailClient:
         max_results: int = 100,
         page_token: Optional[str] = None,
     ) -> Dict[str, Any]:
-        """Performs incremental synchronization using Gmail history ID."""
-        if self.access_token.startswith("mock_"):
+        if self.is_mock():
             return {"history": [], "historyId": start_history_id}
 
         params: Dict[str, Any] = {
@@ -123,32 +134,83 @@ class GmailClient:
         if resp.status_code == 200:
             return resp.json()
         elif resp.status_code == 404:
-            # History ID is too old; full sync needed
             logger.info("Gmail startHistoryId expired, full sync required.")
             return {"historyId_expired": True}
         resp.raise_for_status()
         return {}
 
-    async def create_draft(self, to: str, subject: str, body: str, thread_id: Optional[str] = None) -> Dict[str, Any]:
-        """Creates a draft in the user's Gmail mailbox."""
-        if self.access_token.startswith("mock_"):
-            return {"id": f"draft_mock_{random.randint(1000, 9999)}", "message": {"threadId": thread_id or "thread_mock"}}
+    async def modify_message(
+        self,
+        message_id: str,
+        add_labels: Optional[List[str]] = None,
+        remove_labels: Optional[List[str]] = None,
+    ) -> Dict[str, Any]:
+        """Modifies Gmail labels (UNREAD, STARRED, INBOX, TRASH, etc.)."""
+        if self.is_mock():
+            return {"id": message_id, "labelIds": add_labels or []}
 
-        message_lines = [
-            f"To: {to}",
+        body: Dict[str, Any] = {
+            "addLabelIds": add_labels or [],
+            "removeLabelIds": remove_labels or [],
+        }
+        resp = await self._execute_with_retry("POST", f"messages/{message_id}/modify", json_data=body)
+        if resp.status_code == 200:
+            return resp.json()
+        resp.raise_for_status()
+        return {}
+
+    async def trash_message(self, message_id: str) -> Dict[str, Any]:
+        if self.is_mock():
+            return {"id": message_id, "labelIds": ["TRASH"]}
+        resp = await self._execute_with_retry("POST", f"messages/{message_id}/trash")
+        if resp.status_code == 200:
+            return resp.json()
+        resp.raise_for_status()
+        return {}
+
+    async def delete_message(self, message_id: str) -> bool:
+        if self.is_mock():
+            return True
+        resp = await self._execute_with_retry("DELETE", f"messages/{message_id}")
+        if resp.status_code in (200, 204):
+            return True
+        resp.raise_for_status()
+        return False
+
+    def _encode_raw_email(
+        self,
+        to: str,
+        subject: str,
+        body: str,
+        cc: Optional[List[str]] = None,
+    ) -> str:
+        lines = [f"To: {to}"]
+        if cc:
+            lines.append(f"Cc: {', '.join(cc)}")
+        lines.extend([
             f"Subject: {subject}",
+            "MIME-Version: 1.0",
             "Content-Type: text/plain; charset=utf-8",
             "",
             body,
-        ]
-        raw_message = "\r\n".join(message_lines)
-        encoded_message = base64.urlsafe_b64encode(raw_message.encode("utf-8")).decode("utf-8")
+        ])
+        raw_message = "\r\n".join(lines)
+        return base64.urlsafe_b64encode(raw_message.encode("utf-8")).decode("utf-8")
 
-        draft_body: Dict[str, Any] = {
-            "message": {
-                "raw": encoded_message,
-            }
-        }
+    async def create_draft(
+        self,
+        to: str,
+        subject: str,
+        body: str,
+        thread_id: Optional[str] = None,
+        cc: Optional[List[str]] = None,
+    ) -> Dict[str, Any]:
+        """Creates a draft in the user's Gmail mailbox."""
+        if self.is_mock():
+            return {"id": f"draft_mock_{random.randint(1000, 9999)}", "message": {"threadId": thread_id or "thread_mock"}}
+
+        encoded_message = self._encode_raw_email(to=to, subject=subject, body=body, cc=cc)
+        draft_body: Dict[str, Any] = {"message": {"raw": encoded_message}}
         if thread_id:
             draft_body["message"]["threadId"] = thread_id
 
@@ -158,8 +220,40 @@ class GmailClient:
         resp.raise_for_status()
         return {}
 
+    async def send_message(
+        self,
+        to: str,
+        subject: str,
+        body: str,
+        thread_id: Optional[str] = None,
+        cc: Optional[List[str]] = None,
+    ) -> Dict[str, Any]:
+        """Sends an email directly through the user's Gmail mailbox."""
+        if self.is_mock():
+            return {"id": f"sent_mock_{random.randint(1000, 9999)}", "threadId": thread_id or "thread_mock"}
+
+        encoded_message = self._encode_raw_email(to=to, subject=subject, body=body, cc=cc)
+        msg_body: Dict[str, Any] = {"raw": encoded_message}
+        if thread_id:
+            msg_body["threadId"] = thread_id
+
+        resp = await self._execute_with_retry("POST", "messages/send", json_data=msg_body)
+        if resp.status_code in (200, 201):
+            return resp.json()
+        resp.raise_for_status()
+        return {}
+
+    async def list_labels(self) -> List[Dict[str, Any]]:
+        if self.is_mock():
+            return [{"id": "INBOX", "name": "INBOX"}, {"id": "STARRED", "name": "STARRED"}]
+        resp = await self._execute_with_retry("GET", "labels")
+        if resp.status_code == 200:
+            return resp.json().get("labels", [])
+        resp.raise_for_status()
+        return []
+
     # ----------------------------------------------------
-    # Realistic Fixtures for Local Development & Testing
+    # Fixtures for explicit Development / Demo Account only
     # ----------------------------------------------------
     def _get_mock_messages_list(self) -> Dict[str, Any]:
         return {
@@ -301,8 +395,6 @@ class GmailClient:
         }
 
         raw = mock_inbox.get(message_id, mock_inbox["msg_001"])
-        
-        # Build standard Gmail API representation
         payload_headers = [{"name": k, "value": v} for k, v in raw["headers"].items()]
         encoded_body = base64.urlsafe_b64encode(raw["body"].encode("utf-8")).decode("utf-8")
 

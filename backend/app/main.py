@@ -3,9 +3,9 @@ from fastapi import FastAPI, Request, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from backend.app.core.config import settings
-from backend.app.core.database import init_db, AsyncSessionLocal
+from backend.app.core.database import init_db
+from backend.app.core.mongodb import init_mongo, close_mongo, get_mongo_db
 from backend.app.core.logging import setup_logging, logger
-from backend.app.services.auth_service import get_current_user
 
 # Routers
 from backend.app.api.v1.auth import router as auth_router
@@ -15,6 +15,9 @@ from backend.app.api.v1.drafts import router as drafts_router
 from backend.app.api.v1.intelligence import router as intelligence_router
 from backend.app.api.v1.dashboard import router as dashboard_router
 from backend.app.api.v1.settings import router as settings_router
+from backend.app.api.v1.calendar import router as calendar_router
+from backend.app.api.v1.agent import router as agent_router
+from backend.app.api.v1.rules import router as rules_router
 
 
 @asynccontextmanager
@@ -23,22 +26,19 @@ async def lifespan(app: FastAPI):
     setup_logging()
     logger.info(f"Starting {settings.PROJECT_NAME} v{settings.VERSION} [{settings.ENVIRONMENT}]")
     await init_db()
-    
-    # Pre-seed Alex Kim demo user in local development mode
-    async with AsyncSessionLocal() as session:
-        await get_current_user(token=None, db=session)
-        await session.commit()
-    logger.info("Database and default demo account initialized successfully.")
+    await init_mongo()
+    logger.info("Database initialized successfully.")
 
     yield
     # Shutdown
     logger.info("Shutting down MailMind backend...")
+    await close_mongo()
 
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
     version=settings.VERSION,
-    description="MailMind — AI-powered email intelligence and productivity assistant",
+    description="MailMind  AI-powered email intelligence and productivity assistant",
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
     docs_url=f"{settings.API_V1_STR}/docs",
     redoc_url=f"{settings.API_V1_STR}/redoc",
@@ -58,9 +58,15 @@ app.add_middleware(
 @app.exception_handler(Exception)
 async def global_exception_handler(request: Request, exc: Exception):
     logger.error(f"Unhandled exception on {request.method} {request.url.path}: {exc}", exc_info=True)
+    headers = {}
+    origin = request.headers.get("origin")
+    if origin and (origin in settings.CORS_ORIGINS or "*" in settings.CORS_ORIGINS):
+        headers["Access-Control-Allow-Origin"] = origin
+        headers["Access-Control-Allow-Credentials"] = "true"
     return JSONResponse(
         status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
         content={"error": "InternalServerError", "message": "An unexpected error occurred. Please try again."},
+        headers=headers,
     )
 
 
@@ -68,11 +74,16 @@ async def global_exception_handler(request: Request, exc: Exception):
 @app.get("/health", tags=["Health"])
 @app.get(f"{settings.API_V1_STR}/health", tags=["Health"])
 async def health_check():
+    mongo_db = get_mongo_db()
     return {
         "status": "healthy",
         "app": settings.PROJECT_NAME,
         "version": settings.VERSION,
         "environment": settings.ENVIRONMENT,
+        "databases": {
+            "sqlite_relational": "connected",
+            "mongodb": "connected" if mongo_db is not None else "standby_waiting_for_uri",
+        },
     }
 
 
@@ -84,3 +95,6 @@ app.include_router(tasks_router, prefix=settings.API_V1_STR)
 app.include_router(drafts_router, prefix=settings.API_V1_STR)
 app.include_router(dashboard_router, prefix=settings.API_V1_STR)
 app.include_router(settings_router, prefix=settings.API_V1_STR)
+app.include_router(calendar_router, prefix=settings.API_V1_STR)
+app.include_router(agent_router, prefix=settings.API_V1_STR)
+app.include_router(rules_router, prefix=settings.API_V1_STR)
