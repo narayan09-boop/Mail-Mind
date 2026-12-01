@@ -3186,7 +3186,9 @@ export default function App() {
     )
   }
 
-  if (!loggedIn || page === 'landing') {
+  const isLegalRoute = window.location.pathname === '/privacy' || window.location.pathname === '/terms'
+
+  if (!loggedIn || page === 'landing' || isLegalRoute) {
     return (
       <LandingPage
         onGoogleLogin={handleGoogleLogin}

@@ -1038,6 +1038,30 @@ export function LandingPage({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [docsOpen, setDocsOpen] = useState(false)
   const [brandKitOpen, setBrandKitOpen] = useState(false)
+  const [legalView, setLegalView] = useState<'privacy' | 'terms' | null>(() => {
+    const p = window.location.pathname.toLowerCase()
+    if (p === '/privacy') return 'privacy'
+    if (p === '/terms') return 'terms'
+    return null
+  })
+
+  const openLegal = (kind: 'privacy' | 'terms' | null) => {
+    setLegalView(kind)
+    const nextPath = kind ? `/${kind}` : '/'
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState({}, '', nextPath)
+    }
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+  }
+
+  useEffect(() => {
+    const onPop = () => {
+      const p = window.location.pathname.toLowerCase()
+      setLegalView(p === '/privacy' ? 'privacy' : p === '/terms' ? 'terms' : null)
+    }
+    window.addEventListener('popstate', onPop)
+    return () => window.removeEventListener('popstate', onPop)
+  }, [])
 
   const selectedEmail = PREVIEW_EMAILS.find((e) => e.id === selectedEmailId) ?? PREVIEW_EMAILS[0]
 
@@ -1048,6 +1072,104 @@ export function LandingPage({
     }
     setLoadingGoogle(true)
     onGoogleLogin()
+  }
+
+  if (legalView) {
+    const isPrivacy = legalView === 'privacy'
+    return (
+      <MotionConfig reducedMotion="user">
+        <div className="mm-landing">
+          <header
+            style={{
+              position: 'sticky',
+              top: 0,
+              zIndex: 50,
+              background: 'rgba(17, 27, 32, 0.94)',
+              borderBottom: '1px solid rgba(255,255,255,0.12)',
+            }}
+          >
+            <div style={{ maxWidth: 960, margin: '0 auto', padding: '0 24px', height: 60, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <button
+                type="button"
+                onClick={() => openLegal(null)}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
+              >
+                <MailMindLogo tone="dark" variant="horizontal" size={28} />
+              </button>
+              <button
+                type="button"
+                onClick={() => openLegal(null)}
+                className="mm-btn"
+              >
+                Back to MailMind
+              </button>
+            </div>
+          </header>
+
+          <main style={{ maxWidth: 820, margin: '0 auto', padding: '64px 24px 96px', color: '#C7CECA', lineHeight: 1.75 }}>
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: '#D5FF54', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 10 }}>
+              {isPrivacy ? 'LEGAL / PRIVACY POLICY' : 'LEGAL / TERMS OF SERVICE'}
+            </div>
+            <h1 style={{ fontFamily: 'var(--font-display)', fontSize: 'clamp(30px, 4vw, 44px)', fontWeight: 700, color: '#F1EEE6', marginBottom: 14 }}>
+              {isPrivacy ? 'MailMind Privacy Policy' : 'MailMind Terms of Service'}
+            </h1>
+            <p style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: '#82908D', marginBottom: 32 }}>
+              Effective Date: December 1, 2026 · Contact: nk09092004@gmail.com
+            </p>
+
+            {isPrivacy ? (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 22, fontSize: 14.5 }}>
+                <section>
+                  <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 18, color: '#F1EEE6', marginBottom: 6 }}>1. Data Accessed via Google OAuth</h2>
+                  <p>
+                    MailMind accesses your Google profile, Gmail messages/threads, and Google Calendar events strictly upon your explicit Google OAuth 2.0 authorization to classify priority mail, extract tasks/deadlines, compose optional drafts, and synchronize meetings.
+                  </p>
+                </section>
+                <section>
+                  <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 18, color: '#F1EEE6', marginBottom: 6 }}>2. Security & Encryption</h2>
+                  <p>
+                    All OAuth access and refresh tokens are encrypted at rest using AES-Fernet symmetric encryption prior to database storage. Generated email replies remain un-dispatched drafts until you explicitly confirm sending.
+                  </p>
+                </section>
+                <section>
+                  <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 18, color: '#F1EEE6', marginBottom: 6 }}>3. Google API Services User Data Policy</h2>
+                  <p>
+                    MailMind&apos;s use and transfer to any other app of information received from Google APIs will adhere to the Google API Services User Data Policy, including the Limited Use requirements. We do not sell user email data or use private mailbox contents for third-party advertising.
+                  </p>
+                </section>
+                <section>
+                  <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 18, color: '#F1EEE6', marginBottom: 6 }}>4. Revocation & Data Removal</h2>
+                  <p>
+                    You may disconnect your Gmail integration inside MailMind Settings or revoke access anytime in your Google Account security settings. For data deletion inquiries, contact nk09092004@gmail.com.
+                  </p>
+                </section>
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 22, fontSize: 14.5 }}>
+                <section>
+                  <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 18, color: '#F1EEE6', marginBottom: 6 }}>1. Acceptance of Terms</h2>
+                  <p>
+                    By accessing MailMind at mail-mind-phi.vercel.app and connecting a Google Workspace or Gmail account, you agree to use the service in compliance with applicable laws and Google Workspace policies.
+                  </p>
+                </section>
+                <section>
+                  <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 18, color: '#F1EEE6', marginBottom: 6 }}>2. Human-in-the-Loop Responsibility</h2>
+                  <p>
+                    MailMind provides AI-assisted priority scoring, deadline extraction, summaries, and draft generation. You remain responsible for reviewing and explicitly confirming any outgoing emails, calendar invitations, or automated actions before execution.
+                  </p>
+                </section>
+                <section>
+                  <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 18, color: '#F1EEE6', marginBottom: 6 }}>3. Service Availability</h2>
+                  <p>
+                    MailMind is provided &ldquo;as is&rdquo; without warranties of uninterrupted uptime. Support inquiries may be sent to nk09092004@gmail.com.
+                  </p>
+                </section>
+              </div>
+            )}
+          </main>
+        </div>
+      </MotionConfig>
+    )
   }
 
   return (
@@ -1883,6 +2005,26 @@ export function LandingPage({
             <div style={{ display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}>
               <a href="#features" style={{ color: '#F1EEE6', textDecoration: 'none' }}>Features</a>
               <a href="#security" style={{ color: '#F1EEE6', textDecoration: 'none' }}>Security</a>
+              <a
+                href="/privacy"
+                onClick={(e) => {
+                  e.preventDefault()
+                  openLegal('privacy')
+                }}
+                style={{ color: '#C7CECA', textDecoration: 'none' }}
+              >
+                Privacy
+              </a>
+              <a
+                href="/terms"
+                onClick={(e) => {
+                  e.preventDefault()
+                  openLegal('terms')
+                }}
+                style={{ color: '#C7CECA', textDecoration: 'none' }}
+              >
+                Terms
+              </a>
               <button
                 type="button"
                 onClick={() => setDocsOpen(true)}
