@@ -1,156 +1,150 @@
-# MailMind — AI-Powered Email Intelligence & Productivity Assistant
-
-MailMind transforms unstructured email communication into structured, actionable intelligence. It automatically classifies incoming emails, determines priority with clear rationale, extracts tasks and deadlines with explicit source traceability, synthesizes email conversation threads, drafts context-aware replies, and generates daily executive briefings.
-
----
-
-## Key Features
-
-- **Google OAuth 2.0 & Gmail API**: Secure read-only access by default, incremental synchronization using Gmail history IDs, pagination, rate limiting with exponential backoff, and AES-Fernet token encryption at rest.
-- **Google Gemini & LangGraph Intelligence**: Multi-stage state graph analyzing classification, priority scoring, task/deadline extraction, and entities.
-- **Guaranteed Offline / Fallback Utility**: When Gemini API is unavailable or offline, MailMind seamlessly uses a deterministic heuristic engine without breaking.
-- **Defensive Prompt Injection Protection**: Untrusted email contents are wrapped in strict boundary delimiters to neutralize prompt injection, jailbreaks, or unauthorized tool execution.
-- **Traceable Task & Deadline Management**: Every extracted action item is directly linked to its source email ID and thread ID, distinguishing between explicit and inferred deadlines.
-- **AI Reply Assistant**: Generates contextual draft replies in professional, concise, friendly, follow-up, or custom tones. Default is strictly draft-only; external sending requires explicit user confirmation.
-- **Daily Executive Briefing**: Synthesizes real stored emails, pending tasks, deadlines, and waiting responses into a concise morning briefing.
-- **Evaluation Framework**: Built-in benchmark measuring classification accuracy, task precision/recall/F1, schema validity, and processing latency.
+<div align="center">
+  <img src="./public/app-icon-dark.svg" alt="MailMind" width="64" height="64" />
+  <h1>MailMind</h1>
+  <p><strong>AI Email Intelligence, Priority Triage, and Workspace Copilot</strong></p>
+  <p>
+    <a href="https://mail-mind-phi.vercel.app">Live App</a>
+    &nbsp;·&nbsp;
+    <a href="https://mailmind-api-nwby.onrender.com/health">API Health</a>
+    &nbsp;·&nbsp;
+    <a href="./API_CONTRACT.md">API Contract</a>
+  </p>
+</div>
 
 ---
 
-## Architecture Overview
+MailMind transforms raw Gmail and Google Calendar feeds into structured intelligence: priority classification with explicit reasoning, source-linked tasks and deadlines, tone-calibrated drafts, executive briefings, and a 25-tool AI workspace copilot.
 
+## System Pipeline
+
+```text
+Google OAuth 2.0 (Gmail + Calendar)
+        │
+        ▼
+FastAPI Ingestion & Sync Engine  (incremental history sync, automatic token refresh)
+        │
+        ▼
+LangGraph + Google Gemini        (structured Pydantic outputs + deterministic heuristic fallback)
+        │
+        ▼
+PostgreSQL / SQLite + Redis      (AES-Fernet token encryption at rest, optional MongoDB store)
+        │
+        ▼
+React 19 + TypeScript UI         (Smart Inbox, AI Copilot, Tasks, Calendar, Analytics, Rules)
 ```
-project/
+
+## Technical Highlights
+
+- **OAuth 2.0 & Token Security**: Multi-scope Google OAuth (`gmail.modify`, `gmail.compose`, `gmail.send`, `calendar.readonly`, `calendar.events`) with signed CSRF state, automatic refresh handling, and AES-Fernet encryption at rest.
+- **25-Tool AI Copilot Agent**: Conversational workspace assistant capable of live inbox search, sender/category analytics, rule automation, VIP tagging, task CRUD, draft synthesis, calendar scheduling, and guarded email dispatch.
+- **Human-in-the-Loop Controls**: Generated replies remain un-dispatched drafts and agent external send/delete mutations gate behind explicit confirmation unless disabled by user preference.
+- **Prompt Injection Boundary**: Untrusted inbound message payloads are delimited before LLM evaluation to block instruction hijacking.
+- **Deterministic Fallback**: If the Gemini API is unavailable or rate-limited, extraction degrades to a rule-based heuristic engine without blocking triage.
+- **Source Provenance**: Every extracted task, deadline (`explicit` vs `inferred`), and briefing item traces back to its originating email ID and Gmail thread ID.
+
+## Stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React 19, TypeScript 5.7, Vite 8, Tailwind CSS v4, Framer Motion, Lucide |
+| Backend | Python 3.11, FastAPI, SQLAlchemy 2 (`asyncpg` / `aiosqlite`), Pydantic v2, HTTPX |
+| AI Orchestration | LangGraph, Google GenAI (`gemini-2.5-flash`), structured schema validation |
+| Async & Storage | PostgreSQL / SQLite, Redis, Celery, optional MongoDB (`motor`), AES-Fernet (`cryptography`) |
+| Deployment | Vercel (`vercel.json`) + Render Blueprint (`render.yaml`) + Docker Compose (`docker-compose.yml`) |
+
+## Repository Layout
+
+```text
+Mail Mind/
 ├── backend/
 │   ├── app/
-│   │   ├── api/v1/          # REST API endpoints (auth, emails, tasks, drafts, dashboard, settings)
-│   │   ├── core/            # Config, SQLAlchemy 2 database, AES encryption, logging
-│   │   ├── models/          # 12 Normalized SQLAlchemy models (User, Email, Task, Draft, Briefing, etc.)
-│   │   ├── schemas/         # Pydantic v2 schemas and structured outputs
-│   │   ├── services/        # Business logic (Gemini, Gmail sync, Auth, Reply, Briefing)
+│   │   ├── api/v1/          # Routers: agent, auth, calendar, dashboard, drafts, emails, intelligence, rules, settings, tasks
+│   │   ├── agents/          # LangGraph state graph triage workflow
+│   │   ├── core/            # Settings normalization, SQLAlchemy async engine, AES-Fernet, MongoDB, logging
+│   │   ├── integrations/    # Google OAuth, Gmail & Calendar REST clients, token refresh
+│   │   ├── models/          # SQLAlchemy ORM models (User, ConnectedAccount, Email, Task, Draft, Workspace, ...)
 │   │   ├── repositories/    # Data access layer
-│   │   ├── agents/          # LangGraph state graph workflow
-│   │   ├── integrations/    # Google OAuth & Gmail API client
-│   │   ├── workers/         # Celery background workers & beat scheduler
-│   │   ├── prompts/         # Externalized prompt templates with injection defenses
-│   │   ├── utils/           # MIME & RFC email parsers
-│   │   └── main.py          # FastAPI application factory
-│   ├── alembic/             # Database migrations
-│   ├── tests/               # Pytest test suite (11 unit & integration tests)
-│   ├── eval/                # Evaluation benchmark & ground truth dataset
-│   ├── Dockerfile
+│   │   ├── schemas/         # Pydantic v2 request/response contracts
+│   │   ├── services/        # Agent copilot, Gmail sync, Gemini, reply synthesis, briefings, workspace CRUD
+│   │   ├── workers/         # Celery background tasks & beat schedules
+│   │   └── main.py          # FastAPI entrypoint & CORS middleware
+│   ├── eval/                # Ground-truth evaluation dataset (6 samples) & benchmark runner
+│   ├── tests/               # Pytest suite (16 passing tests across auth, sync, security, CRUD, agent)
 │   └── requirements.txt
-├── src/                     # React + Vite frontend
-├── API_CONTRACT.md          # Full frontend integration contract
-├── docker-compose.yml       # Production stack (Postgres, Redis, FastAPI, Celery)
-└── .env.example
+├── src/
+│   ├── components/          # BrandSystem, LandingPage, AgentCopilot, AnalyticsView, RulesAndContactsView, ui
+│   ├── services/api.ts      # Typed REST client with JWT bearer handling
+│   ├── App.tsx              # Application workspace shell
+│   └── index.css            # Swiss-editorial token system (Midnight Ink, Warm Paper, Signal Coral, Acid Lime)
+├── public/                  # SVG favicons, app icons, manifest.webmanifest
+├── API_CONTRACT.md          # Complete REST contract
+├── docker-compose.yml       # Local Postgres + Redis + FastAPI + Celery stack
+├── render.yaml              # Render web service + managed Postgres Blueprint
+├── vercel.json              # Vercel Vite build, SPA rewrites & security headers
+└── start.bat                # Windows quick-start launcher (backend + frontend)
 ```
 
----
+## Local Development
 
-## Quickstart
-
-### 1. Local Development (Zero-setup SQLite mode)
+### Backend (FastAPI)
 
 ```bash
-# 1. Create and activate virtual environment
 python -m venv backend/.venv
-# Windows:
+# Windows
 backend\.venv\Scripts\activate
-# Linux/macOS:
+# Linux / macOS
 source backend/.venv/bin/activate
 
-# 2. Install dependencies
 pip install -r backend/requirements.txt
+cp .env.example .env
 
-# 3. Initialize database tables
-python -c "import asyncio; from backend.app.core.database import init_db; asyncio.run(init_db())"
-
-# 4. Start the FastAPI backend
-uvicorn backend.app.main:app --reload --port 8000
+uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-The interactive OpenAPI Swagger UI will be available at:  
-👉 **http://localhost:8000/api/docs**
+Interactive OpenAPI docs: `http://127.0.0.1:8000/api/docs`
 
-### 2. Frontend Development Server
+### Frontend (Vite)
 
 ```bash
-pnpm install
-pnpm dev
+npm install
+npm run dev
 ```
-Preview running on **http://localhost:5173** (or port 8443 in Figma Make).
 
----
+App dev server runs on `http://localhost:8443` (or run `start.bat` on Windows to launch both servers).
 
-## Running with Docker Compose (PostgreSQL + Redis + Celery)
+### Docker Compose (Full Stack)
 
 ```bash
 cp .env.example .env
 docker-compose up --build
 ```
 
-This starts:
-- **`mailmind-postgres`**: PostgreSQL 16 database on port `5432`
-- **`mailmind-redis`**: Redis 7 cache and Celery broker on port `6379`
-- **`mailmind-backend`**: FastAPI application on port `8000`
-- **`mailmind-celery-worker`**: Celery worker executing periodic inbox sync and scheduled daily briefings
+Services: `mailmind-postgres` (`5432`), `mailmind-redis` (`6379`), `mailmind-backend` (`8000`), `mailmind-celery-worker`.
 
----
-
-## Running Tests
-
-MailMind includes an automated test suite covering authentication, token encryption, Gmail ingestion & deduplication, prompt injection security, LangGraph workflow, and API routes.
+## Verification & Benchmarks
 
 ```bash
-backend\.venv\Scripts\pytest -v
+# Backend test suite (16 tests: auth, AES-Fernet encryption, sync, CRUD, agent, prompt injection)
+backend\.venv\Scripts\python.exe -m pytest -v
+
+# Frontend typecheck & production build
+npx tsc --noEmit
+npm run build
+
+# AI evaluation benchmark (6-sample ground-truth dataset)
+backend\.venv\Scripts\python.exe backend/eval/evaluate.py
 ```
 
-Output:
-```
-backend/tests/test_agent_graph.py::test_langgraph_pipeline_execution PASSED
-backend/tests/test_api.py::test_health_check PASSED
-backend/tests/test_api.py::test_auth_me PASSED
-backend/tests/test_api.py::test_email_sync_and_list_endpoints PASSED
-backend/tests/test_api.py::test_tasks_crud_endpoints PASSED
-backend/tests/test_api.py::test_dashboard_and_briefing_endpoints PASSED
-backend/tests/test_email_sync.py::test_email_ingestion_and_deduplication PASSED
-backend/tests/test_prompt_injection.py::test_prompt_injection_defense PASSED
-backend/tests/test_security.py::test_token_encryption_at_rest PASSED
-backend/tests/test_security.py::test_empty_token_encryption PASSED
-backend/tests/test_security.py::test_jwt_token_creation_and_decoding PASSED
-============================= 11 passed in 1.92s ==============================
-```
+Latest 6-sample benchmark metrics (`backend/eval/dataset.json`):
 
----
+| Metric | Score |
+|---|---|
+| Structured Output Validity | `100%` |
+| Task Extraction Precision / Recall / F1 | `100%` / `100%` / `100%` |
+| Priority Scoring Accuracy | `83.3%` |
+| Classification Accuracy | `66.7%` |
 
-## Running the Evaluation Benchmark
+## Deployment (Render + Vercel)
 
-Run the built-in evaluation framework comparing predictions against ground-truth annotations:
-
-```bash
-backend\.venv\Scripts\python backend/eval/evaluate.py
-```
-
-Output:
-```
-=======================================================
- MAILMIND AI INTELLIGENCE EVALUATION BENCHMARK
- Samples: 6 | Model: gemini-1.5-flash
-=======================================================
- Structured Output Validity Rate : 100.0%
- Classification Accuracy         : 66.7%
- Priority Scoring Accuracy       : 83.3%
- Task Extraction Precision       : 100.0%
- Task Extraction Recall          : 100.0%
- Task Extraction F1 Score        : 100.0%
- Average Processing Latency      : 0.2ms
- API Failure Rate                : 0.0%
-=======================================================
-```
-
----
-
-## API Contract
-
-Refer to [`API_CONTRACT.md`](./API_CONTRACT.md) for complete endpoint signatures, query parameters, and JSON payloads.
+- **Backend**: [`render.yaml`](./render.yaml) provisions the Python web service (`mailmind-api`) and managed PostgreSQL (`mailmind-db`), normalizing `postgres://` connections to `postgresql+asyncpg://` automatically. Live: `https://mailmind-api-nwby.onrender.com`
+- **Frontend**: [`vercel.json`](./vercel.json) builds the Vite app (`dist/`) with SPA fallback routes. Set `VITE_API_URL=https://mailmind-api-nwby.onrender.com/api` in Vercel Environment Variables. Live: `https://mail-mind-phi.vercel.app`
