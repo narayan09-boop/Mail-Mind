@@ -185,7 +185,10 @@ export const api = {
     request<{ events: CalendarEvent[]; count: number; synced_at: string }>(`/calendar/events?days_ahead=${daysAhead}`),
   createCalendarEvent: (event: { title: string; start_time: string; end_time: string; description?: string; location?: string; attendees?: string[] }) =>
     request<{ status: string; event: CalendarEvent }>('/calendar/events', { method: 'POST', body: JSON.stringify(event) }),
-  updateCalendarEvent: (eventId: string, patch: Partial<{ title: string; start_time: string; end_time: string; description: string; location: string }>) =>
+  updateCalendarEvent: (
+    eventId: string,
+    patch: Partial<{ title: string; start_time: string; end_time: string; description: string; location: string; attendees: string[] }>
+  ) =>
     request<{ status: string; event: CalendarEvent }>(`/calendar/events/${eventId}`, { method: 'PATCH', body: JSON.stringify(patch) }),
   deleteCalendarEvent: (eventId: string) =>
     request<{ status: string; id: string }>(`/calendar/events/${eventId}`, { method: 'DELETE' }),

@@ -1250,7 +1250,11 @@ class AgentService:
                 return res
 
             if name == "list_calendar_events":
-                events = await self.workspace.list_calendar_events(user, days_ahead=int(args.get("days_ahead") or 14))
+                events = await self.workspace.list_calendar_events(
+                    user,
+                    days_ahead=int(args.get("days_ahead") or 90),
+                    refresh_from_google=True,
+                )
                 return {"count": len(events), "events": events}
 
             if name == "create_calendar_event":

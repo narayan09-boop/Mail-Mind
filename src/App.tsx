@@ -33,6 +33,7 @@ import {
   type CorbelTheme,
   type PillItem,
 } from './components/CorbelWorkspace'
+import { InteractiveCalendar } from './components/InteractiveCalendar'
 import { LandingPage } from './components/LandingPage'
 import { RulesAndContactsView } from './components/RulesAndContactsView'
 import { Badge, Button, EmptyState, IconButton, Input, Modal, Select, Switch, Textarea, UiIcon, type UiIconName } from './components/ui'
@@ -2467,6 +2468,23 @@ function TaskModal({
   )
 }
 
+function toLocalDatetimeInput(value?: string, fallbackHoursOffset = 2): string {
+  const pad = (n: number) => String(n).padStart(2, '0')
+  let d: Date
+  if (value) {
+    const trimmed = value.trim()
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+      return `${trimmed}T10:00`
+    }
+    const parsed = new Date(trimmed)
+    d = Number.isNaN(parsed.getTime()) ? new Date() : parsed
+  } else {
+    d = new Date()
+    d.setHours(d.getHours() + fallbackHoursOffset, 0, 0, 0)
+  }
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`
+}
+
 function EventModal({
   event,
   prefill,
@@ -2474,23 +2492,13 @@ function EventModal({
   onSave,
 }: {
   event?: CalendarEvent | null
-  prefill?: { title?: string; description?: string; attendees?: string[] } | null
+  prefill?: { title?: string; description?: string; attendees?: string[]; start?: string; end?: string } | null
   onClose: () => void
   onSave: (data: { title: string; start_time: string; end_time: string; description: string; location: string; attendees?: string[] }) => Promise<void>
 }) {
   const [title, setTitle] = useState(event?.title || prefill?.title || '')
-  const [start, setStart] = useState(() => {
-    if (event?.start) return new Date(event.start).toISOString().slice(0, 16)
-    const d = new Date()
-    d.setHours(d.getHours() + 2, 0, 0, 0)
-    return d.toISOString().slice(0, 16)
-  })
-  const [end, setEnd] = useState(() => {
-    if (event?.end) return new Date(event.end).toISOString().slice(0, 16)
-    const d = new Date()
-    d.setHours(d.getHours() + 3, 0, 0, 0)
-    return d.toISOString().slice(0, 16)
-  })
+  const [start, setStart] = useState(() => toLocalDatetimeInput(event?.start || prefill?.start, 2))
+  const [end, setEnd] = useState(() => toLocalDatetimeInput(event?.end || prefill?.end, 3))
   const [location, setLocation] = useState(event?.location || 'Google Meet')
   const [desc, setDesc] = useState(event?.description || prefill?.description || '')
   const [attendeesStr, setAttendeesStr] = useState((event?.attendees || prefill?.attendees || []).join(', '))
@@ -2868,7 +2876,7 @@ export default function App() {
   const [copilotInitialPrompt, setCopilotInitialPrompt] = useState<string | undefined>(undefined)
 
   const [taskModal, setTaskModal] = useState<{ open: boolean; editing?: Task | null; prefill?: { title?: string; description?: string; priority?: Priority; source_email_id?: string } | null }>({ open: false })
-  const [eventModal, setEventModal] = useState<{ open: boolean; editing?: CalendarEvent | null; prefill?: { title?: string; description?: string; attendees?: string[] } | null }>({ open: false })
+  const [eventModal, setEventModal] = useState<{ open: boolean; editing?: CalendarEvent | null; prefill?: { title?: string; description?: string; attendees?: string[]; start?: string; end?: string } | null }>({ open: false })
   const [draftModal, setDraftModal] = useState<Draft | null>(null)
   const [composeModal, setComposeModal] = useState<{ open: boolean; prefill?: { to?: string; subject?: string; body?: string } | null }>({ open: false })
 
@@ -3134,6 +3142,12 @@ export default function App() {
     const timer = window.setTimeout(() => setToastMessage(''), 3500)
     return () => window.clearTimeout(timer)
   }, [toastMessage])
+
+  const handleSilentCalendarSync = useCallback(async () => {
+    const res = await api.getCalendarEvents(120)
+    if (res?.events) setEvents(res.events)
+    setCalendarError('')
+  }, [])
 
   const openMail = (id: string) => {
     if (id) setSelectedMail(id)
@@ -3774,15 +3788,28 @@ export default function App() {
               )}
 
               {page === 'calendar' && (
-                <CalendarPage
+                <InteractiveCalendar
                   events={events}
                   onSync={handleSyncCalendar}
-                  onNewMeeting={() => setEventModal({ open: true, editing: null })}
+                  onSilentSync={handleSilentCalendarSync}
+                  onNewMeeting={(prefill) => setEventModal({ open: true, editing: null, prefill: prefill || null })}
                   onEditEvent={(ev) => setEventModal({ open: true, editing: ev })}
+                  onQuickReschedule={async (ev, newStartIso, newEndIso) => {
+                    setEvents((curr) => curr.map((item) => (item.id === ev.id ? { ...item, start: newStartIso, end: newEndIso } : item)))
+                    try {
+                      await api.updateCalendarEvent(ev.id, { start_time: newStartIso, end_time: newEndIso })
+                      await refreshAllData()
+                      setToastMessage(`Moved "${ev.title}" & synced to Google Calendar`)
+                    } catch (err: any) {
+                      await refreshAllData().catch(() => {})
+                      setToastMessage(err.message || 'Failed to reschedule event')
+                    }
+                  }}
                   onDeleteEvent={handleDeleteEvent}
                   isSyncing={isSyncing}
                   calendarError={calendarError}
                   onConnectGoogle={handleGoogleLogin}
+                  toast={setToastMessage}
                 />
               )}
 

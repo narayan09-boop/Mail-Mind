@@ -199,10 +199,11 @@ class GoogleCalendarClient:
         end_time: Optional[str] = None,
         description: Optional[str] = None,
         location: Optional[str] = None,
+        attendees: Optional[List[str]] = None,
     ) -> Dict[str, Any]:
         """Updates an existing Google Calendar event."""
         if self.is_mock():
-            return {"id": event_id, "title": summary, "start": start_time, "end": end_time}
+            return {"id": event_id, "title": summary, "start": start_time, "end": end_time, "attendees": attendees or []}
 
         payload: Dict[str, Any] = {}
         if summary is not None:
@@ -215,6 +216,8 @@ class GoogleCalendarClient:
             payload["start"] = self._event_time_obj(start_time)
         if end_time is not None:
             payload["end"] = self._event_time_obj(end_time)
+        if attendees is not None:
+            payload["attendees"] = [{"email": a} for a in attendees]
 
         resp = await self._request("PATCH", f"{CALENDAR_API_BASE}/{event_id}", json_data=payload)
         if resp.status_code == 200:

@@ -372,9 +372,9 @@ class WorkspaceService:
             self._calendar_last_sync[user.id] = time.monotonic()
             return {"status": "success", "synced_count": len(events), "events": events}
 
-        effective_days = max(days_ahead, 90)
+        effective_days = max(days_ahead, 120)
         now = datetime.now(timezone.utc)
-        time_min = now - timedelta(days=7)
+        time_min = now - timedelta(days=45)
         time_max = now + timedelta(days=effective_days)
         try:
             remote_events = await client.list_events(
@@ -542,6 +542,7 @@ class WorkspaceService:
                         end_time=patch.get("end_time"),
                         description=patch.get("description"),
                         location=patch.get("location"),
+                        attendees=patch.get("attendees"),
                     )
                 except (GoogleCalendarAPIError, httpx.HTTPError) as exc:
                     logger.warning(f"Remote calendar update warning: {exc}")
@@ -556,6 +557,8 @@ class WorkspaceService:
             rec.end_time = patch["end_time"]
         if patch.get("location") is not None:
             rec.location = patch["location"]
+        if patch.get("attendees") is not None:
+            rec.attendees = patch["attendees"]
 
         await self.db.flush()
         await self.db.refresh(rec)

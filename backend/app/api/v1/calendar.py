@@ -27,6 +27,7 @@ class CalendarEventUpdate(BaseModel):
     end_time: Optional[str] = None
     description: Optional[str] = None
     location: Optional[str] = None
+    attendees: Optional[List[str]] = None
 
 
 @router.get("/status", summary="Check Google Calendar connection status")
