@@ -118,32 +118,56 @@ export function AnalyticsView({ analytics, onAskAgent }: AnalyticsViewProps) {
             value: analytics.total_emails_processed,
             sub: `${analytics.unread_count} unread · ${analytics.starred_count} starred`,
             icon: Mail,
+            accentColor: 'var(--accent-text)',
+            softBg: 'var(--accent-soft)',
           },
           {
             label: 'Task Completion Rate',
             value: `${analytics.tasks_completion_rate}%`,
             sub: `${analytics.total_tasks_completed} of ${analytics.total_tasks_created} completed`,
             icon: TrendingUp,
+            accentColor: 'var(--success)',
+            softBg: 'var(--success-soft)',
           },
           {
             label: 'Avg AI Processing',
             value: analytics.avg_ai_latency_ms > 0 ? `${Math.round(analytics.avg_ai_latency_ms)} ms` : 'Ready',
             sub: `${analytics.total_tokens_used.toLocaleString()} total tokens used`,
             icon: Cpu,
+            accentColor: 'var(--medium)',
+            softBg: 'var(--medium-soft)',
           },
           {
             label: 'Est. Time Saved',
             value: `${analytics.estimated_time_saved_minutes} min`,
             sub: `${analytics.upcoming_events_count} calendar events tracked`,
             icon: Clock3,
+            accentColor: 'var(--high)',
+            softBg: 'var(--high-soft)',
           },
         ].map((kpi) => (
-          <div key={kpi.label} className="card" style={{ padding: 18 }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'var(--text-muted)', fontSize: 12.5, fontWeight: 500 }}>
+          <div key={kpi.label} className="mm-kpi-card" style={{ cursor: 'default' }}>
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                top: -28,
+                right: -28,
+                width: 90,
+                height: 90,
+                borderRadius: '50%',
+                background: kpi.softBg,
+                filter: 'blur(22px)',
+                pointerEvents: 'none',
+              }}
+            />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'var(--text-muted)', fontSize: 12.5, fontWeight: 600 }}>
               <span>{kpi.label}</span>
-              <kpi.icon size={15} color="var(--accent)" />
+              <span style={{ width: 30, height: 30, borderRadius: 8, background: kpi.softBg, color: kpi.accentColor, display: 'grid', placeItems: 'center' }}>
+                <kpi.icon size={15} />
+              </span>
             </div>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 700, margin: '8px 0 4px' }}>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 700, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums', margin: '10px 0 6px' }}>
               {kpi.value}
             </div>
             <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{kpi.sub}</div>
@@ -178,7 +202,7 @@ export function AnalyticsView({ analytics, onAskAgent }: AnalyticsViewProps) {
                       style={{
                         height: '100%',
                         width: `${Math.round((count / maxCat) * 100)}%`,
-                        background: 'var(--accent)',
+                        background: 'linear-gradient(90deg, var(--accent) 0%, #818CF8 100%)',
                         borderRadius: 999,
                       }}
                     />
@@ -240,13 +264,15 @@ export function AnalyticsView({ analytics, onAskAgent }: AnalyticsViewProps) {
               {analytics.top_senders.map((s) => (
                 <div
                   key={s.sender}
+                  className="mm-row-hover"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     padding: '8px 10px',
                     borderRadius: 8,
-                    background: 'var(--bg)',
+                    border: '1px solid var(--line)',
+                    background: 'var(--bg-subtle)',
                     fontSize: 12.5,
                   }}
                 >
@@ -281,8 +307,8 @@ export function AnalyticsView({ analytics, onAskAgent }: AnalyticsViewProps) {
                         width: '100%',
                         maxWidth: 32,
                         height: `${Math.max(12, Math.round((pt.count / maxDay) * 68))}px`,
-                        background: 'var(--accent)',
-                        borderRadius: '4px 4px 0 0',
+                        background: 'linear-gradient(180deg, #818CF8 0%, var(--accent) 100%)',
+                        borderRadius: '5px 5px 0 0',
                       }}
                     />
                     <span style={{ fontSize: 10, color: 'var(--text-faint)', fontFamily: 'var(--font-mono)' }}>

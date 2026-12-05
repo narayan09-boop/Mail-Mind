@@ -217,7 +217,7 @@ function Sidebar({
     <>
       <div className={`sidebar-scrim ${open ? 'open' : ''}`} onClick={onClose} />
       <aside className={`sidebar ${open ? 'sidebar-open' : ''}`}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '0 6px 12px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '2px 6px 14px' }}>
           <button
             type="button"
             onClick={() => {
@@ -229,9 +229,12 @@ function Sidebar({
           >
             <MailMindLogo tone={theme === 'light' ? 'light' : 'dark'} variant="horizontal" size={26} />
           </button>
-          <IconButton label="Close navigation" className="menu-button" onClick={onClose}>
-            <X size={17} />
-          </IconButton>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <Badge tone="accent" className="hidden sm:inline-flex">AI</Badge>
+            <IconButton label="Close navigation" className="menu-button" onClick={onClose}>
+              <X size={17} />
+            </IconButton>
+          </div>
         </div>
 
         <Button
@@ -246,20 +249,36 @@ function Sidebar({
         </Button>
 
         <nav className="side-nav" aria-label="Main navigation">
-          {nav.map((item) => (
-            <button
-              type="button"
-              key={item.id}
-              className={`nav-item ${page === item.id ? 'active' : ''}`}
-              onClick={() => {
-                setPage(item.id)
-                onClose()
-              }}
-            >
-              <item.icon size={16} />
-              <span>{item.label}</span>
-              {item.countKey && counts[item.countKey] > 0 && <em>{counts[item.countKey]}</em>}
-            </button>
+          {nav.map((item, idx) => (
+            <div key={item.id}>
+              {idx === 0 && (
+                <div style={{ fontSize: 10.5, fontFamily: 'var(--font-mono)', fontWeight: 600, color: 'var(--text-faint)', letterSpacing: '0.07em', padding: '4px 10px 4px', textTransform: 'uppercase' }}>
+                  Workspace
+                </div>
+              )}
+              {idx === 5 && (
+                <div style={{ fontSize: 10.5, fontFamily: 'var(--font-mono)', fontWeight: 600, color: 'var(--text-faint)', letterSpacing: '0.07em', padding: '12px 10px 4px', textTransform: 'uppercase' }}>
+                  Intelligence
+                </div>
+              )}
+              {idx === 7 && (
+                <div style={{ fontSize: 10.5, fontFamily: 'var(--font-mono)', fontWeight: 600, color: 'var(--text-faint)', letterSpacing: '0.07em', padding: '12px 10px 4px', textTransform: 'uppercase' }}>
+                  Controls
+                </div>
+              )}
+              <button
+                type="button"
+                className={`nav-item ${page === item.id ? 'active' : ''}`}
+                onClick={() => {
+                  setPage(item.id)
+                  onClose()
+                }}
+              >
+                <item.icon size={16} />
+                <span>{item.label}</span>
+                {item.countKey && counts[item.countKey] > 0 && <em>{counts[item.countKey]}</em>}
+              </button>
+            </div>
           ))}
         </nav>
 
@@ -350,10 +369,20 @@ function Topbar({
       </button>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto', position: 'relative' }}>
-        <Button size="sm" variant={copilotOpen ? 'primary' : 'default'} onClick={onToggleCopilot} title="Toggle AI Copilot (Ctrl/Cmd + J)">
-          <MailMindMascot size={18} withBackdrop={false} />
+        <Button
+          size="sm"
+          variant={copilotOpen ? 'primary' : 'default'}
+          onClick={onToggleCopilot}
+          title="Toggle AI Copilot (Ctrl/Cmd + J)"
+          style={
+            !copilotOpen
+              ? { borderColor: 'rgba(99, 102, 241, 0.3)', background: 'var(--accent-soft)' }
+              : undefined
+          }
+        >
+          <span className="live-dot" style={{ width: 6, height: 6 }} />
           <span>AI Copilot</span>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, opacity: 0.7 }}>⌘J</span>
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, opacity: 0.72 }}>⌘J</span>
         </Button>
 
         <Button size="sm" variant="default" onClick={onSync} disabled={isSyncing} title="Sync Gmail & Calendar">
@@ -501,50 +530,97 @@ function Overview({
         </div>
       </div>
 
-      {/* Quick AI Command Bar */}
-      <motion.form
+      {/* Quick AI Command Bar + Instant Executive Chips */}
+      <motion.div
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.25 }}
-        onSubmit={(e) => {
-          e.preventDefault()
-          if (!quickPrompt.trim()) return
-          onAskCopilot(quickPrompt.trim())
-          setQuickPrompt('')
-        }}
-        className="card"
-        style={{
-          padding: '10px 14px',
-          marginBottom: 20,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 10,
-          borderColor: 'var(--line-strong)',
-        }}
+        style={{ marginBottom: 22 }}
       >
-        <MailMindMascot size={26} withBackdrop={false} />
-        <input
-          value={quickPrompt}
-          onChange={(e) => setQuickPrompt(e.target.value)}
-          placeholder="Ask MailMind AI anything: 'Give me sender analytics', 'Archive Promotions', or 'Schedule a meeting at 2 PM'…"
-          style={{
-            flex: 1,
-            border: 'none',
-            background: 'transparent',
-            fontSize: 13.5,
-            color: 'var(--text)',
+        <form
+          onSubmit={(e) => {
+            e.preventDefault()
+            if (!quickPrompt.trim()) return
+            onAskCopilot(quickPrompt.trim())
+            setQuickPrompt('')
           }}
-        />
-        <Button size="sm" variant="primary" type="submit" disabled={!quickPrompt.trim()}>
-          Ask AI <ArrowRight size={13} />
-        </Button>
-      </motion.form>
+          className="card"
+          style={{
+            padding: '10px 14px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            borderColor: 'rgba(99, 102, 241, 0.28)',
+            background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.06) 0%, var(--surface) 60%)',
+            boxShadow: '0 4px 20px rgba(99, 102, 241, 0.08)',
+          }}
+        >
+          <div
+            style={{
+              width: 30,
+              height: 30,
+              borderRadius: 8,
+              background: 'var(--accent-soft)',
+              border: '1px solid rgba(99, 102, 241, 0.28)',
+              display: 'grid',
+              placeItems: 'center',
+              flexShrink: 0,
+            }}
+          >
+            <Sparkles size={15} color="var(--accent-text)" />
+          </div>
+          <input
+            value={quickPrompt}
+            onChange={(e) => setQuickPrompt(e.target.value)}
+            placeholder="Command MailMind AI: 'Triage unread mail', 'Draft pending replies', 'Archive promotions', or 'Show analytics'..."
+            style={{
+              flex: 1,
+              border: 'none',
+              background: 'transparent',
+              fontSize: 13.5,
+              color: 'var(--text)',
+            }}
+          />
+          <Button size="sm" variant="primary" type="submit" disabled={!quickPrompt.trim()}>
+            Run Command <ArrowRight size={13} />
+          </Button>
+        </form>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 9 }}>
+          <span style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--text-faint)', marginRight: 2 }}>
+            QUICK RUN:
+          </span>
+          {[
+            'Triage urgent mail',
+            'Find emails needing reply',
+            'Archive all promotions',
+            'Show sender analytics',
+          ].map((chip) => (
+            <button
+              key={chip}
+              type="button"
+              onClick={() => onAskCopilot(chip)}
+              className="mm-row-hover"
+              style={{
+                fontSize: 11.5,
+                padding: '3px 10px',
+                borderRadius: 999,
+                border: '1px solid var(--line)',
+                background: 'var(--surface)',
+                color: 'var(--text-secondary)',
+                cursor: 'pointer',
+              }}
+            >
+              {chip}
+            </button>
+          ))}
+        </div>
+      </motion.div>
 
-      {/* KPI Strip: Jumbled Brand Palette */}
+      {/* Executive KPI Grid */}
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
           gap: 14,
           marginBottom: 22,
         }}
@@ -553,78 +629,96 @@ function Overview({
           {
             label: 'Critical Emails',
             value: criticalCount,
-            note: 'Immediate attention',
-            tone: 'critical',
+            note: 'Immediate escalation',
             page: 'inbox' as Page,
-            bg: 'var(--surface)',
-            fg: 'var(--text)',
-            muted: 'var(--text-muted)',
-            numColor: '#E66B4E',
-            topRule: '#E66B4E',
+            icon: CircleAlert,
+            accentColor: 'var(--critical)',
+            softBg: 'var(--critical-soft)',
           },
           {
-            label: 'Important Unread',
+            label: 'Unread Priority',
             value: unreadImportant,
             note: 'Critical & high unread',
-            tone: 'high',
             page: 'inbox' as Page,
-            bg: '#F1EEE6',
-            fg: '#111B20',
-            muted: '#4A5754',
-            numColor: '#111B20',
-            topRule: '#111B20',
+            icon: MailOpen,
+            accentColor: 'var(--high)',
+            softBg: 'var(--high-soft)',
           },
           {
-            label: 'Pending Tasks',
+            label: 'Open Action Items',
             value: pendingTasks.length,
-            note: 'Action items open',
-            tone: 'medium',
+            note: 'Pending extracted tasks',
             page: 'tasks' as Page,
-            bg: '#0B1216',
-            fg: '#F1EEE6',
-            muted: '#82908D',
-            numColor: '#D5FF54',
-            topRule: '#D5FF54',
+            icon: CheckCircle2,
+            accentColor: 'var(--accent-text)',
+            softBg: 'var(--accent-soft)',
           },
           {
-            label: 'Scheduled Events',
+            label: 'Upcoming Schedule',
             value: upcomingEventsCount,
-            note: 'Calendar sync',
-            tone: 'low',
+            note: 'Synced calendar events',
             page: 'calendar' as Page,
-            bg: 'var(--surface-elevated)',
-            fg: 'var(--text)',
-            muted: 'var(--text-muted)',
-            numColor: 'var(--text)',
-            topRule: 'rgba(241,238,230,0.35)',
+            icon: CalendarDays,
+            accentColor: 'var(--success)',
+            softBg: 'var(--success-soft)',
           },
         ].map((stat, idx) => (
           <motion.button
             key={stat.label}
             type="button"
-            className="card card-interactive"
+            className="mm-kpi-card"
             initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.28, delay: idx * 0.05 }}
-            whileHover={{ y: -3 }}
+            transition={{ duration: 0.26, delay: idx * 0.04 }}
             onClick={() => navigate(stat.page)}
-            style={{
-              padding: 18,
-              textAlign: 'left',
-              cursor: 'pointer',
-              background: stat.bg,
-              color: stat.fg,
-              borderTop: `3px solid ${stat.topRule}`,
-            }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
-              <span style={{ fontSize: 12.5, fontWeight: 600, color: stat.muted }}>{stat.label}</span>
-              <PriorityMark priority={stat.tone as Priority} showLabel={false} />
+            <div
+              aria-hidden="true"
+              style={{
+                position: 'absolute',
+                top: -28,
+                right: -28,
+                width: 96,
+                height: 96,
+                borderRadius: '50%',
+                background: stat.softBg,
+                filter: 'blur(22px)',
+                pointerEvents: 'none',
+              }}
+            />
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
+              <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-muted)' }}>{stat.label}</span>
+              <span
+                style={{
+                  width: 30,
+                  height: 30,
+                  borderRadius: 8,
+                  background: stat.softBg,
+                  color: stat.accentColor,
+                  display: 'grid',
+                  placeItems: 'center',
+                }}
+              >
+                <stat.icon size={15} />
+              </span>
             </div>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 700, color: stat.numColor }}>
+            <div
+              style={{
+                fontFamily: 'var(--font-display)',
+                fontSize: 32,
+                fontWeight: 700,
+                letterSpacing: '-0.03em',
+                fontVariantNumeric: 'tabular-nums',
+                color: 'var(--text)',
+                lineHeight: 1.1,
+              }}
+            >
               {stat.value}
             </div>
-            <div style={{ fontSize: 12, color: stat.muted, marginTop: 2 }}>{stat.note}</div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
+              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{stat.note}</span>
+              <ChevronRight size={13} color="var(--text-faint)" />
+            </div>
           </motion.button>
         ))}
       </div>
@@ -647,6 +741,7 @@ function Overview({
               {pendingTasks.slice(0, 5).map((task) => (
                 <div
                   key={task.id}
+                  className="mm-row-hover"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -654,7 +749,7 @@ function Overview({
                     padding: '10px 12px',
                     borderRadius: 10,
                     border: '1px solid var(--line)',
-                    background: 'var(--bg)',
+                    background: 'var(--bg-subtle)',
                   }}
                 >
                   <button
@@ -699,61 +794,35 @@ function Overview({
           )}
         </section>
 
-        {/* AI Briefing Preview (Warm Paper Editorial Dossier Contrast) */}
+        {/* AI Executive Briefing Card */}
         <motion.aside
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.3, delay: 0.12 }}
-          className="card-editorial"
-          style={{ padding: 20, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 14 }}
+          className="card-executive"
+          style={{ padding: 22, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 16 }}
         >
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}>
-              <span
-                style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: 10.5,
-                  fontWeight: 600,
-                  padding: '3px 8px',
-                  borderRadius: 4,
-                  background: '#111B20',
-                  color: '#D5FF54',
-                }}
-              >
-                AI EXECUTIVE BRIEFING
-              </span>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
+              <Badge tone="accent">
+                <span className="live-dot" style={{ width: 6, height: 6 }} /> LIVE BRIEFING
+              </Badge>
+              <Sparkles size={15} color="var(--accent-text)" />
             </div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 18, fontWeight: 700, marginBottom: 8, color: '#111B20' }}>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 19, fontWeight: 700, marginBottom: 8, color: 'var(--text)', letterSpacing: '-0.02em' }}>
               {briefing?.title || 'Your day, distilled.'}
             </h2>
-            <p style={{ fontSize: 13.5, color: '#394643', lineHeight: 1.6 }}>
+            <p style={{ fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.65 }}>
               {briefing?.executive_summary || 'Sync your inbox to generate your personalized executive briefing.'}
             </p>
           </div>
-          <div style={{ borderTop: '1px solid rgba(17,27,32,0.12)', paddingTop: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontSize: 12, color: '#5A6765', fontFamily: 'var(--font-mono)' }}>
+          <div style={{ borderTop: '1px solid var(--line)', paddingTop: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+            <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontVariantNumeric: 'tabular-nums' }}>
               {briefing?.waiting_on_responses?.length || 0} awaiting · {briefing?.upcoming_deadlines?.length || 0} deadlines
             </span>
-            <button
-              type="button"
-              onClick={() => navigate('briefings')}
-              style={{
-                height: 30,
-                padding: '0 12px',
-                borderRadius: 6,
-                border: 'none',
-                background: '#111B20',
-                color: '#F1EEE6',
-                fontSize: 12,
-                fontWeight: 600,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 6,
-                cursor: 'pointer',
-              }}
-            >
+            <Button size="sm" variant="primary" onClick={() => navigate('briefings')}>
               Full Briefing <ArrowRight size={13} />
-            </button>
+            </Button>
           </div>
         </motion.aside>
       </div>
@@ -820,14 +889,16 @@ function Overview({
               <button
                 key={mail.id}
                 type="button"
+                className="mm-row-hover"
                 onClick={() => openMail(mail.id)}
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: 12,
-                  padding: '10px 8px',
+                  padding: '10px 10px',
                   border: 'none',
                   borderBottom: '1px solid var(--line)',
+                  borderRadius: 8,
                   background: 'transparent',
                   cursor: 'pointer',
                   textAlign: 'left',
@@ -3484,7 +3555,7 @@ export default function App() {
 
       {toastMessage && (
         <div className="toast-banner">
-          <CheckCircle2 size={16} color="#D5FF54" />
+          <CheckCircle2 size={16} color="var(--success)" />
           <span>{toastMessage}</span>
         </div>
       )}

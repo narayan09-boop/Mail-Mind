@@ -2,22 +2,22 @@ import { useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 
 export const BRAND_COLORS = [
-  { name: 'Midnight Ink', hex: '#111B20', role: 'Primary canvas & deep ink surface' },
-  { name: 'Warm Paper', hex: '#F1EEE6', role: 'Editorial contrast & light typography' },
-  { name: 'Signal Coral', hex: '#E66B4E', role: 'Envelope accent & urgent signal' },
-  { name: 'Acid Lime', hex: '#D5FF54', role: 'Controlled action & highlight accent' },
+  { name: 'Obsidian Zinc', hex: '#09090B', role: 'Primary executive canvas & surface base' },
+  { name: 'Alabaster Slate', hex: '#F8FAFC', role: 'Clean light canvas & crisp contrast' },
+  { name: 'Royal Indigo', hex: '#6366F1', role: 'Primary brand CTA & intelligence signal' },
+  { name: 'Emerald Signal', hex: '#10B981', role: 'Live telemetry & verified automation' },
 ] as const
 
 export const BRAND_TYPOGRAPHY = [
-  { family: 'Space Grotesk', fontVar: 'var(--font-display)', role: 'Headlines', weight: 700 },
+  { family: 'Plus Jakarta Sans', fontVar: 'var(--font-display)', role: 'Headlines', weight: 700 },
   { family: 'Inter', fontVar: 'var(--font-sans)', role: 'Interface & Body', weight: 500 },
-  { family: 'IBM Plex Mono', fontVar: 'var(--font-mono)', role: 'Code & Metadata', weight: 500 },
+  { family: 'JetBrains Mono', fontVar: 'var(--font-mono)', role: 'Code & Metadata', weight: 500 },
 ] as const
 
 /**
  * Primary MailMind M-envelope geometric symbol.
- * Left pillar + left downward fold in primary ink (`#F1EEE6` on dark, `#111B20` on light);
- * right upward diagonal envelope flap in Signal Coral (`#E66B4E`);
+ * Left pillar + left downward fold in primary ink (`#FAFAFA` on dark, `#0F172A` on light);
+ * right upward diagonal envelope flap in Royal Indigo (`#6366F1`);
  * right vertical pillar in primary ink.
  */
 export function MailMindSymbol({
@@ -27,7 +27,7 @@ export function MailMindSymbol({
   size?: number
   tone?: 'dark' | 'light'
 }) {
-  const ink = tone === 'light' ? '#111B20' : '#F1EEE6'
+  const ink = tone === 'light' ? '#0F172A' : '#FAFAFA'
   return (
     <svg
       width={size}
@@ -47,10 +47,10 @@ export function MailMindSymbol({
         d="M45.2 47V29.1L54 21.6V47C54 48.7 52.7 50 51 50H48.2C46.6 50 45.2 48.7 45.2 47Z"
         fill={ink}
       />
-      {/* Right upward envelope flap (Signal Coral) */}
+      {/* Right upward envelope flap (Royal Indigo) */}
       <path
         d="M32 30.2L47.1 17.3C49.9 14.9 54 16.9 54 20.5V21.6L32 40.4V30.2Z"
-        fill="#E66B4E"
+        fill="#6366F1"
       />
     </svg>
   )
@@ -74,8 +74,8 @@ export function MailMindAppIcon({
         width: size,
         height: size,
         borderRadius: radius,
-        background: isLight ? '#F1EEE6' : '#111B20',
-        border: isLight ? '1px solid rgba(17,27,32,0.12)' : '1px solid rgba(255,255,255,0.14)',
+        background: isLight ? '#F8FAFC' : '#09090B',
+        border: isLight ? '1px solid rgba(15,23,42,0.12)' : '1px solid rgba(255,255,255,0.14)',
         display: 'grid',
         placeItems: 'center',
         flexShrink: 0,
@@ -114,8 +114,8 @@ export function MailMindLogo({
           gap: 10,
           padding: '10px 20px',
           borderRadius: 12,
-          background: isLight ? '#F1EEE6' : '#111B20',
-          border: isLight ? '1px solid rgba(17,27,32,0.12)' : '1px solid rgba(255,255,255,0.14)',
+          background: isLight ? '#F8FAFC' : '#09090B',
+          border: isLight ? '1px solid rgba(15,23,42,0.12)' : '1px solid rgba(255,255,255,0.14)',
         }}
       >
         <MailMindSymbol size={size} tone={isLight ? 'light' : 'dark'} />
@@ -125,7 +125,7 @@ export function MailMindLogo({
             fontWeight: 700,
             fontSize: Math.round(size * 0.72),
             letterSpacing: '-0.03em',
-            color: isLight ? '#111B20' : '#F1EEE6',
+            color: isLight ? '#0F172A' : '#FAFAFA',
             display: 'inline-flex',
             alignItems: 'flex-start',
           }}
@@ -150,7 +150,7 @@ export function MailMindLogo({
           fontWeight: 700,
           fontSize: Math.max(16, Math.round(size * 0.64)),
           letterSpacing: '-0.03em',
-          color: tone === 'light' ? '#111B20' : '#F1EEE6',
+          color: tone === 'light' ? '#0F172A' : '#FAFAFA',
           display: 'inline-flex',
           alignItems: 'flex-start',
           lineHeight: 1,
@@ -190,60 +190,60 @@ export function MailMindMascot({
     >
       <defs>
         <radialGradient id="mmMascotGlow" cx="50%" cy="55%" r="50%">
-          <stop offset="0%" stopColor="#E66B4E" stopOpacity="0.28" />
-          <stop offset="100%" stopColor="#111B20" stopOpacity="0" />
+          <stop offset="0%" stopColor="#6366F1" stopOpacity="0.32" />
+          <stop offset="100%" stopColor="#09090B" stopOpacity="0" />
         </radialGradient>
       </defs>
 
       {withBackdrop && <circle cx="60" cy="64" r="50" fill="url(#mmMascotGlow)" />}
 
       {/* Expression sparks top-right */}
-      <path d="M84 18L87 9" stroke="#E66B4E" strokeWidth="2.6" strokeLinecap="round" />
-      <path d="M93 23L100 16" stroke="#E66B4E" strokeWidth="2.6" strokeLinecap="round" />
-      <path d="M97 32L105 29" stroke="#E66B4E" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M84 18L87 9" stroke="#6366F1" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M93 23L100 16" stroke="#10B981" strokeWidth="2.6" strokeLinecap="round" />
+      <path d="M97 32L105 29" stroke="#6366F1" strokeWidth="2.6" strokeLinecap="round" />
 
-      {/* Left & Right Earcups (Signal Coral + rim) */}
-      <rect x="19" y="42" width="11" height="22" rx="5.5" fill="#E66B4E" stroke="#111B20" strokeWidth="2" />
-      <rect x="86" y="42" width="11" height="22" rx="5.5" fill="#E66B4E" stroke="#111B20" strokeWidth="2" />
-      <rect x="22" y="47" width="3" height="10" rx="1.5" fill="#F1EEE6" fillOpacity="0.45" />
+      {/* Left & Right Earcups (Royal Indigo) */}
+      <rect x="19" y="42" width="11" height="22" rx="5.5" fill="#6366F1" stroke="#09090B" strokeWidth="2" />
+      <rect x="86" y="42" width="11" height="22" rx="5.5" fill="#6366F1" stroke="#09090B" strokeWidth="2" />
+      <rect x="22" y="47" width="3" height="10" rx="1.5" fill="#FAFAFA" fillOpacity="0.45" />
 
-      {/* Head Helmet (Warm Paper) */}
-      <rect x="27" y="25" width="62" height="50" rx="24" fill="#F1EEE6" stroke="#111B20" strokeWidth="2.2" />
+      {/* Head Helmet (Crisp Alabaster) */}
+      <rect x="27" y="25" width="62" height="50" rx="24" fill="#FAFAFA" stroke="#09090B" strokeWidth="2.2" />
 
-      {/* Visor Screen (Midnight Ink) */}
-      <rect x="34" y="34" width="48" height="33" rx="14" fill="#111B20" />
+      {/* Visor Screen (Obsidian Zinc) */}
+      <rect x="34" y="34" width="48" height="33" rx="14" fill="#09090B" />
       {/* Subtle visor top sheen */}
-      <path d="M43 38.5H73" stroke="#FFFFFF" strokeOpacity="0.14" strokeWidth="2" strokeLinecap="round" />
+      <path d="M43 38.5H73" stroke="#FFFFFF" strokeOpacity="0.16" strokeWidth="2" strokeLinecap="round" />
 
-      {/* Happy arched eyes (Warm Paper) */}
-      <path d="M43 50C43 46.2 49.5 46.2 49.5 50" stroke="#F1EEE6" strokeWidth="3" strokeLinecap="round" />
-      <path d="M66.5 50C66.5 46.2 73 46.2 73 50" stroke="#F1EEE6" strokeWidth="3" strokeLinecap="round" />
+      {/* Happy arched eyes */}
+      <path d="M43 50C43 46.2 49.5 46.2 49.5 50" stroke="#FAFAFA" strokeWidth="3" strokeLinecap="round" />
+      <path d="M66.5 50C66.5 46.2 73 46.2 73 50" stroke="#FAFAFA" strokeWidth="3" strokeLinecap="round" />
 
-      {/* Friendly smile (Signal Coral) */}
-      <path d="M53.5 55.5C55.3 58.6 60.7 58.6 62.5 55.5" stroke="#E66B4E" strokeWidth="2.8" strokeLinecap="round" />
+      {/* Friendly smile (Emerald Signal) */}
+      <path d="M53.5 55.5C55.3 58.6 60.7 58.6 62.5 55.5" stroke="#10B981" strokeWidth="2.8" strokeLinecap="round" />
 
       {/* Small Torso */}
-      <path d="M39 74C39 71 42 69 58 69C74 69 77 71 77 74L79 97C79 101 75 104 58 104C41 104 37 101 37 97L39 74Z" fill="#232D32" stroke="#111B20" strokeWidth="2" />
+      <path d="M39 74C39 71 42 69 58 69C74 69 77 71 77 74L79 97C79 101 75 104 58 104C41 104 37 101 37 97L39 74Z" fill="#18181B" stroke="#09090B" strokeWidth="2" />
 
-      {/* Held Envelope (Warm Paper card) */}
-      <rect x="33" y="71" width="50" height="34" rx="8" fill="#F1EEE6" stroke="#111B20" strokeWidth="2" />
+      {/* Held Envelope */}
+      <rect x="33" y="71" width="50" height="34" rx="8" fill="#FAFAFA" stroke="#09090B" strokeWidth="2" />
       {/* M-envelope emblem inside held card */}
       <path
         d="M47 96V82C47 80.5 48.7 79.7 49.8 80.7L58 87.7V92.8L51.4 87.2V96C51.4 96.8 50.8 97.4 50 97.4H48.4C47.6 97.4 47 96.8 47 96Z"
-        fill="#111B20"
+        fill="#09090B"
       />
       <path
         d="M64.6 96V87.2L69 83.4V96C69 96.8 68.4 97.4 67.6 97.4H66C65.2 97.4 64.6 96.8 64.6 96Z"
-        fill="#111B20"
+        fill="#09090B"
       />
       <path
         d="M58 87.7L66.2 80.7C67.3 79.7 69 80.5 69 82V83.4L58 92.8V87.7Z"
-        fill="#E66B4E"
+        fill="#6366F1"
       />
 
       {/* Little Paws/Hands holding envelope */}
-      <circle cx="33" cy="87" r="6" fill="#F1EEE6" stroke="#111B20" strokeWidth="2" />
-      <circle cx="83" cy="87" r="6" fill="#F1EEE6" stroke="#111B20" strokeWidth="2" />
+      <circle cx="33" cy="87" r="6" fill="#FAFAFA" stroke="#09090B" strokeWidth="2" />
+      <circle cx="83" cy="87" r="6" fill="#FAFAFA" stroke="#09090B" strokeWidth="2" />
     </svg>
   )
 }
@@ -321,8 +321,8 @@ export function BrandGuidelinesPanel({ compact = false }: { compact?: boolean })
       {/* Hero Identity Row: Primary Logo + Mascot */}
       <div
         style={{
-          background: '#111B20',
-          border: '1px solid rgba(255,255,255,0.12)',
+          background: '#121217',
+          border: '1px solid rgba(255,255,255,0.1)',
           borderRadius: 10,
           padding: compact ? 18 : 22,
           display: 'flex',
@@ -338,7 +338,7 @@ export function BrandGuidelinesPanel({ compact = false }: { compact?: boolean })
               fontFamily: 'var(--font-mono)',
               fontSize: 10.5,
               letterSpacing: '0.1em',
-              color: '#82908D',
+              color: '#8E8E9E',
               textTransform: 'uppercase',
             }}
           >
@@ -349,10 +349,10 @@ export function BrandGuidelinesPanel({ compact = false }: { compact?: boolean })
         <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
           <MailMindMascot size={compact ? 64 : 76} />
           <div style={{ maxWidth: 180 }}>
-            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5, color: '#F1EEE6' }}>
+            <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 13.5, color: '#FAFAFA' }}>
               MailMind Assistant
             </div>
-            <div style={{ fontSize: 12, color: '#82908D', lineHeight: 1.45 }}>
+            <div style={{ fontSize: 12, color: '#8E8E9E', lineHeight: 1.45 }}>
               Official AI email intelligence mascot holding the branded M envelope.
             </div>
           </div>
@@ -383,7 +383,7 @@ export function BrandGuidelinesPanel({ compact = false }: { compact?: boolean })
               fontFamily: 'var(--font-mono)',
               fontSize: 10.5,
               letterSpacing: '0.09em',
-              color: '#82908D',
+              color: '#8E8E9E',
               textTransform: 'uppercase',
             }}
           >
@@ -412,7 +412,7 @@ export function BrandGuidelinesPanel({ compact = false }: { compact?: boolean })
               fontFamily: 'var(--font-mono)',
               fontSize: 10.5,
               letterSpacing: '0.09em',
-              color: '#82908D',
+              color: '#8E8E9E',
               textTransform: 'uppercase',
             }}
           >
@@ -474,7 +474,7 @@ export function BrandGuidelinesPanel({ compact = false }: { compact?: boolean })
                     {swatch.hex}
                   </div>
                 </div>
-                {copiedHex === swatch.hex ? <Check size={13} color="#D5FF54" /> : <Copy size={13} color="var(--text-muted)" />}
+                {copiedHex === swatch.hex ? <Check size={13} color="#10B981" /> : <Copy size={13} color="var(--text-muted)" />}
               </div>
             </button>
           ))}

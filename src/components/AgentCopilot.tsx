@@ -251,6 +251,7 @@ export function AgentCopilot({
                 </span>
                 {agentStatus && (
                   <Badge tone={agentStatus.gemini_connected ? 'success' : 'warning'}>
+                    {agentStatus.gemini_connected && <span className="live-dot" style={{ width: 6, height: 6 }} />}
                     {agentStatus.gemini_connected
                       ? `Live · ${agentStatus.tools_count} tools`
                       : 'Fallback Mode'}
@@ -387,9 +388,9 @@ export function AgentCopilot({
                     borderRadius: 12,
                     fontSize: 13.5,
                     lineHeight: 1.55,
-                    background: msg.role === 'user' ? 'var(--accent)' : 'var(--surface)',
+                    background: msg.role === 'user' ? 'linear-gradient(135deg, var(--accent) 0%, #4F46E5 100%)' : 'var(--surface)',
                     color: msg.role === 'user' ? '#FFFFFF' : 'var(--text)',
-                    border: msg.role === 'user' ? 'none' : '1px solid var(--line)',
+                    border: msg.role === 'user' ? '1px solid rgba(255,255,255,0.14)' : '1px solid var(--line)',
                     boxShadow: 'var(--shadow-xs)',
                   }}
                 >
