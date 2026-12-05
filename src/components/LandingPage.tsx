@@ -155,6 +155,87 @@ const METRIC_CARDS = [
   { value: '0', label: 'Unapproved Auto-Sends', note: 'Every AI draft stops for human review unless you send it' },
 ]
 
+const LEGAL_META = {
+  effectiveDate: 'December 5, 2026',
+  productName: 'MailMind',
+  domain: 'https://mail-mind-phi.vercel.app',
+  contactEmail: 'nk09092004@gmail.com',
+}
+
+const PRIVACY_SECTIONS = [
+  {
+    title: '1. Scope & Data Controller',
+    body: 'This Privacy Policy explains how MailMind ("we", "our", "us") collects, uses, protects, and deletes personal information when you access https://mail-mind-phi.vercel.app and connect your Google Workspace or Gmail account. For any privacy inquiries, contact nk09092004@gmail.com.',
+  },
+  {
+    title: '2. Google User Data & OAuth 2.0 Scopes Accessed',
+    body: 'MailMind accesses your Google account strictly upon your explicit Google OAuth 2.0 consent and only requests permissions required for core product features: userinfo.email and userinfo.profile (account identity); gmail.modify and gmail.compose / gmail.send (reading threads for priority classification, cleanup, archiving, starring, draft management, and explicitly user-confirmed email sending); and calendar.readonly / calendar.events (displaying and two-way synchronizing meetings with Google Calendar).',
+  },
+  {
+    title: '3. Purpose of Processing',
+    body: 'We process authorized mailbox and calendar data exclusively to deliver user-facing workspace features: categorizing mail, calculating transparent priority scores, extracting tasks and deadlines, generating executive briefings, preparing tone-calibrated reply drafts, and syncing scheduled events with Google Calendar.',
+  },
+  {
+    title: '4. Google API Services User Data Policy (Limited Use)',
+    body: "MailMind's use and transfer to any other app of information received from Google APIs adheres strictly to the Google API Services User Data Policy, including the Limited Use requirements. We do not sell Google user data, use private emails or calendar records for advertising, transfer data to data brokers, or allow human inspection except with your explicit consent, for security abuse investigation, or where required by law.",
+  },
+  {
+    title: '5. AI Processing & Zero Third-Party Model Training',
+    body: 'When you request an AI summary, draft, inbox cleanup, or calendar action, relevant thread context is transmitted over encrypted TLS solely to generate your response. Your private Google Workspace data is never used to train foundation or third-party advertising models.',
+  },
+  {
+    title: '6. Security Controls & Token Encryption',
+    body: 'All Google OAuth access and refresh tokens are encrypted at rest using AES-Fernet symmetric encryption prior to database persistence. Sessions use signed tokens over HTTPS, generated replies remain un-dispatched drafts until you explicitly confirm sending, and incoming email HTML/text is treated as untrusted input with prompt-injection defenses.',
+  },
+  {
+    title: '7. Data Retention, Revocation & Deletion',
+    body: 'We retain synced workspace data only while your account remains active. You can disconnect your Gmail and Calendar integration anytime inside MailMind Settings, revoke access immediately via Google Account Security (myaccount.google.com/permissions), or request permanent account and data deletion by emailing nk09092004@gmail.com (processed within 7 business days).',
+  },
+  {
+    title: '8. Sub-Processors & Hosting Infrastructure',
+    body: 'MailMind operates on encrypted cloud infrastructure providers strictly as technical processors bound by confidentiality and security safeguards solely to host the application and process your explicit workspace actions.',
+  },
+  {
+    title: '9. Changes to This Policy',
+    body: 'If we make material updates to how we process Google user data or our privacy practices, we will update the Effective Date above and surface prominent notice before new scopes or uses take effect.',
+  },
+]
+
+const TERMS_SECTIONS = [
+  {
+    title: '1. Acceptance of Terms',
+    body: 'By accessing or using MailMind at https://mail-mind-phi.vercel.app or connecting a Gmail / Google Workspace account, you agree to be bound by these Terms of Service, our Privacy Policy, and all applicable Google Workspace acceptable use rules.',
+  },
+  {
+    title: '2. Service Description & Permissions',
+    body: 'MailMind provides AI-assisted email organization, bulk clutter cleanup, priority triage, deadline/task extraction, draft composition, executive briefings, and interactive two-way Google Calendar synchronization.',
+  },
+  {
+    title: '3. Account Security & User Conduct',
+    body: 'You are responsible for maintaining control of your authenticated Google session and ensuring that your use of MailMind complies with anti-spam laws (including CAN-SPAM and GDPR) and does not transmit unlawful, abusive, or automated unsolicited bulk messages.',
+  },
+  {
+    title: '4. Human-in-the-Loop Responsibility',
+    body: 'MailMind generates suggested classifications, summaries, replies, and calendar actions as productivity assistance. You remain solely responsible for reviewing and explicitly confirming recipients, wording, attachments, archive/delete actions, and calendar invitations prior to execution.',
+  },
+  {
+    title: '5. Ownership of Your Data',
+    body: 'You retain 100% ownership and intellectual property rights over all emails, attachments, drafts, tasks, rules, and calendar events connected to or created within your MailMind workspace.',
+  },
+  {
+    title: '6. AI Output Disclaimer',
+    body: 'AI-generated summaries, priority scores, and drafts may occasionally omit nuance or contain inaccuracies. MailMind does not provide legal, financial, or medical advice; always verify time-sensitive commitments and critical communications directly against source threads.',
+  },
+  {
+    title: '7. Service Availability & Termination',
+    body: 'We strive for high reliability, but MailMind is provided on an "as is" and "as available" basis without warranties of uninterrupted uptime. You may stop using MailMind and revoke Google OAuth permissions at any time.',
+  },
+  {
+    title: '8. Limitation of Liability & Contact',
+    body: 'To the maximum extent permitted by applicable law, MailMind and its operators shall not be liable for indirect, incidental, special, or consequential damages arising out of your use of or inability to use the service. Support or legal notices may be sent to nk09092004@gmail.com.',
+  },
+]
+
 function MailMindHeroBrandMark({ size = 26 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true" style={{ display: 'block', flexShrink: 0 }}>
@@ -203,6 +284,7 @@ export function LandingPage({
   const [selectedSampleId, setSelectedSampleId] = useState(CLEANUP_SAMPLES[0].id)
   const [loadingGoogle, setLoadingGoogle] = useState(false)
   const [docsOpen, setDocsOpen] = useState(false)
+  const [footerLegalTab, setFooterLegalTab] = useState<'privacy' | 'terms'>('privacy')
   const [legalView, setLegalView] = useState<'privacy' | 'terms' | null>(() => {
     const p = window.location.pathname.toLowerCase()
     if (p === '/privacy') return 'privacy'
@@ -294,59 +376,61 @@ export function LandingPage({
             <h1 style={{ fontFamily: '"Source Serif 4", Georgia, serif', fontSize: 'clamp(32px, 4vw, 46px)', fontWeight: 400, color: '#37352f', marginBottom: 14 }}>
               {isPrivacy ? 'MailMind Privacy Policy' : 'MailMind Terms of Service'}
             </h1>
-            <p style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 12, color: '#6b6a65', marginBottom: 32 }}>
-              Effective Date: December 1, 2026 · Contact: nk09092004@gmail.com
+            <p style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 12, color: '#6b6a65', marginBottom: 24 }}>
+              Effective Date: {LEGAL_META.effectiveDate} · Application: {LEGAL_META.domain} · Contact: {LEGAL_META.contactEmail}
             </p>
 
-            {isPrivacy ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 22, fontSize: 15 }}>
-                <section>
-                  <h2 style={{ fontSize: 18, fontWeight: 600, color: '#37352f', marginBottom: 6 }}>1. Data Accessed via Google OAuth</h2>
-                  <p>
-                    MailMind accesses your Google profile, Gmail messages/threads, and Google Calendar events strictly upon your explicit Google OAuth 2.0 authorization to classify priority mail, clean clutter, extract tasks/deadlines, compose optional drafts, and synchronize meetings.
-                  </p>
+            <div style={{ display: 'inline-flex', gap: 6, padding: 4, borderRadius: 999, background: '#e6f1eb', marginBottom: 28 }}>
+              <button
+                type="button"
+                onClick={() => openLegal('privacy')}
+                style={{
+                  padding: '7px 16px',
+                  borderRadius: 999,
+                  border: 'none',
+                  background: isPrivacy ? '#2e7d5b' : 'transparent',
+                  color: isPrivacy ? '#ffffff' : '#256b4c',
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Privacy Policy
+              </button>
+              <button
+                type="button"
+                onClick={() => openLegal('terms')}
+                style={{
+                  padding: '7px 16px',
+                  borderRadius: 999,
+                  border: 'none',
+                  background: !isPrivacy ? '#2e7d5b' : 'transparent',
+                  color: !isPrivacy ? '#ffffff' : '#256b4c',
+                  fontSize: 13,
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                Terms of Service
+              </button>
+            </div>
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 22, fontSize: 15 }}>
+              {(isPrivacy ? PRIVACY_SECTIONS : TERMS_SECTIONS).map((sec) => (
+                <section
+                  key={sec.title}
+                  style={{
+                    background: '#ffffff',
+                    border: '1px solid rgba(55,53,47,0.09)',
+                    borderRadius: 14,
+                    padding: '20px 22px',
+                  }}
+                >
+                  <h2 style={{ fontSize: 17, fontWeight: 600, color: '#37352f', marginBottom: 6 }}>{sec.title}</h2>
+                  <p style={{ color: '#504e49', lineHeight: 1.7 }}>{sec.body}</p>
                 </section>
-                <section>
-                  <h2 style={{ fontSize: 18, fontWeight: 600, color: '#37352f', marginBottom: 6 }}>2. Security & Encryption</h2>
-                  <p>
-                    All OAuth access and refresh tokens are encrypted at rest using AES-Fernet symmetric encryption prior to database storage. Generated email replies remain un-dispatched drafts until you explicitly confirm sending.
-                  </p>
-                </section>
-                <section>
-                  <h2 style={{ fontSize: 18, fontWeight: 600, color: '#37352f', marginBottom: 6 }}>3. Google API Services User Data Policy</h2>
-                  <p>
-                    MailMind&apos;s use and transfer to any other app of information received from Google APIs will adhere to the Google API Services User Data Policy, including the Limited Use requirements. We do not sell user email data or use private mailbox contents for third-party advertising.
-                  </p>
-                </section>
-                <section>
-                  <h2 style={{ fontSize: 18, fontWeight: 600, color: '#37352f', marginBottom: 6 }}>4. Revocation & Data Removal</h2>
-                  <p>
-                    You may disconnect your Gmail integration inside MailMind Settings or revoke access anytime in your Google Account security settings. For data deletion inquiries, contact nk09092004@gmail.com.
-                  </p>
-                </section>
-              </div>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 22, fontSize: 15 }}>
-                <section>
-                  <h2 style={{ fontSize: 18, fontWeight: 600, color: '#37352f', marginBottom: 6 }}>1. Acceptance of Terms</h2>
-                  <p>
-                    By accessing MailMind at mail-mind-phi.vercel.app and connecting a Google Workspace or Gmail account, you agree to use the service in compliance with applicable laws and Google Workspace policies.
-                  </p>
-                </section>
-                <section>
-                  <h2 style={{ fontSize: 18, fontWeight: 600, color: '#37352f', marginBottom: 6 }}>2. Human-in-the-Loop Responsibility</h2>
-                  <p>
-                    MailMind provides AI-assisted inbox cleanup, priority scoring, deadline extraction, summaries, and draft generation. You remain responsible for reviewing and explicitly confirming any outgoing emails, calendar invitations, or automated actions before execution.
-                  </p>
-                </section>
-                <section>
-                  <h2 style={{ fontSize: 18, fontWeight: 600, color: '#37352f', marginBottom: 6 }}>3. Service Availability</h2>
-                  <p>
-                    MailMind is provided &ldquo;as is&rdquo; without warranties of uninterrupted uptime. Support inquiries may be sent to nk09092004@gmail.com.
-                  </p>
-                </section>
-              </div>
-            )}
+              ))}
+            </div>
           </main>
         </div>
       </MotionConfig>
@@ -765,6 +849,111 @@ export function LandingPage({
           </div>
         </section>
 
+        {/* PRIVACY POLICY & TERMS ON LANDING PAGE */}
+        <section id="legal" style={{ background: '#f5f9f4', borderTop: '1px solid rgba(55,53,47,0.08)' }}>
+          <div style={{ maxWidth: 1200, margin: '0 auto', padding: '80px 24px' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 20, marginBottom: 32 }}>
+              <div>
+                <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11.5, color: '#2e7d5b', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8 }}>
+                  LEGAL & GOOGLE OAUTH COMPLIANCE
+                </div>
+                <h2
+                  style={{
+                    fontFamily: '"Source Serif 4", Georgia, serif',
+                    fontSize: 'clamp(28px, 3.6vw, 40px)',
+                    fontWeight: 400,
+                    color: '#37352f',
+                    letterSpacing: '-0.02em',
+                  }}
+                >
+                  Privacy Policy &amp; Terms of Service
+                </h2>
+                <p style={{ fontSize: 14.5, color: '#6b6a65', marginTop: 6 }}>
+                  Effective {LEGAL_META.effectiveDate} · Transparent Google API Limited Use &amp; user-data governance.
+                </p>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                <div style={{ display: 'inline-flex', gap: 4, padding: 4, borderRadius: 999, background: '#e6f1eb' }}>
+                  <button
+                    type="button"
+                    onClick={() => setFooterLegalTab('privacy')}
+                    style={{
+                      padding: '8px 16px',
+                      borderRadius: 999,
+                      border: 'none',
+                      background: footerLegalTab === 'privacy' ? '#2e7d5b' : 'transparent',
+                      color: footerLegalTab === 'privacy' ? '#ffffff' : '#256b4c',
+                      fontSize: 13,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Privacy Policy
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setFooterLegalTab('terms')}
+                    style={{
+                      padding: '8px 16px',
+                      borderRadius: 999,
+                      border: 'none',
+                      background: footerLegalTab === 'terms' ? '#2e7d5b' : 'transparent',
+                      color: footerLegalTab === 'terms' ? '#ffffff' : '#256b4c',
+                      fontSize: 13,
+                      fontWeight: 600,
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Terms &amp; Conditions
+                  </button>
+                </div>
+
+                <a
+                  href={footerLegalTab === 'privacy' ? '/privacy' : '/terms'}
+                  onClick={(e) => {
+                    e.preventDefault()
+                    openLegal(footerLegalTab)
+                  }}
+                  style={{
+                    fontSize: 13,
+                    fontWeight: 600,
+                    color: '#2e7d5b',
+                    textDecoration: 'underline',
+                    textUnderlineOffset: 3,
+                    padding: '0 6px',
+                  }}
+                >
+                  Open full page →
+                </a>
+              </div>
+            </div>
+
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
+                gap: 16,
+              }}
+            >
+              {(footerLegalTab === 'privacy' ? PRIVACY_SECTIONS : TERMS_SECTIONS).map((item) => (
+                <article
+                  key={item.title}
+                  style={{
+                    background: '#ffffff',
+                    border: '1px solid rgba(55,53,47,0.09)',
+                    borderRadius: 16,
+                    padding: '20px 22px',
+                  }}
+                >
+                  <h3 style={{ fontSize: 15.5, fontWeight: 600, color: '#37352f', marginBottom: 8 }}>{item.title}</h3>
+                  <p style={{ fontSize: 13.5, lineHeight: 1.65, color: '#504e49' }}>{item.body}</p>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+
         {/* FOOTER */}
         <footer style={{ background: '#f5f9f4', borderTop: '1px solid rgba(55,53,47,0.1)' }}>
           <div
@@ -792,15 +981,16 @@ export function LandingPage({
               <a href="#features" style={{ color: '#37352f', textDecoration: 'none' }}>Cleanup</a>
               <a href="#workflow" style={{ color: '#37352f', textDecoration: 'none' }}>How it works</a>
               <a href="#security" style={{ color: '#37352f', textDecoration: 'none' }}>Security</a>
+              <a href="#legal" style={{ color: '#37352f', textDecoration: 'none' }}>Compliance</a>
               <a
                 href="/privacy"
                 onClick={(e) => {
                   e.preventDefault()
                   openLegal('privacy')
                 }}
-                style={{ color: '#504e49', textDecoration: 'none' }}
+                style={{ color: '#504e49', textDecoration: 'none', fontWeight: 600 }}
               >
-                Privacy
+                Privacy Policy
               </a>
               <a
                 href="/terms"
@@ -808,9 +998,9 @@ export function LandingPage({
                   e.preventDefault()
                   openLegal('terms')
                 }}
-                style={{ color: '#504e49', textDecoration: 'none' }}
+                style={{ color: '#504e49', textDecoration: 'none', fontWeight: 600 }}
               >
-                Terms
+                Terms of Service
               </a>
               <button
                 type="button"
