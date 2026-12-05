@@ -1,8 +1,38 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { MotionConfig, motion } from 'framer-motion'
+import {
+  Bell,
+  Calendar as CalendarIcon,
+  Check,
+  ChevronDown,
+  LayoutGrid,
+  Mail as MailLucide,
+  Moon,
+  MoreHorizontal,
+  Plus,
+  RefreshCw,
+  Search as SearchLucide,
+  Settings as SettingsIcon,
+  Sparkles,
+  Sun,
+  X,
+  Zap,
+} from 'lucide-react'
 import { AgentCopilot } from './components/AgentCopilot'
 import { AnalyticsView } from './components/AnalyticsView'
 import { MailMindLogo } from './components/BrandSystem'
+import {
+  CORBEL_WORKSPACE_CSS,
+  CorbelLogoMark,
+  CorbelOdometer,
+  CorbelOverview,
+  CorbelPalettePicker,
+  CorbelPillTabs,
+  CorbelRiseTitle,
+  type CorbelPalette,
+  type CorbelTheme,
+  type PillItem,
+} from './components/CorbelWorkspace'
 import { LandingPage } from './components/LandingPage'
 import { RulesAndContactsView } from './components/RulesAndContactsView'
 import { Badge, Button, EmptyState, IconButton, Input, Modal, Select, Switch, Textarea, UiIcon, type UiIconName } from './components/ui'
@@ -2145,6 +2175,10 @@ function SettingsPage({
   onSyncCalendar,
   isSyncing,
   onLogout,
+  palette,
+  onChangePalette,
+  theme,
+  onToggleTheme,
 }: {
   settingsData: WorkspaceSettings | null
   onUpdateSettings: (patch: Partial<WorkspaceSettings['preferences']>) => Promise<void>
@@ -2154,6 +2188,10 @@ function SettingsPage({
   onSyncCalendar: () => void
   isSyncing: boolean
   onLogout: () => void
+  palette: CorbelPalette
+  onChangePalette: (p: CorbelPalette) => void
+  theme: CorbelTheme
+  onToggleTheme: (btn?: HTMLElement | null) => void
 }) {
   const integrations = settingsData?.integrations
   const prefs = settingsData?.preferences
@@ -2228,6 +2266,44 @@ function SettingsPage({
             <Button size="sm" variant="danger" onClick={onLogout}>
               <UiIcon name="logout" size={12} /> Sign Out
             </Button>
+          </div>
+        </section>
+
+        {/* Appearance & Palettes */}
+        <section className="card" style={{ padding: 22, display: 'flex', flexDirection: 'column', gap: 16 }}>
+          <div>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 700, marginBottom: 4 }}>
+              Appearance & Theme
+            </h2>
+            <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>
+              Switch between Light and Dark modes or pick your workspace palette. Applies immediately.
+            </p>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, padding: '10px 0', borderBottom: '1px solid var(--line)' }}>
+            <div>
+              <div style={{ fontSize: 13.5, fontWeight: 600 }}>Theme Mode</div>
+              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Clean Paper Light or Night Slate Dark</div>
+            </div>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <button
+                type="button"
+                onClick={(e) => theme !== 'light' && onToggleTheme(e.currentTarget)}
+                className={`cb-btn cb-btn-sm ${theme === 'light' ? 'cb-btn-ink' : ''}`}
+              >
+                <Sun size={14} /> Light
+              </button>
+              <button
+                type="button"
+                onClick={(e) => theme !== 'dark' && onToggleTheme(e.currentTarget)}
+                className={`cb-btn cb-btn-sm ${theme === 'dark' ? 'cb-btn-ink' : ''}`}
+              >
+                <Moon size={14} /> Dark
+              </button>
+            </div>
+          </div>
+          <div>
+            <div style={{ fontSize: 13.5, fontWeight: 600, marginBottom: 8 }}>Colour Palette</div>
+            <CorbelPalettePicker value={palette} onChange={onChangePalette} />
           </div>
         </section>
 
@@ -2791,11 +2867,109 @@ export default function App() {
   const [loggedIn, setLoggedIn] = useState(false)
   const [initializing, setInitializing] = useState(true)
 
-  const theme: 'light' | 'dark' = settingsData?.preferences?.theme === 'light' ? 'light' : 'dark'
+  const corbelRootRef = useRef<HTMLDivElement>(null)
+  const corbelMainRef = useRef<HTMLElement>(null)
+  const tabsWrapRef = useRef<HTMLDivElement>(null)
+  const moreTabRef = useRef<HTMLElement | null>(null)
+
+  const [corbelPalette, setCorbelPalette] = useState<CorbelPalette>(() => {
+    const saved = localStorage.getItem('mm_corbel_palette')
+    return saved === 'mono' || saved === 'pastel' || saved === 'ocean' || saved === 'sage' ? saved : 'mono'
+  })
+  const [theme, setTheme] = useState<CorbelTheme>(() => {
+    const saved = localStorage.getItem('mm_corbel_theme')
+    return saved === 'dark' ? 'dark' : 'light'
+  })
+  const [moreMenu, setMoreMenu] = useState(false)
+  const [moreSheet, setMoreSheet] = useState(false)
+  const [bellOpen, setBellOpen] = useState(false)
+  const [wideTabs, setWideTabs] = useState(false)
 
   useEffect(() => {
+    const mq = window.matchMedia('(min-width: 1440px)')
+    const sync = () => setWideTabs(mq.matches)
+    sync()
+    mq.addEventListener('change', sync)
+    return () => mq.removeEventListener('change', sync)
+  }, [])
+
+  useEffect(() => {
+    if (wideTabs) setMoreMenu(false)
+  }, [wideTabs])
+
+  useEffect(() => {
+    localStorage.setItem('mm_corbel_palette', corbelPalette)
+  }, [corbelPalette])
+
+  useEffect(() => {
+    localStorage.setItem('mm_corbel_theme', theme)
     document.documentElement.setAttribute('data-theme', theme)
   }, [theme])
+
+  useEffect(() => {
+    if (!bellOpen && !moreMenu) return
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setBellOpen(false)
+        setMoreMenu(false)
+      }
+    }
+    const onDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement
+      if (!target.closest('[data-cb-bell]')) setBellOpen(false)
+      if (!target.closest('[data-cb-more]')) setMoreMenu(false)
+    }
+    window.addEventListener('keydown', onKey)
+    window.addEventListener('pointerdown', onDown)
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      window.removeEventListener('pointerdown', onDown)
+    }
+  }, [bellOpen, moreMenu])
+
+  const setThemeTo = useCallback(
+    (next: CorbelTheme, btn?: HTMLElement | null) => {
+      if (next === theme) return
+      const flip = () => {
+        if (corbelRootRef.current) corbelRootRef.current.dataset.theme = next
+        setTheme(next)
+        handleUpdateSettings({ theme: next })
+      }
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      const doc = document as Document & { startViewTransition?: (cb: () => void) => { ready: Promise<void> } }
+      if (!doc.startViewTransition || reduce || !btn) {
+        flip()
+        return
+      }
+      const r = btn.getBoundingClientRect()
+      const x = r.left + r.width / 2
+      const y = r.top + r.height / 2
+      const end = Math.hypot(Math.max(x, window.innerWidth - x), Math.max(y, window.innerHeight - y))
+      doc
+        .startViewTransition(flip)
+        .ready.then(() => {
+          document.documentElement.animate(
+            { clipPath: [`circle(0px at ${x}px ${y}px)`, `circle(${end}px at ${x}px ${y}px)`] },
+            { duration: 620, easing: 'cubic-bezier(.65,0,.35,1)', pseudoElement: '::view-transition-new(root)' }
+          )
+        })
+        .catch(() => {})
+    },
+    [theme]
+  )
+
+  const toggleTheme = useCallback(
+    (btn?: HTMLElement | null) => setThemeTo(theme === 'dark' ? 'light' : 'dark', btn),
+    [theme, setThemeTo]
+  )
+
+  const navigateCorbel = useCallback((nextPage: Page) => {
+    setPage(nextPage)
+    setBellOpen(false)
+    setMoreMenu(false)
+    setMoreSheet(false)
+    corbelMainRef.current?.scrollTo({ top: 0 })
+  }, [])
 
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search)
@@ -3162,211 +3336,542 @@ export default function App() {
     )
   }
 
+  const primaryTabOrder: Exclude<Page, 'landing'>[] = ['overview', 'inbox', 'tasks', 'calendar', 'drafts', 'briefings', 'analytics', 'agent', 'rules', 'settings']
+  const shownTabs = wideTabs ? primaryTabOrder : primaryTabOrder.slice(0, 5)
+  const overTabs = wideTabs ? [] : primaryTabOrder.slice(5)
+  const activeInMore = (overTabs as string[]).includes(page)
+  const corbelTabValue: Exclude<Page, 'landing'> | 'more' | null = activeInMore ? 'more' : page
+  const corbelTabItems: PillItem<Exclude<Page, 'landing'> | 'more'>[] = [
+    ...shownTabs.map((id) => {
+      const nItem = nav.find((x) => x.id === id)
+      return {
+        id,
+        label: nItem?.label || pageTitles[id],
+        count: nItem?.countKey && counts[nItem.countKey] > 0 ? counts[nItem.countKey] : undefined,
+      }
+    }),
+    ...(overTabs.length
+      ? [
+          {
+            id: 'more' as const,
+            label: 'More',
+            current: false,
+            trail: <ChevronDown size={14} strokeWidth={2.4} aria-hidden="true" className={`-ml-0.5 transition-transform ${moreMenu ? 'rotate-180' : ''}`} />,
+            attrs: { 'aria-expanded': moreMenu },
+          },
+        ]
+      : []),
+  ]
+  const userInitials = user?.full_name
+    ? user.full_name
+        .split(' ')
+        .map((n) => n[0])
+        .join('')
+        .slice(0, 2)
+        .toUpperCase()
+    : 'MM'
+  const indexedTotal = emails.length
+
   return (
     <MotionConfig reducedMotion="user">
-    <div className="app-shell">
-      <Sidebar
-        page={page}
-        setPage={setPage}
-        open={sidebar}
-        onClose={() => setSidebar(false)}
-        user={user}
-        integrations={settingsData?.integrations}
-        onLogout={handleLogout}
-        onCompose={() => setComposeModal({ open: true, prefill: null })}
-        onConnectGoogle={handleGoogleLogin}
-        counts={counts}
-        theme={theme}
-      />
+      <div
+        ref={corbelRootRef}
+        data-theme={theme}
+        data-palette={corbelPalette}
+        className="cb relative isolate flex min-h-screen w-full min-w-0 flex-col overflow-x-clip lg:h-[100dvh] lg:overflow-hidden"
+      >
+        <style>{CORBEL_WORKSPACE_CSS}</style>
+        <div className="cb-mesh pointer-events-none fixed inset-0 -z-10 overflow-hidden lg:absolute" aria-hidden="true">
+          <i />
+          <i />
+          <i />
+        </div>
 
-      <main className="main-shell">
-        <Topbar
-          page={page}
-          openNav={() => setSidebar(true)}
-          onSearch={() => setSearch(true)}
-          onSync={handleSyncAll}
-          isSyncing={isSyncing}
-          onToggleCopilot={() => setCopilotOpen((v) => !v)}
-          copilotOpen={copilotOpen}
-          theme={theme}
-          onToggleTheme={() => handleUpdateSettings({ theme: theme === 'dark' ? 'light' : 'dark' })}
-          onOpenShortcuts={() => setShortcutsOpen(true)}
-          notifications={notifications}
-          onSelectNotification={(n) => {
-            if (n.mailId) openMail(n.mailId)
-            else setPage(n.targetPage)
-          }}
-        />
+        <div className="relative mx-auto flex w-full max-w-[100rem] flex-1 flex-col lg:h-full">
+          {/* Floating Left Vertical Dark Pill Dock (lg+) / Bottom Bar (<lg) */}
+          <div className="fixed inset-x-0 bottom-[max(12px,env(safe-area-inset-bottom))] z-40 flex justify-center lg:absolute lg:inset-x-auto lg:bottom-0 lg:left-5 lg:top-0 lg:items-center">
+            <motion.nav
+              aria-label="Workspace tools"
+              data-cb-bell=""
+              className="relative flex gap-1 rounded-full bg-[var(--cb-dock)] p-1.5 text-[var(--cb-on-dock)] shadow-[0_20px_40px_-18px_rgba(10,20,30,.5)] lg:flex-col lg:p-2 [.cb[data-theme=dark]_&]:shadow-[inset_0_0_0_1px_var(--cb-line),0_20px_40px_-18px_rgba(0,0,0,.6)] [.cb[data-theme=dark]_&]:backdrop-blur-[18px]"
+              initial={{ opacity: 0, scale: 0.92 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1], delay: 0.08 }}
+            >
+              <button
+                type="button"
+                onClick={() => navigateCorbel('overview')}
+                aria-current={page === 'overview' ? 'page' : undefined}
+                aria-label="Overview"
+                className="cb-dock-btn lg:hidden"
+              >
+                <LayoutGrid size={18} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                onClick={() => navigateCorbel('inbox')}
+                aria-current={page === 'inbox' ? 'page' : undefined}
+                aria-label={`Inbox, ${counts.inbox} unread`}
+                className="cb-dock-btn lg:hidden"
+              >
+                <MailLucide size={18} aria-hidden="true" />
+                {counts.inbox > 0 && (
+                  <span className="absolute right-px top-0.5 h-[18px] min-w-[18px] rounded-full bg-[var(--cb-coral)] px-[5px] text-center text-[11px] font-bold leading-[18px] text-[#14202a]">
+                    {counts.inbox}
+                  </span>
+                )}
+              </button>
+              <span className="mx-1 my-2.5 w-px bg-white/15 lg:hidden" aria-hidden="true" />
 
-        <motion.div
-          key={page}
-          initial={{ opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.18, ease: 'easeOut' }}
-          style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}
-        >
-        {page === 'overview' && (
-          <Overview
-            user={user}
-            integrations={settingsData?.integrations}
-            tasks={tasks}
-            emails={emails}
-            events={events}
-            briefing={briefing}
-            onToggleTask={toggleTask}
-            openMail={openMail}
-            navigate={setPage}
-            onAskCopilot={handleAskCopilot}
-            onConnectGoogle={handleGoogleLogin}
-            onSyncAll={handleSyncAll}
-            isSyncing={isSyncing}
-          />
+              <button
+                type="button"
+                onClick={() => (page === 'agent' ? navigateCorbel('overview') : setCopilotOpen((v) => !v))}
+                aria-label="AI Copilot Assistant"
+                aria-current={page === 'agent' || copilotOpen ? 'page' : undefined}
+                className="cb-dock-btn max-lg:hidden"
+              >
+                <Sparkles size={18} aria-hidden="true" />
+                <span className="cb-tipr">AI Copilot</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigateCorbel('calendar')}
+                aria-label="Google Calendar"
+                aria-current={page === 'calendar' ? 'page' : undefined}
+                className="cb-dock-btn max-lg:hidden"
+              >
+                <CalendarIcon size={18} aria-hidden="true" />
+                <span className="cb-tipr">Calendar</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigateCorbel('rules')}
+                aria-label="Rules & VIPs"
+                aria-current={page === 'rules' ? 'page' : undefined}
+                className="cb-dock-btn max-lg:hidden"
+              >
+                <Zap size={18} aria-hidden="true" />
+                <span className="cb-tipr">Rules & VIPs</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigateCorbel('settings')}
+                aria-label="Settings"
+                aria-current={page === 'settings' ? 'page' : undefined}
+                className="cb-dock-btn max-lg:hidden"
+              >
+                <SettingsIcon size={18} aria-hidden="true" />
+                <span className="cb-tipr">Settings</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setBellOpen(false)
+                  setMoreSheet((o) => !o)
+                }}
+                aria-label="More pages"
+                aria-expanded={moreSheet}
+                className="cb-dock-btn lg:hidden"
+              >
+                <MoreHorizontal size={18} aria-hidden="true" />
+              </button>
+
+              <span className="mx-1 my-2.5 w-px bg-white/15 lg:mx-2.5 lg:my-1 lg:h-px lg:w-auto" aria-hidden="true" />
+
+              <button
+                type="button"
+                onClick={() => setBellOpen((b) => !b)}
+                aria-label="Notifications"
+                aria-expanded={bellOpen}
+                className="cb-dock-btn"
+              >
+                <Bell size={18} aria-hidden="true" />
+                {notifications.length > 0 && (
+                  <span className="absolute right-[11px] top-[10px] h-2 w-2 rounded-full bg-[var(--cb-down)] shadow-[0_0_0_2px_var(--cb-dock)]" aria-hidden="true" />
+                )}
+                <span className="cb-tipr">Notifications</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={(e) => toggleTheme(e.currentTarget)}
+                aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
+                className="cb-dock-btn"
+              >
+                {theme === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
+                <span className="cb-tipr">Theme</span>
+              </button>
+
+              {bellOpen && (
+                <div className="absolute bottom-[calc(100%+10px)] left-1/2 w-[min(360px,calc(100vw-24px))] -translate-x-1/2 lg:bottom-auto lg:left-[calc(100%+14px)] lg:top-1/2 lg:translate-x-0 lg:-translate-y-1/2">
+                  <div role="dialog" aria-label="Notifications" className="cb-float overflow-hidden rounded-[22px] text-[var(--cb-text)]">
+                    <div className="flex items-center justify-between border-b border-[var(--cb-line)] px-4 py-3.5">
+                      <b className="text-sm font-bold">Alerts ({notifications.length})</b>
+                      <button type="button" onClick={() => setBellOpen(false)} className="cb-muted hover:text-[var(--cb-text)]" aria-label="Close alerts">
+                        <X size={16} />
+                      </button>
+                    </div>
+                    {notifications.length > 0 ? (
+                      <ul className="m-0 list-none p-0">
+                        {notifications.map((n) => (
+                          <li key={n.id} className="border-b border-[var(--cb-line)] last:border-b-0">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (n.mailId) openMail(n.mailId)
+                                else navigateCorbel(n.targetPage)
+                                setBellOpen(false)
+                              }}
+                              className="flex w-full flex-col px-4 py-3 text-left transition-colors hover:bg-[var(--cb-well)]"
+                            >
+                              <span className="text-[13.5px] font-semibold">{n.title}</span>
+                              <span className="cb-faint text-xs">{n.subtitle}</span>
+                            </button>
+                          </li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <div className="cb-muted p-6 text-center text-[13px]">You are completely caught up.</div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </motion.nav>
+          </div>
+
+          {/* Top Bar */}
+          <header className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3.5 px-4 pb-3 pt-4 sm:px-6 lg:grid-cols-[auto_1fr_auto] lg:gap-5 lg:pb-5 lg:pl-[104px] lg:pr-7 lg:pt-[22px]">
+            <button
+              type="button"
+              onClick={() => navigateCorbel('overview')}
+              className="inline-flex min-w-0 items-center gap-2.5 rounded-[14px] text-left"
+              aria-label="MailMind Overview"
+            >
+              <span className="grid h-10 w-10 flex-none place-items-center rounded-[13px] bg-[var(--cb-pill)] text-[var(--cb-on-pill)]">
+                <CorbelLogoMark className="h-5 w-5" />
+              </span>
+              <span className="grid min-w-0 leading-[1.2]">
+                <b className="truncate text-[17px] font-bold tracking-[-0.02em] max-md:text-[15px]">MailMind</b>
+                <small className="cb-muted truncate whitespace-nowrap text-xs max-xl:hidden">
+                  {settingsData?.integrations?.connected_email || user?.email || 'AI Mail & Calendar'}
+                </small>
+              </span>
+            </button>
+
+            <div ref={tabsWrapRef} data-cb-more="" className="relative hidden min-w-0 justify-self-center lg:block">
+              <CorbelPillTabs<Exclude<Page, 'landing'> | 'more'>
+                variant="ink"
+                label="Primary Navigation"
+                value={corbelTabValue}
+                onSelect={(v) => {
+                  if (v !== 'more') {
+                    navigateCorbel(v)
+                    return
+                  }
+                  moreTabRef.current = tabsWrapRef.current?.querySelector<HTMLElement>('[data-tab="more"]') ?? null
+                  setMoreMenu((o) => !o)
+                }}
+                items={corbelTabItems}
+              />
+
+              {moreMenu && overTabs.length > 0 && (
+                <div className="cb-float absolute right-0 top-[calc(100%+10px)] z-50 w-[236px] rounded-[20px] p-1.5">
+                  <ul className="m-0 grid list-none gap-0.5 p-0">
+                    {overTabs.map((id) => {
+                      const on = page === id
+                      return (
+                        <li key={id}>
+                          <button
+                            type="button"
+                            onClick={() => navigateCorbel(id)}
+                            className={`flex h-10 w-full items-center justify-between rounded-[13px] px-3 text-left text-[13.5px] font-semibold transition-colors ${on ? 'bg-[var(--cb-pill)] text-[var(--cb-on-pill)]' : 'hover:bg-[var(--cb-well)]'}`}
+                          >
+                            <span>{nav.find((x) => x.id === id)?.label || pageTitles[id]}</span>
+                          </button>
+                        </li>
+                      )
+                    })}
+                  </ul>
+                </div>
+              )}
+            </div>
+
+            <div className="flex items-center gap-2 justify-self-end">
+              <button
+                type="button"
+                onClick={() => setSearch(true)}
+                className="cb-btn cb-btn-sm"
+                title="Search workspace (Ctrl/Cmd + K)"
+                aria-label="Search workspace"
+              >
+                <SearchLucide size={14} aria-hidden="true" />
+                <span className="max-md:hidden">Search</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setComposeModal({ open: true, prefill: null })}
+                className="cb-btn cb-btn-ink cb-btn-sm"
+              >
+                <Plus size={14} aria-hidden="true" />
+                <span className="max-sm:hidden">Compose</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => navigateCorbel('settings')}
+                className="grid h-10 w-10 place-items-center overflow-hidden rounded-full bg-[var(--cb-glass-2)] p-0.5 shadow-[inset_0_0_0_1px_var(--cb-rim)]"
+                title={user?.full_name || 'Workspace Account'}
+                aria-label="Open account settings"
+              >
+                {user?.avatar_url ? (
+                  <img src={user.avatar_url} alt={user.full_name} className="h-full w-full rounded-full object-cover" />
+                ) : (
+                  <span className="cb-av h-9 w-9 text-xs" style={{ ['--h' as string]: '206' }}>
+                    {userInitials}
+                  </span>
+                )}
+              </button>
+            </div>
+          </header>
+
+          {/* Main Workspace Canvas */}
+          <main ref={corbelMainRef} className="cb-scroll min-w-0 flex-1 px-4 pb-[120px] sm:px-6 lg:overflow-y-auto lg:pb-10 lg:pl-[104px] lg:pr-7">
+            <div className="mb-5 flex min-h-12 flex-wrap items-center gap-x-[clamp(20px,2.4vw,36px)] gap-y-3 max-md:mb-4">
+              <CorbelRiseTitle key={page} text={pageTitles[page]} />
+              <div
+                className="ml-auto inline-flex h-[34px] items-center gap-[7px] rounded-full bg-[var(--cb-mint)] pl-3 pr-[13px] text-[13.5px] font-semibold text-[#14202a] [.cb[data-palette=mono][data-theme=dark]_&]:bg-[var(--cb-glass-2)] [.cb[data-palette=mono][data-theme=dark]_&]:text-[var(--cb-text)] [.cb[data-palette=mono]:not([data-theme=dark])_&]:shadow-[inset_0_0_0_1px_var(--cb-line)]"
+                title="Indexed Gmail emails synced in workspace"
+              >
+                <span className="cb-ping relative h-[7px] w-[7px] rounded-full bg-current" aria-hidden="true" />
+                <CorbelOdometer value={indexedTotal} />
+                <span className="font-medium max-md:hidden">emails synced</span>
+              </div>
+            </div>
+
+            <motion.div
+              key={page}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.2, ease: 'easeOut' }}
+              style={{ flex: 1, display: 'flex', flexDirection: 'column', minHeight: 0 }}
+            >
+              {page === 'overview' && (
+                <CorbelOverview
+                  user={user}
+                  integrations={settingsData?.integrations}
+                  tasks={tasks}
+                  emails={emails}
+                  events={events}
+                  briefing={briefing}
+                  onToggleTask={toggleTask}
+                  openMail={openMail}
+                  navigate={navigateCorbel}
+                  onAskCopilot={handleAskCopilot}
+                  onConnectGoogle={handleGoogleLogin}
+                  onSyncAll={handleSyncAll}
+                  isSyncing={isSyncing}
+                />
+              )}
+
+              {page === 'inbox' && (
+                <InboxPage
+                  emails={emails}
+                  selectedId={selectedMail}
+                  selectMail={setSelectedMail}
+                  tasks={tasks}
+                  onToggleTask={toggleTask}
+                  onRefreshAll={async () => {
+                    await refreshAllData()
+                  }}
+                  onOpenCompose={(prefill) => setComposeModal({ open: true, prefill })}
+                  onCreateTaskFromMail={(mail) =>
+                    setTaskModal({
+                      open: true,
+                      editing: null,
+                      prefill: {
+                        title: `Follow up: ${mail.subject}`,
+                        description: mail.summary || mail.preview,
+                        priority: mail.priority,
+                        source_email_id: mail.id,
+                      },
+                    })
+                  }
+                  onScheduleMeetingFromMail={(mail) =>
+                    setEventModal({
+                      open: true,
+                      editing: null,
+                      prefill: {
+                        title: mail.subject.replace(/^(Re:|Fwd:)\s*/i, ''),
+                        description: mail.summary || mail.preview,
+                        attendees: mail.senderEmail ? [mail.senderEmail] : [],
+                      },
+                    })
+                  }
+                  senderFilter={senderFilter}
+                  onClearSenderFilter={() => setSenderFilter('')}
+                  onSync={handleSyncAll}
+                  isSyncing={isSyncing}
+                  toast={setToastMessage}
+                />
+              )}
+
+              {page === 'agent' && (
+                <AgentCopilot
+                  mode="page"
+                  initialPrompt={copilotInitialPrompt}
+                  onConsumeInitialPrompt={() => setCopilotInitialPrompt(undefined)}
+                  onMutated={async () => {
+                    await refreshAllData()
+                  }}
+                  toast={setToastMessage}
+                />
+              )}
+
+              {page === 'tasks' && (
+                <TasksPage
+                  tasks={tasks}
+                  onToggleTask={toggleTask}
+                  onEditTask={(t) => setTaskModal({ open: true, editing: t })}
+                  onDeleteTask={handleDeleteTask}
+                  openMail={openMail}
+                  onAddTask={() => setTaskModal({ open: true, editing: null })}
+                />
+              )}
+
+              {page === 'calendar' && (
+                <CalendarPage
+                  events={events}
+                  onSync={handleSyncCalendar}
+                  onNewMeeting={() => setEventModal({ open: true, editing: null })}
+                  onEditEvent={(ev) => setEventModal({ open: true, editing: ev })}
+                  onDeleteEvent={handleDeleteEvent}
+                  isSyncing={isSyncing}
+                  calendarError={calendarError}
+                  onConnectGoogle={handleGoogleLogin}
+                />
+              )}
+
+              {page === 'briefings' && (
+                <BriefingPage
+                  briefing={briefing}
+                  navigate={navigateCorbel}
+                  onRefresh={handleRefreshBriefing}
+                  isRefreshing={isRefreshingBriefing}
+                  toast={setToastMessage}
+                />
+              )}
+
+              {page === 'drafts' && (
+                <DraftsPage
+                  drafts={drafts}
+                  openMail={openMail}
+                  onEditDraft={(d) => setDraftModal(d)}
+                  onDeleteDraft={async (id) => {
+                    await api.deleteDraft(id)
+                    await refreshAllData()
+                    setToastMessage('Draft deleted')
+                  }}
+                  onSendDraft={async (id, saveOnly) => {
+                    try {
+                      const res = await api.sendDraft(id, saveOnly)
+                      await refreshAllData()
+                      setToastMessage(res.message || 'Draft sent!')
+                    } catch (err: any) {
+                      setToastMessage(err.message || 'Failed to send draft')
+                    }
+                  }}
+                />
+              )}
+
+              {page === 'rules' && (
+                <RulesAndContactsView
+                  onRefreshAll={async () => {
+                    await refreshAllData()
+                  }}
+                  onFilterInboxBySender={(emailAddr) => {
+                    setSenderFilter(emailAddr)
+                    navigateCorbel('inbox')
+                  }}
+                  onAskAgent={handleAskCopilot}
+                  toast={setToastMessage}
+                />
+              )}
+
+              {page === 'analytics' && <AnalyticsView analytics={analytics} onAskAgent={handleAskCopilot} />}
+
+              {page === 'settings' && (
+                <SettingsPage
+                  settingsData={settingsData}
+                  onUpdateSettings={handleUpdateSettings}
+                  onConnectGoogle={handleGoogleLogin}
+                  onDisconnectGmail={async () => {
+                    await api.disconnectGmail()
+                    await refreshAllData()
+                    setToastMessage('Gmail account disconnected')
+                  }}
+                  onSyncGmail={handleSyncAll}
+                  onSyncCalendar={handleSyncCalendar}
+                  isSyncing={isSyncing}
+                  onLogout={handleLogout}
+                  palette={corbelPalette}
+                  onChangePalette={setCorbelPalette}
+                  theme={theme}
+                  onToggleTheme={toggleTheme}
+                />
+              )}
+            </motion.div>
+          </main>
+        </div>
+
+        {/* Mobile More Navigation Sheet */}
+        {moreSheet && (
+          <>
+            <button
+              type="button"
+              aria-label="Close more pages"
+              onClick={() => setMoreSheet(false)}
+              className="fixed inset-0 z-[44] bg-[rgba(10,16,20,.32)] backdrop-blur-[2px] lg:hidden"
+            />
+            <div className="cb-float fixed inset-x-3 bottom-[calc(max(12px,env(safe-area-inset-bottom))+68px)] z-[45] mx-auto max-h-[calc(100dvh-110px)] max-w-[380px] overflow-y-auto rounded-[24px] p-3 text-[var(--cb-text)] lg:hidden">
+              <div className="mb-2 flex items-center justify-between px-2">
+                <b className="text-[15px] font-bold">Workspace Pages</b>
+                <button type="button" onClick={() => setMoreSheet(false)} className="cb-muted">
+                  <X size={18} />
+                </button>
+              </div>
+              <div className="grid gap-1">
+                {nav.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => navigateCorbel(item.id)}
+                    className={`flex h-11 w-full items-center justify-between rounded-[14px] px-3 text-left text-[14px] font-semibold ${page === item.id ? 'bg-[var(--cb-pill)] text-[var(--cb-on-pill)]' : 'hover:bg-[var(--cb-well)]'}`}
+                  >
+                    <span>{item.label}</span>
+                    {item.countKey && counts[item.countKey] > 0 && (
+                      <span className="rounded-full bg-white/20 px-2 py-0.5 text-xs">{counts[item.countKey]}</span>
+                    )}
+                  </button>
+                ))}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMoreSheet(false)
+                    handleSyncAll()
+                  }}
+                  className="mt-1 flex h-11 w-full items-center gap-2 rounded-[14px] border border-[var(--cb-line-2)] px-3 text-[13.5px] font-semibold"
+                >
+                  <RefreshCw size={15} className={isSyncing ? 'animate-spin' : ''} /> Sync Gmail & Calendar
+                </button>
+              </div>
+            </div>
+          </>
         )}
-
-        {page === 'inbox' && (
-          <InboxPage
-            emails={emails}
-            selectedId={selectedMail}
-            selectMail={setSelectedMail}
-            tasks={tasks}
-            onToggleTask={toggleTask}
-            onRefreshAll={async () => {
-              await refreshAllData()
-            }}
-            onOpenCompose={(prefill) => setComposeModal({ open: true, prefill })}
-            onCreateTaskFromMail={(mail) =>
-              setTaskModal({
-                open: true,
-                editing: null,
-                prefill: {
-                  title: `Follow up: ${mail.subject}`,
-                  description: mail.summary || mail.preview,
-                  priority: mail.priority,
-                  source_email_id: mail.id,
-                },
-              })
-            }
-            onScheduleMeetingFromMail={(mail) =>
-              setEventModal({
-                open: true,
-                editing: null,
-                prefill: {
-                  title: mail.subject.replace(/^(Re:|Fwd:)\s*/i, ''),
-                  description: mail.summary || mail.preview,
-                  attendees: mail.senderEmail ? [mail.senderEmail] : [],
-                },
-              })
-            }
-            senderFilter={senderFilter}
-            onClearSenderFilter={() => setSenderFilter('')}
-            onSync={handleSyncAll}
-            isSyncing={isSyncing}
-            toast={setToastMessage}
-          />
-        )}
-
-        {page === 'agent' && (
-          <AgentCopilot
-            mode="page"
-            initialPrompt={copilotInitialPrompt}
-            onConsumeInitialPrompt={() => setCopilotInitialPrompt(undefined)}
-            onMutated={async () => {
-              await refreshAllData()
-            }}
-            toast={setToastMessage}
-          />
-        )}
-
-        {page === 'tasks' && (
-          <TasksPage
-            tasks={tasks}
-            onToggleTask={toggleTask}
-            onEditTask={(t) => setTaskModal({ open: true, editing: t })}
-            onDeleteTask={handleDeleteTask}
-            openMail={openMail}
-            onAddTask={() => setTaskModal({ open: true, editing: null })}
-          />
-        )}
-
-        {page === 'calendar' && (
-          <CalendarPage
-            events={events}
-            onSync={handleSyncCalendar}
-            onNewMeeting={() => setEventModal({ open: true, editing: null })}
-            onEditEvent={(ev) => setEventModal({ open: true, editing: ev })}
-            onDeleteEvent={handleDeleteEvent}
-            isSyncing={isSyncing}
-            calendarError={calendarError}
-            onConnectGoogle={handleGoogleLogin}
-          />
-        )}
-
-        {page === 'briefings' && (
-          <BriefingPage
-            briefing={briefing}
-            navigate={setPage}
-            onRefresh={handleRefreshBriefing}
-            isRefreshing={isRefreshingBriefing}
-            toast={setToastMessage}
-          />
-        )}
-
-        {page === 'drafts' && (
-          <DraftsPage
-            drafts={drafts}
-            openMail={openMail}
-            onEditDraft={(d) => setDraftModal(d)}
-            onDeleteDraft={async (id) => {
-              await api.deleteDraft(id)
-              await refreshAllData()
-              setToastMessage('Draft deleted')
-            }}
-            onSendDraft={async (id, saveOnly) => {
-              try {
-                const res = await api.sendDraft(id, saveOnly)
-                await refreshAllData()
-                setToastMessage(res.message || 'Draft sent!')
-              } catch (err: any) {
-                setToastMessage(err.message || 'Failed to send draft')
-              }
-            }}
-          />
-        )}
-
-        {page === 'rules' && (
-          <RulesAndContactsView
-            onRefreshAll={async () => {
-              await refreshAllData()
-            }}
-            onFilterInboxBySender={(emailAddr) => {
-              setSenderFilter(emailAddr)
-              setPage('inbox')
-            }}
-            onAskAgent={handleAskCopilot}
-            toast={setToastMessage}
-          />
-        )}
-
-        {page === 'analytics' && <AnalyticsView analytics={analytics} onAskAgent={handleAskCopilot} />}
-
-        {page === 'settings' && (
-          <SettingsPage
-            settingsData={settingsData}
-            onUpdateSettings={handleUpdateSettings}
-            onConnectGoogle={handleGoogleLogin}
-            onDisconnectGmail={async () => {
-              await api.disconnectGmail()
-              await refreshAllData()
-              setToastMessage('Gmail account disconnected')
-            }}
-            onSyncGmail={handleSyncAll}
-            onSyncCalendar={handleSyncCalendar}
-            isSyncing={isSyncing}
-            onLogout={handleLogout}
-          />
-        )}
-        </motion.div>
-      </main>
 
       {page !== 'agent' && (
         <AgentCopilot
@@ -3446,9 +3951,13 @@ export default function App() {
       {shortcutsOpen && <ShortcutsModal onClose={() => setShortcutsOpen(false)} />}
 
       {toastMessage && (
-        <div className="toast-banner">
-          <UiIcon name="check" size={14} color="var(--success)" />
-          <span>{toastMessage}</span>
+        <div className="pointer-events-none fixed inset-x-3 bottom-[92px] z-[90] grid justify-items-center lg:bottom-[18px]" role="status" aria-live="polite">
+          <div className="pointer-events-auto flex max-w-[min(400px,calc(100vw-36px))] items-center gap-2.5 rounded-full bg-[var(--cb-pill)] py-2.5 pl-2.5 pr-4 text-[13.5px] font-semibold text-[var(--cb-on-pill)] shadow-[var(--cb-shadow-pop)]">
+            <span className="grid h-[26px] w-[26px] flex-none place-items-center rounded-full bg-[var(--cb-mint)] text-[#14202a] shadow-[inset_0_0_0_1px_rgba(0,0,0,.08)]">
+              <Check size={14} strokeWidth={2.4} aria-hidden="true" />
+            </span>
+            {toastMessage}
+          </div>
         </div>
       )}
     </div>
