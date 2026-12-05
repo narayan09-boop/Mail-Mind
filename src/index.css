@@ -884,9 +884,17 @@
 @media (max-width: 1180px) {
   .inbox-workspace {
     grid-template-columns: 300px minmax(0, 1fr);
+    position: relative;
   }
   .inbox-intel-pane {
-    display: none;
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(336px, 92%);
+    z-index: 25;
+    box-shadow: var(--shadow-lg);
+    backdrop-filter: blur(16px);
   }
 }
 

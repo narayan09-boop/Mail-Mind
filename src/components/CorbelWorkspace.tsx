@@ -194,6 +194,19 @@ export const CORBEL_WORKSPACE_CSS = `
 .cb .mm-btn{border-radius:999px;background:var(--cb-glass-2);border-color:var(--cb-line-2);color:var(--cb-text)}
 .cb .mm-btn-primary{background:var(--cb-pill);color:var(--cb-on-pill);border-color:transparent}
 .cb .mm-btn-primary:hover:not(:disabled){background:color-mix(in srgb,var(--cb-pill) 85%,var(--cb-primary))}
+.cb .mm-icon-btn{width:34px;height:34px;border-radius:999px;color:var(--cb-muted);border:1px solid transparent}
+.cb .mm-icon-btn:hover{background:var(--cb-well);color:var(--cb-text)}
+.cb .mm-icon-btn.active{background:var(--cb-pill);color:var(--cb-on-pill);border-color:transparent}
+.cb .mm-select,.cb .mm-input{border-radius:999px;background:var(--cb-glass-2);border:1px solid var(--cb-line-2);color:var(--cb-text);padding:0 14px}
+.cb .mm-select option{background:var(--cb-float);color:var(--cb-text)}
+.cb .mm-badge,.cb .priority-pill{border-radius:999px}
+.cb .inbox-workspace{position:relative;border-radius:22px;background:var(--cb-glass);box-shadow:inset 0 0 0 1px var(--cb-rim),var(--cb-shadow);height:calc(100dvh - 188px);min-height:520px;overflow:hidden}
+.cb .inbox-list-pane{background:var(--cb-glass-2);border-right:1px solid var(--cb-line)}
+.cb .inbox-reader-pane{background:transparent}
+.cb .inbox-intel-pane{background:var(--cb-float);border-left:1px solid var(--cb-line)}
+@media (max-width:1023.98px){
+  .cb .inbox-workspace{height:auto;min-height:540px}
+}
 .cb-muted{color:var(--cb-muted)}
 button.cb-muted:hover,a.cb-muted:hover{color:var(--cb-text)}
 .cb-faint{color:var(--cb-faint)}

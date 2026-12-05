@@ -846,6 +846,8 @@ function InboxPage({
   onClearSenderFilter,
   onSync,
   isSyncing,
+  onOptimisticPatch,
+  onOptimisticDelete,
   toast,
 }: {
   emails: MailType[]
@@ -861,6 +863,8 @@ function InboxPage({
   onClearSenderFilter: () => void
   onSync: () => void
   isSyncing: boolean
+  onOptimisticPatch?: (emailId: string, patch: { is_unread?: boolean; is_starred?: boolean; is_archived?: boolean; category?: string; priority?: string }) => void
+  onOptimisticDelete?: (emailId: string) => void
   toast: (msg: string) => void
 }) {
   const [query, setQuery] = useState('')
@@ -944,21 +948,25 @@ function InboxPage({
   }, [filtered, selected])
 
   const handlePatchEmail = async (emailId: string, patch: { is_unread?: boolean; is_starred?: boolean; is_archived?: boolean; category?: string; priority?: string }, msg?: string) => {
+    onOptimisticPatch?.(emailId, patch)
+    if (msg) toast(msg)
     try {
       await api.updateEmail(emailId, patch)
       await onRefreshAll()
-      if (msg) toast(msg)
     } catch (err: any) {
+      await onRefreshAll().catch(() => {})
       toast(err.message || 'Update failed')
     }
   }
 
   const handleDeleteEmail = async (emailId: string) => {
+    onOptimisticDelete?.(emailId)
+    toast('Email moved to trash')
     try {
       await api.deleteEmail(emailId, false)
       await onRefreshAll()
-      toast('Email moved to trash')
     } catch (err: any) {
+      await onRefreshAll().catch(() => {})
       toast(err.message || 'Delete failed')
     }
   }
@@ -1201,9 +1209,9 @@ function InboxPage({
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Select
                   aria-label="Category"
-                  value={selected.category}
+                  value={EMAIL_CATEGORIES.find((c) => c.toLowerCase() === (selected.category || '').toLowerCase()) || 'Other'}
                   onChange={(e) => handlePatchEmail(selected.id, { category: e.target.value }, `Category updated to ${e.target.value}`)}
-                  style={{ width: 130, height: 32, fontSize: 12 }}
+                  style={{ width: 132, height: 34, fontSize: 12.5, fontWeight: 600 }}
                 >
                   {EMAIL_CATEGORIES.map((c) => (
                     <option key={c} value={c}>{c}</option>
@@ -1211,9 +1219,9 @@ function InboxPage({
                 </Select>
                 <Select
                   aria-label="Priority"
-                  value={selected.priority}
+                  value={['critical', 'high', 'medium', 'low'].includes((selected.priority || '').toLowerCase()) ? selected.priority.toLowerCase() : 'medium'}
                   onChange={(e) => handlePatchEmail(selected.id, { priority: e.target.value }, `Priority set to ${e.target.value}`)}
-                  style={{ width: 110, height: 32, fontSize: 12 }}
+                  style={{ width: 112, height: 34, fontSize: 12.5, fontWeight: 600 }}
                 >
                   <option value="critical">Critical</option>
                   <option value="high">High</option>
@@ -1374,10 +1382,15 @@ function InboxPage({
               <UiIcon name="briefings" size={14} color="var(--text-muted)" />
               <span>Message Analysis</span>
             </div>
-            <Button size="sm" variant="quiet" onClick={handleReanalyze} disabled={reanalyzing}>
-              <UiIcon name="sync" size={12} className={reanalyzing ? 'sync-spinning' : ''} />
-              {reanalyzing ? 'Running…' : 'Re-run'}
-            </Button>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <Button size="sm" variant="quiet" onClick={handleReanalyze} disabled={reanalyzing}>
+                <UiIcon name="sync" size={12} className={reanalyzing ? 'sync-spinning' : ''} />
+                {reanalyzing ? 'Running…' : 'Re-run'}
+              </Button>
+              <IconButton label="Close Inspector" onClick={() => setShowIntelligence(false)}>
+                <UiIcon name="close" size={14} />
+              </IconButton>
+            </div>
           </div>
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -3716,6 +3729,23 @@ export default function App() {
                   onClearSenderFilter={() => setSenderFilter('')}
                   onSync={handleSyncAll}
                   isSyncing={isSyncing}
+                  onOptimisticPatch={(emailId, patch) =>
+                    setEmails((curr) =>
+                      curr.map((m) =>
+                        m.id === emailId
+                          ? {
+                              ...m,
+                              unread: patch.is_unread !== undefined ? patch.is_unread : m.unread,
+                              starred: patch.is_starred !== undefined ? patch.is_starred : m.starred,
+                              archived: patch.is_archived !== undefined ? patch.is_archived : m.archived,
+                              category: patch.category !== undefined ? patch.category : m.category,
+                              priority: patch.priority !== undefined ? (patch.priority as Priority) : m.priority,
+                            }
+                          : m
+                      )
+                    )
+                  }
+                  onOptimisticDelete={(emailId) => setEmails((curr) => curr.filter((m) => m.id !== emailId))}
                   toast={setToastMessage}
                 />
               )}
