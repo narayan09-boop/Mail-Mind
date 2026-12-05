@@ -2,9 +2,9 @@ import { useState } from 'react'
 import { Check, Copy } from 'lucide-react'
 
 export const BRAND_COLORS = [
-  { name: 'Obsidian Zinc', hex: '#09090B', role: 'Primary executive canvas & surface base' },
-  { name: 'Alabaster Slate', hex: '#F8FAFC', role: 'Clean light canvas & crisp contrast' },
-  { name: 'Royal Indigo', hex: '#6366F1', role: 'Primary brand CTA & intelligence signal' },
+  { name: 'Carbon Slate', hex: '#0D0F14', role: 'Primary executive canvas & surface base' },
+  { name: 'Daylight Paper', hex: '#F6F7F9', role: 'Clean light canvas & crisp contrast' },
+  { name: 'Steel Cobalt', hex: '#3B82F6', role: 'Primary brand CTA & intelligence signal' },
   { name: 'Emerald Signal', hex: '#10B981', role: 'Live telemetry & verified automation' },
 ] as const
 
@@ -47,10 +47,10 @@ export function MailMindSymbol({
         d="M45.2 47V29.1L54 21.6V47C54 48.7 52.7 50 51 50H48.2C46.6 50 45.2 48.7 45.2 47Z"
         fill={ink}
       />
-      {/* Right upward envelope flap (Royal Indigo) */}
+      {/* Right upward envelope flap (Steel Cobalt) */}
       <path
         d="M32 30.2L47.1 17.3C49.9 14.9 54 16.9 54 20.5V21.6L32 40.4V30.2Z"
-        fill="#6366F1"
+        fill="#3B82F6"
       />
     </svg>
   )

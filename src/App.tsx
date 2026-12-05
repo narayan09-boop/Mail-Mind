@@ -451,10 +451,10 @@ function Overview({
 
   return (
     <div className="page-container">
-      <div className="page-header">
+      <div className="page-header" style={{ marginBottom: 18 }}>
         <div>
-          <div style={{ fontSize: 11.5, fontFamily: 'var(--font-mono)', fontWeight: 500, color: 'var(--text-faint)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 4 }}>
-            {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
+          <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', fontWeight: 500, color: 'var(--text-faint)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 4 }}>
+            {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' })}
           </div>
           <h1>
             {getGreeting()}, {firstName}
@@ -476,12 +476,72 @@ function Overview({
             {isSyncing ? 'Syncing…' : 'Sync'}
           </Button>
           <Button variant="default" onClick={() => navigate('briefings')}>
-            <UiIcon name="briefings" size={13} /> Briefing
+            <UiIcon name="briefings" size={13} /> Full Briefing
           </Button>
         </div>
       </div>
 
-      {/* Minimal Assistant Command Bar */}
+      {/* Unified 4-Column Executive Metric Strip */}
+      <div className="mm-metric-strip" style={{ marginBottom: 14 }}>
+        {[
+          {
+            label: 'Critical',
+            value: criticalCount,
+            note: 'Immediate review',
+            page: 'inbox' as Page,
+            dot: criticalCount > 0 ? 'var(--critical)' : 'var(--text-faint)',
+          },
+          {
+            label: 'Unread Priority',
+            value: unreadImportant,
+            note: 'High & critical',
+            page: 'inbox' as Page,
+            dot: unreadImportant > 0 ? 'var(--high)' : 'var(--text-faint)',
+          },
+          {
+            label: 'Open Tasks',
+            value: pendingTasks.length,
+            note: 'Action items',
+            page: 'tasks' as Page,
+            dot: pendingTasks.length > 0 ? 'var(--accent)' : 'var(--text-faint)',
+          },
+          {
+            label: 'Schedule',
+            value: upcomingEventsCount,
+            note: 'Calendar events',
+            page: 'calendar' as Page,
+            dot: upcomingEventsCount > 0 ? 'var(--success)' : 'var(--text-faint)',
+          },
+        ].map((stat) => (
+          <button
+            key={stat.label}
+            type="button"
+            className="mm-metric-cell"
+            onClick={() => navigate(stat.page)}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 500, color: 'var(--text-muted)' }}>
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: stat.dot, flexShrink: 0 }} />
+              <span>{stat.label}</span>
+            </div>
+            <div
+              style={{
+                fontFamily: 'var(--font-display)',
+                fontSize: 26,
+                fontWeight: 600,
+                letterSpacing: '-0.03em',
+                fontVariantNumeric: 'tabular-nums',
+                color: 'var(--text)',
+                lineHeight: 1.15,
+              }}
+            >
+              {stat.value}
+            </div>
+            <div style={{ fontSize: 11.5, color: 'var(--text-faint)' }}>{stat.note}</div>
+          </button>
+        ))}
+      </div>
+
+      {/* Integrated Assistant Spotlight Bar */}
       <form
         onSubmit={(e) => {
           e.preventDefault()
@@ -489,20 +549,14 @@ function Overview({
           onAskCopilot(quickPrompt.trim())
           setQuickPrompt('')
         }}
-        className="card"
-        style={{
-          padding: '8px 12px',
-          marginBottom: 18,
-          display: 'flex',
-          alignItems: 'center',
-          gap: 10,
-        }}
+        className="mm-command-pill"
+        style={{ marginBottom: 18 }}
       >
-        <UiIcon name="agent" size={15} color="var(--text-muted)" />
+        <UiIcon name="agent" size={15} color="var(--accent-text)" />
         <input
           value={quickPrompt}
           onChange={(e) => setQuickPrompt(e.target.value)}
-          placeholder="Ask Assistant to search mail, draft replies, archive promotions, or create tasks…"
+          placeholder="Ask Assistant to search mail, draft replies, extract tasks, or check schedule…"
           style={{
             flex: 1,
             border: 'none',
@@ -511,299 +565,236 @@ function Overview({
             color: 'var(--text)',
           }}
         />
-        <Button size="sm" variant="primary" type="submit" disabled={!quickPrompt.trim()}>
-          Run <UiIcon name="arrow-right" size={12} />
+        <Button size="sm" variant={quickPrompt.trim() ? 'primary' : 'default'} type="submit" disabled={!quickPrompt.trim()}>
+          Ask <UiIcon name="arrow-right" size={12} />
         </Button>
       </form>
 
-      {/* Executive KPI Grid */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-          gap: 12,
-          marginBottom: 18,
-        }}
-      >
-        {[
-          {
-            label: 'Critical Emails',
-            value: criticalCount,
-            note: 'Immediate review',
-            page: 'inbox' as Page,
-            icon: 'alert' as UiIconName,
-            color: criticalCount > 0 ? 'var(--critical)' : 'var(--text-faint)',
-          },
-          {
-            label: 'Unread Priority',
-            value: unreadImportant,
-            note: 'Critical & high unread',
-            page: 'inbox' as Page,
-            icon: 'mail-open' as UiIconName,
-            color: unreadImportant > 0 ? 'var(--high)' : 'var(--text-faint)',
-          },
-          {
-            label: 'Open Tasks',
-            value: pendingTasks.length,
-            note: 'Action items pending',
-            page: 'tasks' as Page,
-            icon: 'tasks' as UiIconName,
-            color: 'var(--text-faint)',
-          },
-          {
-            label: 'Calendar Events',
-            value: upcomingEventsCount,
-            note: 'Upcoming schedule',
-            page: 'calendar' as Page,
-            icon: 'calendar' as UiIconName,
-            color: 'var(--text-faint)',
-          },
-        ].map((stat) => (
-          <button
-            key={stat.label}
-            type="button"
-            className="mm-kpi-card"
-            onClick={() => navigate(stat.page)}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
-              <span style={{ fontSize: 12.5, fontWeight: 500, color: 'var(--text-muted)' }}>{stat.label}</span>
-              <UiIcon name={stat.icon} size={14} color={stat.color} />
+      {/* Asymmetric Command Workspace */}
+      <div className="mm-overview-grid">
+        {/* Left Primary Column: Inbox Queue & Tasks */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
+          <section className="card" style={{ overflow: 'hidden' }}>
+            <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--line)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 14.5, fontWeight: 600 }}>Inbox Queue</h2>
+                <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>Latest classified messages</p>
+              </div>
+              <Button size="sm" variant="quiet" onClick={() => navigate('inbox')}>
+                Open Inbox <UiIcon name="arrow-right" size={12} />
+              </Button>
             </div>
-            <div
-              style={{
-                fontFamily: 'var(--font-display)',
-                fontSize: 28,
-                fontWeight: 600,
-                letterSpacing: '-0.03em',
-                fontVariantNumeric: 'tabular-nums',
-                color: 'var(--text)',
-                lineHeight: 1.1,
-              }}
-            >
-              {stat.value}
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
-              <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{stat.note}</span>
-              <UiIcon name="chevron-right" size={12} color="var(--text-faint)" />
-            </div>
-          </button>
-        ))}
-      </div>
 
-      {/* Main Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16, marginBottom: 18 }}>
-        {/* Priorities */}
-        <section className="card" style={{ padding: 20 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-            <div>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 600 }}>Top Priorities</h2>
-              <p style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>Open tasks ranked by urgency</p>
+            {emails.filter((e) => !e.archived).length > 0 ? (
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                {emails
+                  .filter((e) => !e.archived)
+                  .slice(0, 6)
+                  .map((mail, idx, arr) => (
+                    <button
+                      key={mail.id}
+                      type="button"
+                      className="mm-row-hover"
+                      onClick={() => openMail(mail.id)}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 12,
+                        padding: '10px 18px',
+                        border: 'none',
+                        borderBottom: idx === arr.length - 1 ? 'none' : '1px solid var(--line)',
+                        background: 'transparent',
+                        cursor: 'pointer',
+                        textAlign: 'left',
+                        width: '100%',
+                      }}
+                    >
+                      <span className="avatar">{mail.initials}</span>
+                      <div style={{ flex: 1, minWidth: 0 }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                          <strong style={{ fontSize: 13, fontWeight: mail.unread ? 600 : 500, color: 'var(--text)' }}>{mail.sender}</strong>
+                          {mail.unread && <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent)' }} />}
+                        </div>
+                        <div style={{ fontSize: 12.5, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {mail.subject}
+                        </div>
+                      </div>
+                      <Badge>{mail.category}</Badge>
+                      <PriorityMark priority={mail.priority} />
+                      <span style={{ fontSize: 11.5, color: 'var(--text-faint)', fontFamily: 'var(--font-mono)', minWidth: 56, textAlign: 'right' }}>
+                        {mail.time}
+                      </span>
+                    </button>
+                  ))}
+              </div>
+            ) : (
+              <div style={{ padding: '28px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
+                No active inbox emails. Click <strong>Sync</strong> to fetch messages.
+              </div>
+            )}
+          </section>
+
+          <section className="card" style={{ overflow: 'hidden' }}>
+            <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--line)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <div>
+                <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 14.5, fontWeight: 600 }}>Action Items</h2>
+                <p style={{ fontSize: 12, color: 'var(--text-muted)' }}>Open tasks ordered by urgency</p>
+              </div>
+              <Button size="sm" variant="quiet" onClick={() => navigate('tasks')}>
+                All Tasks <UiIcon name="arrow-right" size={12} />
+              </Button>
             </div>
-            <Button size="sm" variant="quiet" onClick={() => navigate('tasks')}>
-              View all <UiIcon name="arrow-right" size={12} />
-            </Button>
-          </div>
-          {pendingTasks.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {pendingTasks.slice(0, 5).map((task) => (
-                <div
-                  key={task.id}
-                  className="mm-row-hover"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 10,
-                    padding: '9px 11px',
-                    borderRadius: 6,
-                    border: '1px solid var(--line)',
-                    background: 'var(--bg-subtle)',
-                  }}
-                >
-                  <button
-                    type="button"
-                    onClick={() => onToggleTask(task.id)}
-                    aria-label="Toggle task"
+            {pendingTasks.length > 0 ? (
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                {pendingTasks.slice(0, 5).map((task, idx, arr) => (
+                  <div
+                    key={task.id}
+                    className="mm-row-hover"
                     style={{
-                      width: 18,
-                      height: 18,
-                      borderRadius: 4,
-                      border: '1.5px solid var(--line-strong)',
-                      background: task.completed ? 'var(--accent)' : 'var(--surface)',
-                      color: 'var(--accent-ink)',
-                      display: 'grid',
-                      placeItems: 'center',
-                      cursor: 'pointer',
-                      flexShrink: 0,
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 10,
+                      padding: '10px 18px',
+                      borderBottom: idx === arr.length - 1 ? 'none' : '1px solid var(--line)',
                     }}
                   >
-                    {task.completed && <UiIcon name="check" size={11} />}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => (task.sourceId ? openMail(task.sourceId) : navigate('tasks'))}
-                    style={{ flex: 1, textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', minWidth: 0 }}
-                  >
-                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {task.title}
-                    </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                      {task.source || 'Task'} · {task.due || 'Pending'}
-                    </div>
-                  </button>
-                  <PriorityMark priority={task.priority} />
-                </div>
-              ))}
-            </div>
-          ) : (
-            <div style={{ padding: '24px 12px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
-              No pending tasks right now.
-            </div>
-          )}
-        </section>
-
-        {/* Executive Briefing Card */}
-        <aside
-          className="card"
-          style={{ padding: 20, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 16 }}
-        >
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
-              <Badge>DAILY BRIEFING</Badge>
-              <UiIcon name="briefings" size={14} color="var(--text-faint)" />
-            </div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 17, fontWeight: 600, marginBottom: 8, color: 'var(--text)', letterSpacing: '-0.015em' }}>
-              {briefing?.title || 'Your day, distilled.'}
-            </h2>
-            <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-              {briefing?.executive_summary || 'Sync your inbox to generate your personalized executive briefing.'}
-            </p>
-          </div>
-          <div style={{ borderTop: '1px solid var(--line)', paddingTop: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
-            <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontVariantNumeric: 'tabular-nums' }}>
-              {briefing?.waiting_on_responses?.length || 0} awaiting · {briefing?.upcoming_deadlines?.length || 0} deadlines
-            </span>
-            <Button size="sm" variant="primary" onClick={() => navigate('briefings')}>
-              Full Briefing <UiIcon name="arrow-right" size={12} />
-            </Button>
-          </div>
-        </aside>
-      </div>
-
-      {/* Upcoming Deadlines & Waiting Responses */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16, marginBottom: 18 }}>
-        <section className="card" style={{ padding: 20 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 14.5, fontWeight: 600 }}>Upcoming Deadlines</h2>
-            <Badge>{briefing?.upcoming_deadlines?.length || 0}</Badge>
-          </div>
-          {briefing?.upcoming_deadlines?.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {briefing.upcoming_deadlines.slice(0, 4).map((d: any, i: number) => (
-                <button
-                  key={i}
-                  type="button"
-                  className="mm-row-hover"
-                  onClick={() => navigate('tasks')}
-                  style={{ width: '100%', textAlign: 'left', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: 6, background: 'var(--bg-subtle)', border: '1px solid var(--line)', fontSize: 13, cursor: 'pointer' }}
-                >
-                  <span style={{ fontWeight: 500, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '65%' }}>{d.title}</span>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--text-muted)' }}>{d.due}</span>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>No upcoming deadlines tracked.</div>
-          )}
-        </section>
-
-        <section className="card" style={{ padding: 20 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 14.5, fontWeight: 600 }}>Waiting on Response</h2>
-            <Badge>{briefing?.waiting_on_responses?.length || 0}</Badge>
-          </div>
-          {briefing?.waiting_on_responses?.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {briefing.waiting_on_responses.slice(0, 4).map((w: any, i: number) => (
-                <button
-                  key={i}
-                  type="button"
-                  className="mm-row-hover"
-                  onClick={() => navigate('inbox')}
-                  style={{ width: '100%', textAlign: 'left', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: 6, background: 'var(--bg-subtle)', border: '1px solid var(--line)', fontSize: 13, cursor: 'pointer' }}
-                >
-                  <div style={{ minWidth: 0 }}>
-                    <div style={{ fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{w.subject}</div>
-                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{w.from || w.sender}</div>
+                    <button
+                      type="button"
+                      onClick={() => onToggleTask(task.id)}
+                      aria-label="Toggle task"
+                      style={{
+                        width: 17,
+                        height: 17,
+                        borderRadius: 4,
+                        border: '1.5px solid var(--line-strong)',
+                        background: task.completed ? 'var(--accent)' : 'var(--bg-subtle)',
+                        color: 'var(--accent-ink)',
+                        display: 'grid',
+                        placeItems: 'center',
+                        cursor: 'pointer',
+                        flexShrink: 0,
+                      }}
+                    >
+                      {task.completed && <UiIcon name="check" size={11} />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => (task.sourceId ? openMail(task.sourceId) : navigate('tasks'))}
+                      style={{ flex: 1, textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', minWidth: 0 }}
+                    >
+                      <div style={{ fontSize: 13, fontWeight: 500, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {task.title}
+                      </div>
+                      <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                        {task.source || 'Task'} · {task.due || 'Pending'}
+                      </div>
+                    </button>
+                    <PriorityMark priority={task.priority} />
                   </div>
-                  <Badge tone="warning">{w.status || 'Pending'}</Badge>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <div style={{ fontSize: 13, color: 'var(--text-muted)' }}>No pending response blockers.</div>
-          )}
-        </section>
-      </div>
-
-      {/* Recent Emails */}
-      <section className="card" style={{ padding: 20 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
-          <div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 600 }}>Recent Triaged Mail</h2>
-            <p style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>Classified and prioritized from your inbox</p>
-          </div>
-          <Button size="sm" variant="quiet" onClick={() => navigate('inbox')}>
-            Open Inbox <UiIcon name="arrow-right" size={12} />
-          </Button>
+                ))}
+              </div>
+            ) : (
+              <div style={{ padding: '24px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
+                All caught up — no pending tasks.
+              </div>
+            )}
+          </section>
         </div>
 
-        {emails.length > 0 ? (
-          <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {emails.slice(0, 6).map((mail) => (
-              <button
-                key={mail.id}
-                type="button"
-                className="mm-row-hover"
-                onClick={() => openMail(mail.id)}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: 12,
-                  padding: '9px 10px',
-                  border: 'none',
-                  borderBottom: '1px solid var(--line)',
-                  borderRadius: 6,
-                  background: 'transparent',
-                  cursor: 'pointer',
-                  textAlign: 'left',
-                  width: '100%',
-                }}
-              >
-                <span className="avatar">{mail.initials}</span>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <strong style={{ fontSize: 13, fontWeight: mail.unread ? 600 : 500, color: 'var(--text)' }}>{mail.sender}</strong>
-                    {mail.unread && <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--medium)' }} />}
-                  </div>
-                  <div style={{ fontSize: 12.5, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {mail.subject}
-                  </div>
+        {/* Right Executive Rail: Daily Briefing + Deadlines & Waiting */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 16, minWidth: 0 }}>
+          <aside
+            className="card"
+            style={{
+              padding: 18,
+              borderTop: '2px solid var(--accent)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 14,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <Badge tone="accent">DAILY BRIEFING</Badge>
+              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-faint)' }}>
+                {briefing?.waiting_on_responses?.length || 0} awaiting · {briefing?.upcoming_deadlines?.length || 0} due
+              </span>
+            </div>
+            <div>
+              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 16.5, fontWeight: 600, marginBottom: 6, color: 'var(--text)', letterSpacing: '-0.015em' }}>
+                {briefing?.title || 'Your day, distilled.'}
+              </h2>
+              <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+                {briefing?.executive_summary || 'Sync your inbox to generate your personalized daily briefing.'}
+              </p>
+            </div>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', borderTop: '1px solid var(--line)', paddingTop: 12 }}>
+              <Button size="sm" variant="primary" onClick={() => navigate('briefings')}>
+                Read Briefing <UiIcon name="arrow-right" size={12} />
+              </Button>
+            </div>
+          </aside>
+
+          <section className="card" style={{ overflow: 'hidden' }}>
+            <div style={{ padding: '13px 18px', borderBottom: '1px solid var(--line)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 14, fontWeight: 600 }}>Deadlines & Follow-ups</h2>
+              <Badge>{(briefing?.upcoming_deadlines?.length || 0) + (briefing?.waiting_on_responses?.length || 0)}</Badge>
+            </div>
+
+            <div style={{ padding: '12px 18px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div>
+                <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', fontWeight: 500, color: 'var(--text-faint)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>
+                  Upcoming Deadlines
                 </div>
-                <Badge>{mail.category}</Badge>
-                <PriorityMark priority={mail.priority} />
-                <span style={{ fontSize: 12, color: 'var(--text-faint)', fontFamily: 'var(--font-mono)', minWidth: 62, textAlign: 'right' }}>
-                  {mail.time}
-                </span>
-                <UiIcon name="chevron-right" size={13} color="var(--text-faint)" />
-              </button>
-            ))}
-          </div>
-        ) : (
-          <div style={{ padding: '24px 12px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
-            No emails synced yet. Click <strong>Sync</strong> to fetch messages.
-          </div>
-        )}
-      </section>
+                {briefing?.upcoming_deadlines?.length > 0 ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    {briefing.upcoming_deadlines.slice(0, 3).map((d: any, i: number) => (
+                      <button
+                        key={i}
+                        type="button"
+                        className="mm-row-hover"
+                        onClick={() => navigate('tasks')}
+                        style={{ width: '100%', textAlign: 'left', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 8px', borderRadius: 6, background: 'transparent', border: 'none', fontSize: 12.5, cursor: 'pointer' }}
+                      >
+                        <span style={{ fontWeight: 500, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '65%' }}>{d.title}</span>
+                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-muted)' }}>{d.due}</span>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>No upcoming deadlines.</div>
+                )}
+              </div>
+
+              <div style={{ borderTop: '1px solid var(--line)', paddingTop: 12 }}>
+                <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', fontWeight: 500, color: 'var(--text-faint)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 6 }}>
+                  Waiting on Response
+                </div>
+                {briefing?.waiting_on_responses?.length > 0 ? (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                    {briefing.waiting_on_responses.slice(0, 3).map((w: any, i: number) => (
+                      <button
+                        key={i}
+                        type="button"
+                        className="mm-row-hover"
+                        onClick={() => navigate('inbox')}
+                        style={{ width: '100%', textAlign: 'left', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8, padding: '7px 8px', borderRadius: 6, background: 'transparent', border: 'none', fontSize: 12.5, cursor: 'pointer' }}
+                      >
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontWeight: 500, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{w.subject}</div>
+                          <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{w.from || w.sender}</div>
+                        </div>
+                        <Badge tone="warning">{w.status || 'Pending'}</Badge>
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <div style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>No response blockers.</div>
+                )}
+              </div>
+            </div>
+          </section>
+        </div>
+      </div>
     </div>
   )
 }

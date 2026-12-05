@@ -102,50 +102,43 @@ export function AnalyticsView({ analytics, onAskAgent }: AnalyticsViewProps) {
         </div>
       </div>
 
-      {/* Top KPI Grid */}
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-          gap: 12,
-          marginBottom: 20,
-        }}
-      >
+      {/* Unified 4-Column Metric Strip */}
+      <div className="mm-metric-strip" style={{ marginBottom: 18 }}>
         {[
           {
             label: 'Emails Indexed',
             value: analytics.total_emails_processed,
             sub: `${analytics.unread_count} unread · ${analytics.starred_count} starred`,
-            icon: 'mail' as const,
+            dot: 'var(--accent)',
           },
           {
             label: 'Task Completion',
             value: `${analytics.tasks_completion_rate}%`,
-            sub: `${analytics.total_tasks_completed} of ${analytics.total_tasks_created} completed`,
-            icon: 'tasks' as const,
+            sub: `${analytics.total_tasks_completed} of ${analytics.total_tasks_created} done`,
+            dot: 'var(--success)',
           },
           {
             label: 'Avg Processing Latency',
             value: analytics.avg_ai_latency_ms > 0 ? `${Math.round(analytics.avg_ai_latency_ms)} ms` : 'Ready',
-            sub: `${analytics.total_tokens_used.toLocaleString()} total tokens`,
-            icon: 'analytics' as const,
+            sub: `${analytics.total_tokens_used.toLocaleString()} tokens`,
+            dot: 'var(--medium)',
           },
           {
-            label: 'Estimated Time Saved',
+            label: 'Time Saved',
             value: `${analytics.estimated_time_saved_minutes} min`,
-            sub: `${analytics.upcoming_events_count} calendar events`,
-            icon: 'clock' as const,
+            sub: `${analytics.upcoming_events_count} events tracked`,
+            dot: 'var(--high)',
           },
         ].map((kpi) => (
-          <div key={kpi.label} className="mm-kpi-card" style={{ cursor: 'default' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'var(--text-muted)', fontSize: 12.5, fontWeight: 500 }}>
+          <div key={kpi.label} className="mm-metric-cell" style={{ cursor: 'default' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, color: 'var(--text-muted)', fontSize: 12, fontWeight: 500 }}>
+              <span style={{ width: 6, height: 6, borderRadius: '50%', background: kpi.dot }} />
               <span>{kpi.label}</span>
-              <UiIcon name={kpi.icon} size={14} color="var(--text-faint)" />
             </div>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 600, letterSpacing: '-0.025em', fontVariantNumeric: 'tabular-nums', margin: '8px 0 4px' }}>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 600, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums', color: 'var(--text)' }}>
               {kpi.value}
             </div>
-            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{kpi.sub}</div>
+            <div style={{ fontSize: 11.5, color: 'var(--text-faint)' }}>{kpi.sub}</div>
           </div>
         ))}
       </div>
@@ -171,12 +164,12 @@ export function AnalyticsView({ analytics, onAskAgent }: AnalyticsViewProps) {
                     <span style={{ fontWeight: 500 }}>{cat}</span>
                     <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-muted)' }}>{count}</span>
                   </div>
-                  <div style={{ height: 6, borderRadius: 999, background: 'var(--bg-subtle)', overflow: 'hidden' }}>
+                  <div style={{ height: 5, borderRadius: 999, background: 'var(--bg-subtle)', overflow: 'hidden' }}>
                     <div
                       style={{
                         height: '100%',
                         width: `${Math.round((count / maxCat) * 100)}%`,
-                        background: 'var(--text)',
+                        background: 'var(--accent)',
                         borderRadius: 999,
                       }}
                     />
@@ -232,8 +225,8 @@ export function AnalyticsView({ analytics, onAskAgent }: AnalyticsViewProps) {
             <Badge>{analytics.top_senders.length} senders</Badge>
           </div>
           {analytics.top_senders.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {analytics.top_senders.map((s) => (
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              {analytics.top_senders.map((s, idx, arr) => (
                 <div
                   key={s.sender}
                   className="mm-row-hover"
@@ -241,10 +234,9 @@ export function AnalyticsView({ analytics, onAskAgent }: AnalyticsViewProps) {
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    padding: '8px 10px',
+                    padding: '9px 8px',
                     borderRadius: 6,
-                    border: '1px solid var(--line)',
-                    background: 'var(--bg-subtle)',
+                    borderBottom: idx === arr.length - 1 ? 'none' : '1px solid var(--line)',
                     fontSize: 12.5,
                   }}
                 >
@@ -276,10 +268,10 @@ export function AnalyticsView({ analytics, onAskAgent }: AnalyticsViewProps) {
                     <div
                       style={{
                         width: '100%',
-                        maxWidth: 28,
-                        height: `${Math.max(10, Math.round((pt.count / maxDay) * 68))}px`,
-                        background: 'var(--text-secondary)',
-                        borderRadius: '3px 3px 0 0',
+                        maxWidth: 26,
+                        height: `${Math.max(8, Math.round((pt.count / maxDay) * 68))}px`,
+                        background: 'var(--accent)',
+                        borderRadius: '4px 4px 0 0',
                       }}
                     />
                     <span style={{ fontSize: 10, color: 'var(--text-faint)', fontFamily: 'var(--font-mono)' }}>
