@@ -133,10 +133,24 @@ export type AgentPendingAction = {
   type: string
   label: string
   draft_id?: string
+  email_id?: string
+  email_ids?: string[]
   to?: string
+  cc?: string[]
+  bcc?: string[]
+  note?: string
   subject?: string
   body?: string
   thread_id?: string
+}
+
+export type AgentStatus = {
+  gemini_connected: boolean
+  api_key_configured: boolean
+  model: string
+  last_error: string | null
+  tools_count: number
+  tools: string[]
 }
 
 export type AgentChatMessage = {

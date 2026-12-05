@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
 import {
+  AlertTriangle,
   CheckCircle2,
+  Forward,
   MessageSquarePlus,
   Send,
   Sparkles,
@@ -9,7 +11,7 @@ import {
   X,
 } from 'lucide-react'
 import { api } from '../services/api'
-import type { AgentChatMessage, AgentPendingAction, AgentSession } from '../types'
+import type { AgentChatMessage, AgentPendingAction, AgentSession, AgentStatus } from '../types'
 import { MailMindMascot } from './BrandSystem'
 import { Badge, Button, IconButton, Select, Textarea } from './ui'
 
@@ -24,11 +26,11 @@ interface AgentCopilotProps {
 }
 
 const SUGGESTED_PROMPTS = [
-  'Analyze my inbox & show top senders, categories, and priority breakdown',
-  'Summarize my unread critical and high priority emails',
-  'Create tasks for any pending deadlines in my inbox',
-  'List all my upcoming calendar events and pending tasks',
-  'Create a rule to auto-archive promotional newsletters',
+  'Triage my inbox: summarize urgent emails, find threads needing a reply, and extract tasks',
+  'Archive all promotional emails and mark unread newsletters as read',
+  'Find emails waiting on my reply today and draft natural human responses',
+  'Give me a complete executive briefing of my inbox, pending tasks, and calendar',
+  'Analyze my top senders, priority distribution, and VIP contacts',
 ]
 
 function renderFormattedText(text: string) {
@@ -87,18 +89,22 @@ export function AgentCopilot({
   const [input, setInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [loadingHistory, setLoadingHistory] = useState(true)
+  const [agentStatus, setAgentStatus] = useState<AgentStatus | null>(null)
   const [executedConfirmIds, setExecutedConfirmIds] = useState<Record<string, boolean>>({})
+  const [confirmingKey, setConfirmingKey] = useState<string | null>(null)
   const bottomRef = useRef<HTMLDivElement>(null)
 
   const loadSessionData = async (sid: string) => {
     setLoadingHistory(true)
     try {
-      const [histRes, sessRes] = await Promise.all([
+      const [histRes, sessRes, statusRes] = await Promise.all([
         api.getAgentHistory(sid),
         api.getAgentSessions().catch(() => ({ sessions: [] })),
+        api.getAgentStatus().catch(() => null),
       ])
       setMessages(histRes.messages || [])
       setSessions(sessRes.sessions || [])
+      if (statusRes) setAgentStatus(statusRes)
     } catch {
       // ignore
     } finally {
@@ -148,6 +154,7 @@ export function AgentCopilot({
       const reply = await api.agentChat(text, sessionId)
       setMessages((prev) => [...prev, reply])
       api.getAgentSessions().then((r) => setSessions(r.sessions || [])).catch(() => {})
+      api.getAgentStatus().then(setAgentStatus).catch(() => {})
       if (reply.mutated_resources && reply.mutated_resources.length > 0) {
         await onMutated(reply.mutated_resources)
       }
@@ -179,6 +186,8 @@ export function AgentCopilot({
 
   const handleConfirmPending = async (msgId: string, idx: number, action: AgentPendingAction) => {
     const key = `${msgId}_${idx}`
+    if (confirmingKey === key) return
+    setConfirmingKey(key)
     try {
       const res = await api.confirmAgentAction(action)
       setExecutedConfirmIds((prev) => ({ ...prev, [key]: true }))
@@ -188,6 +197,8 @@ export function AgentCopilot({
       }
     } catch (err: any) {
       toast(err.message || 'Failed to execute action')
+    } finally {
+      setConfirmingKey(null)
     }
   }
 
@@ -234,11 +245,20 @@ export function AgentCopilot({
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <MailMindMascot size={36} withBackdrop={false} />
             <div>
-              <div style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14.5 }}>
-                MailMind AI Agent
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14.5 }}>
+                  MailMind AI Agent
+                </span>
+                {agentStatus && (
+                  <Badge tone={agentStatus.gemini_connected ? 'success' : 'warning'}>
+                    {agentStatus.gemini_connected
+                      ? `Live · ${agentStatus.tools_count} tools`
+                      : 'Fallback Mode'}
+                  </Badge>
+                )}
               </div>
               <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                Full workspace access · Emails, Rules, VIPs, Analytics & Calendar
+                Full workspace operator · Gmail Search, Labels, Replies, Rules, VIPs & Calendar
               </div>
             </div>
           </div>
@@ -275,6 +295,28 @@ export function AgentCopilot({
           </div>
         </div>
 
+        {/* Gemini Diagnostic Warning Banner */}
+        {agentStatus && !agentStatus.gemini_connected && (
+          <div
+            style={{
+              padding: '9px 16px',
+              background: 'rgba(245, 158, 11, 0.1)',
+              borderBottom: '1px solid rgba(245, 158, 11, 0.25)',
+              display: 'flex',
+              alignItems: 'center',
+              gap: 8,
+              fontSize: 12,
+              color: 'var(--text)',
+            }}
+          >
+            <AlertTriangle size={14} color="#D97706" style={{ flexShrink: 0 }} />
+            <span>
+              <strong>Gemini AI engine is disconnected</strong>
+              {agentStatus.last_error ? ` (${agentStatus.last_error})` : ''}. Direct inbox commands still work; set a valid <code>GEMINI_API_KEY</code> on the backend for full conversational reasoning.
+            </span>
+          </div>
+        )}
+
         {/* Message List */}
         <div
           style={{
@@ -300,7 +342,7 @@ export function AgentCopilot({
                     What can I manage for you today?
                   </div>
                   <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.55 }}>
-                    I can search and read emails, compute live mailbox & sender analytics, create automation rules, mark VIP contacts, archive or delete messages, manage tasks & drafts, send emails, and schedule Google Calendar events.
+                    I manage your inbox like a personal Chief of Staff: live Gmail search, thread triage, Gmail labels, bulk cleanup, natural reply drafting, forwarding with CC/BCC, task extraction, automation rules, VIP tracking, and Google Calendar scheduling.
                   </p>
                 </div>
               </div>
@@ -357,16 +399,22 @@ export function AgentCopilot({
                 {msg.tool_calls && msg.tool_calls.length > 0 && (
                   <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, maxWidth: '88%' }}>
                     {msg.tool_calls.map((tc, idx) => (
-                      <Badge key={idx} tone={tc.status === 'error' ? 'danger' : 'accent'}>
-                        <Wrench size={10} /> {tc.name}
-                      </Badge>
+                      <span key={idx} title={JSON.stringify(tc.args || {})}>
+                        <Badge tone={tc.status === 'error' ? 'danger' : 'accent'}>
+                          <Wrench size={10} /> {tc.name}
+                        </Badge>
+                      </span>
                     ))}
                   </div>
                 )}
 
                 {msg.pending_actions &&
                   msg.pending_actions.map((act, idx) => {
-                    const done = executedConfirmIds[`${msg.id}_${idx}`]
+                    const key = `${msg.id}_${idx}`
+                    const done = executedConfirmIds[key]
+                    const busy = confirmingKey === key
+                    const isDelete = act.type === 'bulk_delete'
+                    const isForward = act.type === 'forward_email'
                     return (
                       <div
                         key={idx}
@@ -374,7 +422,7 @@ export function AgentCopilot({
                         style={{
                           padding: 12,
                           maxWidth: '88%',
-                          borderColor: 'var(--accent)',
+                          borderColor: isDelete ? '#DC2626' : 'var(--accent)',
                           display: 'flex',
                           flexDirection: 'column',
                           gap: 8,
@@ -383,6 +431,16 @@ export function AgentCopilot({
                         <div style={{ fontSize: 12.5, fontWeight: 600 }}>
                           Confirmation required: {act.label}
                         </div>
+                        {(act.cc && act.cc.length > 0) && (
+                          <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                            CC: {act.cc.join(', ')}
+                          </div>
+                        )}
+                        {(act.bcc && act.bcc.length > 0) && (
+                          <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                            BCC: {act.bcc.join(', ')}
+                          </div>
+                        )}
                         {act.subject && (
                           <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
                             Subject: {act.subject}
@@ -396,7 +454,7 @@ export function AgentCopilot({
                               padding: 8,
                               borderRadius: 6,
                               whiteSpace: 'pre-wrap',
-                              maxHeight: 120,
+                              maxHeight: 140,
                               overflowY: 'auto',
                             }}
                           >
@@ -406,11 +464,23 @@ export function AgentCopilot({
                         <div>
                           {done ? (
                             <Badge tone="success">
-                              <CheckCircle2 size={12} /> Sent & Executed
+                              <CheckCircle2 size={12} /> {isDelete ? 'Moved to Trash' : 'Sent & Executed'}
                             </Badge>
                           ) : (
-                            <Button size="sm" variant="primary" onClick={() => handleConfirmPending(msg.id, idx, act)}>
-                              <Send size={12} /> Confirm & Send Email
+                            <Button
+                              size="sm"
+                              variant={isDelete ? 'danger' : 'primary'}
+                              disabled={busy}
+                              onClick={() => handleConfirmPending(msg.id, idx, act)}
+                            >
+                              {isDelete ? <Trash2 size={12} /> : isForward ? <Forward size={12} /> : <Send size={12} />}
+                              {busy
+                                ? 'Executing...'
+                                : isDelete
+                                  ? 'Confirm Move to Trash'
+                                  : isForward
+                                    ? 'Confirm & Forward'
+                                    : 'Confirm & Send Email'}
                             </Button>
                           )}
                         </div>

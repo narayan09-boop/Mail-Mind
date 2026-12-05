@@ -183,10 +183,13 @@ class GmailClient:
         subject: str,
         body: str,
         cc: Optional[List[str]] = None,
+        bcc: Optional[List[str]] = None,
     ) -> str:
         lines = [f"To: {to}"]
         if cc:
             lines.append(f"Cc: {', '.join(cc)}")
+        if bcc:
+            lines.append(f"Bcc: {', '.join(bcc)}")
         lines.extend([
             f"Subject: {subject}",
             "MIME-Version: 1.0",
@@ -204,12 +207,13 @@ class GmailClient:
         body: str,
         thread_id: Optional[str] = None,
         cc: Optional[List[str]] = None,
+        bcc: Optional[List[str]] = None,
     ) -> Dict[str, Any]:
         """Creates a draft in the user's Gmail mailbox."""
         if self.is_mock():
             return {"id": f"draft_mock_{random.randint(1000, 9999)}", "message": {"threadId": thread_id or "thread_mock"}}
 
-        encoded_message = self._encode_raw_email(to=to, subject=subject, body=body, cc=cc)
+        encoded_message = self._encode_raw_email(to=to, subject=subject, body=body, cc=cc, bcc=bcc)
         draft_body: Dict[str, Any] = {"message": {"raw": encoded_message}}
         if thread_id:
             draft_body["message"]["threadId"] = thread_id
@@ -227,12 +231,13 @@ class GmailClient:
         body: str,
         thread_id: Optional[str] = None,
         cc: Optional[List[str]] = None,
+        bcc: Optional[List[str]] = None,
     ) -> Dict[str, Any]:
         """Sends an email directly through the user's Gmail mailbox."""
         if self.is_mock():
             return {"id": f"sent_mock_{random.randint(1000, 9999)}", "threadId": thread_id or "thread_mock"}
 
-        encoded_message = self._encode_raw_email(to=to, subject=subject, body=body, cc=cc)
+        encoded_message = self._encode_raw_email(to=to, subject=subject, body=body, cc=cc, bcc=bcc)
         msg_body: Dict[str, Any] = {"raw": encoded_message}
         if thread_id:
             msg_body["threadId"] = thread_id
@@ -251,6 +256,21 @@ class GmailClient:
             return resp.json().get("labels", [])
         resp.raise_for_status()
         return []
+
+    async def create_label(self, name: str) -> Dict[str, Any]:
+        """Creates a user Gmail label/folder."""
+        if self.is_mock():
+            return {"id": f"Label_{name}", "name": name}
+        payload = {
+            "name": name,
+            "labelListVisibility": "labelShow",
+            "messageListVisibility": "show",
+        }
+        resp = await self._execute_with_retry("POST", "labels", json_data=payload)
+        if resp.status_code in (200, 201):
+            return resp.json()
+        resp.raise_for_status()
+        return {}
 
     # ----------------------------------------------------
     # Fixtures for explicit Development / Demo Account only

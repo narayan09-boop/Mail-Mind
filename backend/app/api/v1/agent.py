@@ -5,7 +5,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.core.database import get_db
 from backend.app.models.user import User
 from backend.app.services.auth_service import get_current_user
-from backend.app.services.agent_service import AgentService
+from backend.app.services.agent_service import AGENT_TOOLS, AgentService
+from backend.app.services.gemini_service import gemini_service
 
 router = APIRouter(prefix="/agent", tags=["AI Copilot Agent"])
 
@@ -17,6 +18,19 @@ class AgentChatRequest(BaseModel):
 
 class ConfirmActionRequest(BaseModel):
     action: Dict[str, Any]
+
+
+@router.get("/status", summary="Get live Gemini AI agent health, active model, and tool count")
+async def get_agent_status(
+    current_user: User = Depends(get_current_user),
+):
+    diag = gemini_service.get_diagnostics()
+    decls = AGENT_TOOLS.function_declarations or []
+    return {
+        **diag,
+        "tools_count": len(decls),
+        "tools": [d.name for d in decls],
+    }
 
 
 @router.post("/chat", summary="Chat with the full-access MailMind AI Copilot Agent")

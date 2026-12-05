@@ -147,6 +147,7 @@ class ReplyService:
         subject: str,
         body: str,
         cc: Optional[List[str]] = None,
+        bcc: Optional[List[str]] = None,
         thread_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Composes and sends a brand new email (or reply/forward) via Gmail API."""
@@ -167,6 +168,7 @@ class ReplyService:
             body=body,
             thread_id=thread_id,
             cc=cc,
+            bcc=bcc,
         )
         return {
             "status": "sent",
@@ -175,3 +177,36 @@ class ReplyService:
             "gmail_message_id": resp.get("id"),
             "message": f"Email sent to {to}",
         }
+
+    async def forward_email(
+        self,
+        user: User,
+        email_id: str,
+        to: str,
+        note: str = "",
+        cc: Optional[List[str]] = None,
+        bcc: Optional[List[str]] = None,
+    ) -> Dict[str, Any]:
+        """Forwards an existing email with optional context note via Gmail API."""
+        email_obj = await self.email_repo.get_by_id(email_id=email_id, user_id=user.id)
+        if not email_obj:
+            raise HTTPException(status_code=404, detail="Source email not found.")
+
+        fwd_subject = email_obj.subject if email_obj.subject.lower().startswith("fwd:") else f"Fwd: {email_obj.subject}"
+        header_note = f"{note.strip()}\n\n" if note and note.strip() else ""
+        fwd_body = (
+            f"{header_note}"
+            "---------- Forwarded message ---------\n"
+            f"From: {email_obj.sender_name or email_obj.sender_email} <{email_obj.sender_email}>\n"
+            f"Date: {email_obj.received_at.strftime('%Y-%m-%d %H:%M UTC')}\n"
+            f"Subject: {email_obj.subject}\n\n"
+            f"{email_obj.body_text}"
+        )
+        return await self.send_new_email(
+            user=user,
+            to=to,
+            subject=fwd_subject,
+            body=fwd_body,
+            cc=cc,
+            bcc=bcc,
+        )

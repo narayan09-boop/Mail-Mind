@@ -72,6 +72,12 @@ class WorkspaceService:
             on_refresh_token=make_token_refresher(account, self.db),
         )
 
+    @staticmethod
+    def _raw_gmail_id(stored_gid: str) -> str:
+        if "_" in stored_gid and not stored_gid.startswith("msg_"):
+            return stored_gid.split("_", 1)[-1]
+        return stored_gid
+
     async def update_email(
         self,
         user: User,
@@ -107,7 +113,7 @@ class WorkspaceService:
             client = await self._get_gmail_client(user)
             if client and not client.is_mock():
                 try:
-                    raw_gid = email_obj.gmail_message_id.split("_", 1)[-1] if "_" in email_obj.gmail_message_id and not email_obj.gmail_message_id.startswith("msg_") else email_obj.gmail_message_id
+                    raw_gid = self._raw_gmail_id(email_obj.gmail_message_id)
                     await client.modify_message(raw_gid, add_labels=add_labels, remove_labels=remove_labels)
                 except Exception as e:
                     logger.warning(f"Gmail label sync skipped/failed for {email_id}: {e}")
@@ -130,7 +136,7 @@ class WorkspaceService:
         client = await self._get_gmail_client(user)
         if client and not client.is_mock():
             try:
-                raw_gid = email_obj.gmail_message_id
+                raw_gid = self._raw_gmail_id(email_obj.gmail_message_id)
                 if permanent:
                     await client.delete_message(raw_gid)
                 else:
@@ -140,6 +146,116 @@ class WorkspaceService:
 
         await self.email_repo.delete_email(email_obj)
         return {"status": "deleted", "id": email_id, "permanent": permanent}
+
+    async def bulk_manage_by_filter(
+        self,
+        user: User,
+        action: str,
+        query: Optional[str] = None,
+        sender: Optional[str] = None,
+        category: Optional[str] = None,
+        priority: Optional[str] = None,
+        unread_only: bool = False,
+        starred_only: bool = False,
+        include_archived: bool = False,
+        limit: int = 100,
+        target_category: Optional[str] = None,
+        target_priority: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        """Atomically applies an inbox action across all matching emails (e.g. archive all Promotions)."""
+        items, total = await self.email_repo.list_emails(
+            user_id=user.id,
+            page=1,
+            page_size=min(max(limit, 1), 200),
+            category=category,
+            priority=priority,
+            unread_only=unread_only,
+            starred_only=starred_only,
+            include_archived=include_archived,
+            search_query=query or sender,
+        )
+        if sender:
+            s_low = sender.lower()
+            items = [e for e in items if s_low in (e.sender_email or "").lower() or s_low in (e.sender_name or "").lower()]
+
+        email_ids = [e.id for e in items]
+        if not email_ids:
+            return {"status": "success", "affected_count": 0, "matched_subjects": []}
+
+        res = await self.bulk_update_emails(
+            user=user,
+            email_ids=email_ids,
+            action=action,
+            category=target_category,
+            priority=target_priority,
+        )
+        res["matched_subjects"] = [f"{e.subject} ({e.sender_email})" for e in items[:10]]
+        return res
+
+    async def apply_gmail_labels(
+        self,
+        user: User,
+        email_id: str,
+        add_label_names: Optional[List[str]] = None,
+        remove_label_names: Optional[List[str]] = None,
+    ) -> Dict[str, Any]:
+        """Applies or removes Gmail labels by label name (auto-creating missing custom labels)."""
+        email_obj = await self.email_repo.get_by_id(email_id, user.id)
+        if not email_obj:
+            raise HTTPException(status_code=404, detail="Email not found.")
+        client = await self._get_gmail_client(user)
+        if not client:
+            raise HTTPException(status_code=400, detail="No Google account connected.")
+
+        existing = await client.list_labels()
+        by_name = {lbl["name"].lower(): lbl["id"] for lbl in existing if "name" in lbl and "id" in lbl}
+
+        add_ids: List[str] = []
+        for nm in (add_label_names or []):
+            lid = by_name.get(nm.lower())
+            if not lid:
+                created = await client.create_label(nm)
+                lid = created.get("id")
+                if lid:
+                    by_name[nm.lower()] = lid
+            if lid:
+                add_ids.append(lid)
+
+        remove_ids = [by_name[nm.lower()] for nm in (remove_label_names or []) if nm.lower() in by_name]
+        raw_gid = self._raw_gmail_id(email_obj.gmail_message_id)
+        await client.modify_message(raw_gid, add_labels=add_ids, remove_labels=remove_ids)
+        return {"status": "updated", "email_id": email_id, "added_labels": add_label_names or [], "removed_labels": remove_label_names or []}
+
+    async def analyze_sender_relationship(self, user: User, sender_query: str) -> Dict[str, Any]:
+        """Returns complete history, open tasks, priority distribution, and VIP status for a contact/sender."""
+        q_low = sender_query.strip().lower()
+        items, _ = await self.email_repo.list_emails(user_id=user.id, page=1, page_size=250, include_archived=True)
+        matched = [
+            e for e in items
+            if q_low in (e.sender_email or "").lower() or q_low in (e.sender_name or "").lower()
+        ]
+        vips = await self.db.execute(select(VipContact).where(VipContact.user_id == user.id))
+        vip_rows = list(vips.scalars().all())
+        is_vip = any(q_low in (v.email or "").lower() or q_low in (v.name or "").lower() for v in vip_rows)
+
+        return {
+            "query": sender_query,
+            "total_emails": len(matched),
+            "unread_count": sum(1 for e in matched if e.is_unread),
+            "is_vip": is_vip,
+            "categories": list({e.category for e in matched}),
+            "recent_emails": [
+                {
+                    "id": e.id,
+                    "subject": e.subject,
+                    "received_at": e.received_at.isoformat(),
+                    "priority": e.priority,
+                    "is_unread": e.is_unread,
+                    "summary": e.ai_summary or e.snippet[:160],
+                }
+                for e in matched[:10]
+            ],
+        }
 
     async def bulk_update_emails(
         self,

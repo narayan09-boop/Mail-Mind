@@ -2,6 +2,7 @@ import type {
   AgentChatMessage,
   AgentPendingAction,
   AgentSession,
+  AgentStatus,
   AnalyticsData,
   CalendarEvent,
   ContactEntry,
@@ -217,6 +218,7 @@ export const api = {
   disconnectGmail: () => request<{ status: string; message: string }>('/integrations/gmail', { method: 'DELETE' }),
 
   // AI Copilot Agent
+  getAgentStatus: () => request<AgentStatus>('/agent/status'),
   agentChat: (message: string, sessionId = 'default') =>
     request<AgentChatMessage>('/agent/chat', {
       method: 'POST',

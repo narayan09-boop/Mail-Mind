@@ -51,6 +51,8 @@ class GeminiService:
     def __init__(self):
         self.api_key = settings.GEMINI_API_KEY
         self.model_name = settings.GEMINI_MODEL
+        self.fallback_models = ["gemini-2.0-flash", "gemini-2.5-flash"]
+        self.last_error: Optional[str] = None
         self._client = None
 
         if self.api_key:
@@ -58,10 +60,100 @@ class GeminiService:
                 from google import genai
                 self._client = genai.Client(api_key=self.api_key)
             except Exception as e:
+                self.last_error = f"Client initialization failed: {e}"
                 logger.warning(f"Could not initialize google-genai client: {e}")
+        else:
+            self.last_error = "GEMINI_API_KEY is not configured in environment"
+
+    def _ensure_client(self) -> bool:
+        """Lazy-recheck settings in case env changed or initial load missed."""
+        current_key = settings.GEMINI_API_KEY
+        if current_key and current_key != self.api_key:
+            self.api_key = current_key
+            self._client = None
+        if not self._client and self.api_key:
+            try:
+                from google import genai
+                self._client = genai.Client(api_key=self.api_key)
+                self.last_error = None
+            except Exception as e:
+                self.last_error = f"Client initialization failed: {e}"
+                logger.warning(f"Could not initialize google-genai client: {e}")
+        elif not self.api_key:
+            self.last_error = "GEMINI_API_KEY is not configured in environment"
+        return bool(self._client and self.api_key)
 
     def is_available(self) -> bool:
-        return bool(self._client and self.api_key)
+        return self._ensure_client()
+
+    def get_diagnostics(self) -> Dict[str, Any]:
+        """Return safe runtime diagnostics without exposing secrets."""
+        available = self._ensure_client()
+        return {
+            "gemini_connected": available,
+            "api_key_configured": bool(self.api_key),
+            "model": self.model_name,
+            "last_error": self.last_error,
+        }
+
+    @staticmethod
+    def _extract_text(response: Any) -> str:
+        """Safely extract text from google-genai responses even when .text is None."""
+        if response is None:
+            return ""
+        text = getattr(response, "text", None)
+        if isinstance(text, str) and text.strip():
+            return text.strip()
+        candidates = getattr(response, "candidates", None) or []
+        parts_text: list[str] = []
+        for cand in candidates:
+            content = getattr(cand, "content", None)
+            parts = getattr(content, "parts", None) or []
+            for part in parts:
+                part_text = getattr(part, "text", None)
+                if isinstance(part_text, str) and part_text:
+                    parts_text.append(part_text)
+        return "\n".join(parts_text).strip()
+
+    async def generate_content_with_fallback(
+        self,
+        contents: Any,
+        config: Any = None,
+    ) -> Any:
+        """Invoke Gemini generate_content with automatic model fallback and error capture."""
+        if not self._ensure_client():
+            raise RuntimeError(self.last_error or "Gemini client unavailable")
+
+        models_to_try = [self.model_name] + [
+            m for m in self.fallback_models if m != self.model_name
+        ]
+        last_exc: Optional[Exception] = None
+        for idx, candidate_model in enumerate(models_to_try):
+            try:
+                kwargs: Dict[str, Any] = {
+                    "model": candidate_model,
+                    "contents": contents,
+                }
+                if config is not None:
+                    kwargs["config"] = config
+                response = await self._client.aio.models.generate_content(**kwargs)
+                self.last_error = None
+                return response
+            except Exception as e:
+                last_exc = e
+                err_str = str(e)
+                self.last_error = err_str
+                err_lower = err_str.lower()
+                is_model_or_quota = any(
+                    token in err_lower
+                    for token in ("not found", "404", "not supported", "model", "deprecated", "quota", "429", "resource_exhausted")
+                )
+                if is_model_or_quota and idx < len(models_to_try) - 1:
+                    logger.warning(f"Gemini model {candidate_model} failed ({err_str}), falling back...")
+                    continue
+                raise
+        if last_exc:
+            raise last_exc
 
     async def analyze_email(
         self,
@@ -88,8 +180,7 @@ class GeminiService:
                 )
                 
                 # Request structured JSON using Gemini asynchronously
-                response = await self._client.aio.models.generate_content(
-                    model=self.model_name,
+                response = await self.generate_content_with_fallback(
                     contents=prompt,
                     config={
                         "response_mime_type": "application/json",
@@ -102,7 +193,7 @@ class GeminiService:
                     input_tokens = getattr(response.usage_metadata, "prompt_token_count", 0) or 0
                     output_tokens = getattr(response.usage_metadata, "candidates_token_count", 0) or 0
 
-                raw_json = response.text
+                raw_json = self._extract_text(response)
                 parsed_data = json.loads(raw_json)
                 output = EmailIntelligenceOutput.model_validate(parsed_data)
                 
@@ -148,8 +239,7 @@ class GeminiService:
                     defense_preamble=DEFENSE_PREAMBLE,
                     thread_messages="\n".join(formatted_msgs),
                 )
-                response = await self._client.aio.models.generate_content(
-                    model=self.model_name,
+                response = await self.generate_content_with_fallback(
                     contents=prompt,
                     config={
                         "response_mime_type": "application/json",
@@ -157,7 +247,7 @@ class GeminiService:
                     },
                 )
                 latency_ms = int((time.time() - start_time) * 1000)
-                parsed_data = json.loads(response.text)
+                parsed_data = json.loads(self._extract_text(response))
                 return ThreadSummaryOutput.model_validate(parsed_data), {
                     "latency_ms": latency_ms,
                     "model_used": self.model_name,
@@ -205,12 +295,13 @@ class GeminiService:
                     style=style,
                     user_instructions=user_instructions or "None provided.",
                 )
-                response = await self._client.aio.models.generate_content(
-                    model=self.model_name,
-                    contents=prompt,
-                )
-                return response.text.strip()
+                response = await self.generate_content_with_fallback(contents=prompt)
+                extracted = self._extract_text(response)
+                if extracted:
+                    return extracted
+                self.last_error = "Gemini returned an empty reply response"
             except Exception as e:
+                self.last_error = str(e)
                 logger.error(f"Gemini reply generation failed: {e}")
 
         # Fallback template replies based on style
@@ -242,15 +333,14 @@ class GeminiService:
                 tasks_summary=tasks_summary or "No pending tasks.",
                 deadlines_summary=deadlines_summary or "No upcoming deadlines.",
             )
-            response = await self._client.aio.models.generate_content(
-                model=self.model_name,
+            response = await self.generate_content_with_fallback(
                 contents=prompt,
                 config={
                     "response_mime_type": "application/json",
                     "response_schema": BriefingSynthesisOutput,
                 },
             )
-            return BriefingSynthesisOutput.model_validate(json.loads(response.text))
+            return BriefingSynthesisOutput.model_validate(json.loads(self._extract_text(response)))
         except Exception as e:
             logger.warning(f"Gemini daily briefing synthesis failed, using deterministic synthesis: {e}")
             return None
@@ -266,12 +356,10 @@ class GeminiService:
                     f"'{instruction}'. Preserve all factual details, numbers, and names. Output ONLY the rewritten email body.\n\n"
                     f"Original text:\n{text}"
                 )
-                response = await self._client.aio.models.generate_content(
-                    model=self.model_name,
-                    contents=prompt,
-                )
-                if response.text:
-                    return response.text.strip()
+                response = await self.generate_content_with_fallback(contents=prompt)
+                extracted = self._extract_text(response)
+                if extracted:
+                    return extracted
             except Exception as e:
                 logger.warning(f"Gemini polish_email_text failed: {e}")
         return text

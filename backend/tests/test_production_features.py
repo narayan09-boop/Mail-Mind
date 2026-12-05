@@ -191,3 +191,34 @@ async def test_rules_vip_contacts_sessions_and_polish(client: AsyncClient):
     polish_resp = await client.post("/api/drafts/polish", json={"text": "hey send me the file asap", "instruction": "professional"})
     assert polish_resp.status_code == 200
     assert polish_resp.json()["content"]
+
+
+@pytest.mark.asyncio
+async def test_agent_status_and_full_access_tools(client: AsyncClient):
+    status_resp = await client.get("/api/agent/status")
+    assert status_resp.status_code == 200
+    st = status_resp.json()
+    assert st["tools_count"] >= 35
+    for required_tool in (
+        "forward_email",
+        "search_live_gmail",
+        "bulk_manage_by_filter",
+        "list_gmail_labels",
+        "create_gmail_label",
+        "apply_gmail_labels",
+        "find_emails_needing_reply",
+        "bulk_draft_replies",
+        "extract_tasks_from_email",
+        "complete_all_tasks_for_email",
+        "batch_reanalyze_inbox",
+        "analyze_sender_relationship",
+    ):
+        assert required_tool in st["tools"]
+
+    await client.post("/api/emails/sync", json={"max_emails": 6})
+    unread_chat = await client.post(
+        "/api/agent/chat",
+        json={"message": "Show my unread emails and summarize what needs attention", "session_id": "status_check"},
+    )
+    assert unread_chat.status_code == 200
+    assert unread_chat.json()["content"]
