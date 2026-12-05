@@ -187,7 +187,6 @@ export const CORBEL_WORKSPACE_CSS = `
   --cb-hatch:rgba(150,215,175,.26);--cb-hatch-bg:rgba(150,215,175,.06);
   --cb-heat-0:#151d18;--cb-heat-1:#1d3a2b;--cb-heat-2:#295c43;--cb-heat-3:#3f8d64;--cb-heat-4:#8fd1ad;
 }
-@layer components{
 .cb *,.cb *::before,.cb *::after{box-sizing:border-box}
 .cb button{cursor:pointer}
 .cb .card{border-radius:20px;background:var(--cb-glass-2);border:1px solid var(--cb-rim);box-shadow:var(--cb-shadow)}
@@ -195,7 +194,9 @@ export const CORBEL_WORKSPACE_CSS = `
 .cb .mm-btn{border-radius:999px;background:var(--cb-glass-2);border-color:var(--cb-line-2);color:var(--cb-text)}
 .cb .mm-btn-primary{background:var(--cb-pill);color:var(--cb-on-pill);border-color:transparent}
 .cb .mm-btn-primary:hover:not(:disabled){background:color-mix(in srgb,var(--cb-pill) 85%,var(--cb-primary))}
-.cb-muted{color:var(--cb-muted)}.cb-faint{color:var(--cb-faint)}
+.cb-muted{color:var(--cb-muted)}
+button.cb-muted:hover,a.cb-muted:hover{color:var(--cb-text)}
+.cb-faint{color:var(--cb-faint)}
 .cb-pane{position:relative;min-width:0;border-radius:22px;background:var(--cb-glass);box-shadow:inset 0 0 0 1px var(--cb-rim),var(--cb-shadow)}
 .cb-float{background:var(--cb-float);box-shadow:var(--cb-shadow-pop),inset 0 0 0 1px var(--cb-line)}
 .cb-well{background:var(--cb-well)}
@@ -245,7 +246,7 @@ export const CORBEL_WORKSPACE_CSS = `
 @keyframes cb-drift-c{to{transform:translate3d(-6vmax,7vmax,0) scale(.92)}}
 .cb-ping::after{content:'';position:absolute;inset:-4px;border-radius:50%;border:1.5px solid currentColor;opacity:0;animation:cb-ping 2.2s cubic-bezier(.2,.6,.3,1) infinite}
 @keyframes cb-ping{0%{transform:scale(.4);opacity:.9}80%,100%{transform:scale(1.5);opacity:0}}
-.cb-dock-btn{position:relative;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;opacity:.74;transition:opacity .2s,background-color .2s}
+.cb-dock-btn{position:relative;place-items:center;width:44px;height:44px;border-radius:50%;opacity:.74;transition:opacity .2s,background-color .2s}
 .cb-dock-btn:hover,.cb-dock-btn:focus-visible,.cb-dock-btn[aria-current="page"],.cb-dock-btn[aria-expanded="true"]{opacity:1;background:rgba(255,255,255,.13)}
 .cb-dock-btn:focus-visible{outline-color:var(--cb-on-dock)}
 .cb-dock-btn[aria-current="page"]::after{content:'';position:absolute;right:3px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:var(--cb-mint)}
@@ -259,7 +260,6 @@ export const CORBEL_WORKSPACE_CSS = `
 .cb-scroll{scrollbar-width:thin;scrollbar-color:var(--cb-line-2) transparent}
 .cb-noscroll{scrollbar-width:none}.cb-noscroll::-webkit-scrollbar{display:none}
 @media (prefers-reduced-motion:reduce){.cb-mesh i,.cb-ping::after{animation:none}}
-}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 `;
 

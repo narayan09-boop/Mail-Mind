@@ -3403,7 +3403,7 @@ export default function App() {
                 onClick={() => navigateCorbel('overview')}
                 aria-current={page === 'overview' ? 'page' : undefined}
                 aria-label="Overview"
-                className="cb-dock-btn lg:hidden"
+                className="cb-dock-btn grid lg:hidden"
               >
                 <LayoutGrid size={18} aria-hidden="true" />
               </button>
@@ -3412,7 +3412,7 @@ export default function App() {
                 onClick={() => navigateCorbel('inbox')}
                 aria-current={page === 'inbox' ? 'page' : undefined}
                 aria-label={`Inbox, ${counts.inbox} unread`}
-                className="cb-dock-btn lg:hidden"
+                className="cb-dock-btn grid lg:hidden"
               >
                 <MailLucide size={18} aria-hidden="true" />
                 {counts.inbox > 0 && (
@@ -3428,7 +3428,7 @@ export default function App() {
                 onClick={() => (page === 'agent' ? navigateCorbel('overview') : setCopilotOpen((v) => !v))}
                 aria-label="AI Copilot Assistant"
                 aria-current={page === 'agent' || copilotOpen ? 'page' : undefined}
-                className="cb-dock-btn max-lg:hidden"
+                className="cb-dock-btn hidden lg:grid"
               >
                 <Sparkles size={18} aria-hidden="true" />
                 <span className="cb-tipr">AI Copilot</span>
@@ -3439,7 +3439,7 @@ export default function App() {
                 onClick={() => navigateCorbel('calendar')}
                 aria-label="Google Calendar"
                 aria-current={page === 'calendar' ? 'page' : undefined}
-                className="cb-dock-btn max-lg:hidden"
+                className="cb-dock-btn hidden lg:grid"
               >
                 <CalendarIcon size={18} aria-hidden="true" />
                 <span className="cb-tipr">Calendar</span>
@@ -3450,7 +3450,7 @@ export default function App() {
                 onClick={() => navigateCorbel('rules')}
                 aria-label="Rules & VIPs"
                 aria-current={page === 'rules' ? 'page' : undefined}
-                className="cb-dock-btn max-lg:hidden"
+                className="cb-dock-btn hidden lg:grid"
               >
                 <Zap size={18} aria-hidden="true" />
                 <span className="cb-tipr">Rules & VIPs</span>
@@ -3461,7 +3461,7 @@ export default function App() {
                 onClick={() => navigateCorbel('settings')}
                 aria-label="Settings"
                 aria-current={page === 'settings' ? 'page' : undefined}
-                className="cb-dock-btn max-lg:hidden"
+                className="cb-dock-btn hidden lg:grid"
               >
                 <SettingsIcon size={18} aria-hidden="true" />
                 <span className="cb-tipr">Settings</span>
@@ -3475,7 +3475,7 @@ export default function App() {
                 }}
                 aria-label="More pages"
                 aria-expanded={moreSheet}
-                className="cb-dock-btn lg:hidden"
+                className="cb-dock-btn grid lg:hidden"
               >
                 <MoreHorizontal size={18} aria-hidden="true" />
               </button>
@@ -3487,7 +3487,7 @@ export default function App() {
                 onClick={() => setBellOpen((b) => !b)}
                 aria-label="Notifications"
                 aria-expanded={bellOpen}
-                className="cb-dock-btn"
+                className="cb-dock-btn grid"
               >
                 <Bell size={18} aria-hidden="true" />
                 {notifications.length > 0 && (
@@ -3500,7 +3500,7 @@ export default function App() {
                 type="button"
                 onClick={(e) => toggleTheme(e.currentTarget)}
                 aria-label={theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'}
-                className="cb-dock-btn"
+                className="cb-dock-btn grid"
               >
                 {theme === 'dark' ? <Sun size={18} aria-hidden="true" /> : <Moon size={18} aria-hidden="true" />}
                 <span className="cb-tipr">Theme</span>

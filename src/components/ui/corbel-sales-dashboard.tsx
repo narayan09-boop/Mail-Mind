@@ -344,12 +344,13 @@ const STYLE = `
   --cb-hatch:rgba(150,215,175,.26);--cb-hatch-bg:rgba(150,215,175,.06);
   --cb-heat-0:#151d18;--cb-heat-1:#1d3a2b;--cb-heat-2:#295c43;--cb-heat-3:#3f8d64;--cb-heat-4:#8fd1ad;
 }
-@layer components{
 .cb *,.cb *::before,.cb *::after{box-sizing:border-box}
 .cb button{cursor:pointer}
 .cb :focus-visible{outline:2px solid var(--cb-text);outline-offset:2px}
 .cb ::selection{background:var(--cb-sky);color:#14202a}
-.cb-muted{color:var(--cb-muted)}.cb-faint{color:var(--cb-faint)}
+.cb-muted{color:var(--cb-muted)}
+button.cb-muted:hover,a.cb-muted:hover{color:var(--cb-text)}
+.cb-faint{color:var(--cb-faint)}
 .cb-pane{position:relative;min-width:0;border-radius:22px;background:var(--cb-glass);box-shadow:inset 0 0 0 1px var(--cb-rim),var(--cb-shadow)}
 .cb-float{background:var(--cb-float);box-shadow:var(--cb-shadow-pop),inset 0 0 0 1px var(--cb-line)}
 .cb-well{background:var(--cb-well)}
@@ -431,7 +432,6 @@ const STYLE = `
 .cb-dock-btn[data-on="true"]::after{content:'';position:absolute;left:50%;bottom:3px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:var(--cb-mint)}
 .cb[data-palette="mono"]:not([data-theme="dark"]) .cb-dock-btn[data-on="true"]::after{background:#fff}
 @media (prefers-reduced-motion:reduce){.cb-mesh i,.cb-ping::after{animation:none}}
-}
 ::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
 `;
 
