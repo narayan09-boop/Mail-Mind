@@ -261,3 +261,96 @@ async def test_query_segregation_layer_routing_and_latency(client: AsyncClient):
     assert fast_data["routing"]["tier"] == "direct_fast_path"
     assert fast_data["routing"]["tools_loaded"] == 0
     assert fast_data["tool_calls"][0]["name"] == "search_emails"
+
+
+@pytest.mark.asyncio
+async def test_calendar_google_remote_edits_and_deletions_sync(client: AsyncClient, monkeypatch):
+    from backend.app.services.workspace_service import WorkspaceService
+
+    state = {
+        "events": {
+            "gcal_1": {
+                "id": "gcal_1",
+                "title": "Initial Design Sync",
+                "description": "Original note",
+                "start": "2026-12-10T10:00:00Z",
+                "end": "2026-12-10T11:00:00Z",
+                "location": "Room A",
+                "hangoutLink": "",
+                "attendees": [],
+                "status": "confirmed",
+                "htmlLink": "",
+            }
+        }
+    }
+
+    class FakeGoogleCal:
+        def is_mock(self):
+            return False
+
+        async def create_event(self, summary, start_time, end_time, description="", location="", attendees=None):
+            eid = "gcal_1" if "Initial" in summary else "gcal_2"
+            ev = {
+                "id": eid,
+                "title": summary,
+                "description": description,
+                "start": start_time,
+                "end": end_time,
+                "location": location,
+                "hangoutLink": "",
+                "attendees": attendees or [],
+                "status": "confirmed",
+                "htmlLink": "",
+            }
+            state["events"][eid] = ev
+            return ev
+
+        async def list_events(self, time_min=None, time_max=None, max_results=250):
+            return [v for v in state["events"].values() if v.get("id") != "gcal_far_moved"]
+
+        async def get_event(self, event_id: str):
+            return state["events"].get(event_id)
+
+    async def fake_get_client(self, user):
+        return FakeGoogleCal()
+
+    monkeypatch.setattr(WorkspaceService, "_get_calendar_client", fake_get_client)
+
+    # 1. Create two events from MailMind
+    c1 = await client.post("/api/calendar/events", json={
+        "title": "Initial Design Sync",
+        "start_time": "2026-12-10T10:00:00Z",
+        "end_time": "2026-12-10T11:00:00Z",
+    })
+    assert c1.status_code == 200
+    assert c1.json()["event"]["google_event_id"] == "gcal_1"
+
+    c2 = await client.post("/api/calendar/events", json={
+        "title": "Deleted Later In Google",
+        "start_time": "2026-12-11T12:00:00Z",
+        "end_time": "2026-12-11T13:00:00Z",
+    })
+    assert c2.status_code == 200
+    assert c2.json()["event"]["google_event_id"] == "gcal_2"
+
+    # 2. Simulate editing event 1 directly inside Google Calendar and deleting event 2
+    state["events"]["gcal_1"] = {
+        **state["events"]["gcal_1"],
+        "title": "Rescheduled Executive Sync",
+        "start": "2027-02-15",
+        "end": "2027-02-16",
+        "location": "Google Meet",
+    }
+    del state["events"]["gcal_2"]
+
+    # 3. Fetching /api/calendar/events automatically reconciles remote edits & deletions
+    WorkspaceService._calendar_last_sync.clear()
+    listed = await client.get("/api/calendar/events")
+    assert listed.status_code == 200
+    evts = listed.json()["events"]
+    titles = [e["title"] for e in evts]
+    assert "Rescheduled Executive Sync" in titles
+    assert "Deleted Later In Google" not in titles
+    edited = next(e for e in evts if e["google_event_id"] == "gcal_1")
+    assert edited["start"] == "2027-02-15"
+    assert edited["location"] == "Google Meet"

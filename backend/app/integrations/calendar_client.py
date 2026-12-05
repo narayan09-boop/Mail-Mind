@@ -101,27 +101,55 @@ class GoogleCalendarClient:
         self,
         time_min: Optional[datetime] = None,
         time_max: Optional[datetime] = None,
-        max_results: int = 50,
+        max_results: int = 250,
     ) -> List[Dict[str, Any]]:
-        """Retrieves list of upcoming calendar events from Google Calendar API."""
+        """Retrieves calendar events from Google Calendar API across the full time window."""
         if self.is_mock():
             return []
 
         params: Dict[str, Any] = {
-            "maxResults": min(max_results, 100),
+            "maxResults": min(max_results, 250),
             "singleEvents": "true",
             "orderBy": "startTime",
         }
-        params["timeMin"] = (time_min or (datetime.now(timezone.utc) - timedelta(days=1))).isoformat()
+        params["timeMin"] = (time_min or (datetime.now(timezone.utc) - timedelta(days=7))).isoformat()
         if time_max:
             params["timeMax"] = time_max.isoformat()
 
-        resp = await self._request("GET", CALENDAR_API_BASE, params=params)
+        formatted: List[Dict[str, Any]] = []
+        page_token: Optional[str] = None
+        for _ in range(4):
+            req_params = {**params, **({"pageToken": page_token} if page_token else {})}
+            resp = await self._request("GET", CALENDAR_API_BASE, params=req_params)
+            if resp.status_code != 200:
+                logger.warning(f"Google Calendar API responded with {resp.status_code}: {resp.text}")
+                raise _parse_google_error(resp)
+            data = resp.json()
+            for item in data.get("items", []):
+                formatted.append(self._format_event(item))
+            page_token = data.get("nextPageToken")
+            if not page_token:
+                break
+        return formatted
+
+    async def get_event(self, event_id: str) -> Optional[Dict[str, Any]]:
+        """Fetches a single Google Calendar event by ID (returns None if deleted/missing)."""
+        if self.is_mock():
+            return None
+        resp = await self._request("GET", f"{CALENDAR_API_BASE}/{event_id}")
         if resp.status_code == 200:
-            items = resp.json().get("items", [])
-            return [self._format_event(item) for item in items]
-        logger.warning(f"Google Calendar API responded with {resp.status_code}: {resp.text}")
+            return self._format_event(resp.json())
+        if resp.status_code in (404, 410):
+            return None
         raise _parse_google_error(resp)
+
+    @staticmethod
+    def _event_time_obj(value: str) -> Dict[str, str]:
+        """Support both YYYY-MM-DD all-day dates and ISO dateTime strings."""
+        val = (value or "").strip()
+        if len(val) == 10 and val[4] == "-" and val[7] == "-":
+            return {"date": val}
+        return {"dateTime": val}
 
     async def create_event(
         self,
@@ -149,8 +177,8 @@ class GoogleCalendarClient:
         payload: Dict[str, Any] = {
             "summary": summary,
             "description": description,
-            "start": {"dateTime": start_time},
-            "end": {"dateTime": end_time},
+            "start": self._event_time_obj(start_time),
+            "end": self._event_time_obj(end_time),
         }
         if location:
             payload["location"] = location
@@ -184,9 +212,9 @@ class GoogleCalendarClient:
         if location is not None:
             payload["location"] = location
         if start_time is not None:
-            payload["start"] = {"dateTime": start_time}
+            payload["start"] = self._event_time_obj(start_time)
         if end_time is not None:
-            payload["end"] = {"dateTime": end_time}
+            payload["end"] = self._event_time_obj(end_time)
 
         resp = await self._request("PATCH", f"{CALENDAR_API_BASE}/{event_id}", json_data=payload)
         if resp.status_code == 200:

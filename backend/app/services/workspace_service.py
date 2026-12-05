@@ -308,6 +308,8 @@ class WorkspaceService:
             on_refresh_token=make_token_refresher(account, self.db),
         )
 
+    _calendar_last_sync: Dict[str, float] = {}
+
     def _serialize_event(self, rec: CalendarEventRecord) -> Dict[str, Any]:
         return {
             "id": rec.id,
@@ -324,7 +326,33 @@ class WorkspaceService:
             "source": rec.source,
         }
 
-    async def list_calendar_events(self, user: User, days_ahead: int = 14) -> List[Dict[str, Any]]:
+    def _apply_remote_event(self, rec: CalendarEventRecord, item: Dict[str, Any]) -> None:
+        rec.title = item.get("title") or rec.title or "Untitled Meeting"
+        rec.description = item.get("description") or ""
+        rec.start_time = item.get("start") or rec.start_time
+        rec.end_time = item.get("end") or rec.end_time
+        rec.location = item.get("location") or ""
+        rec.hangout_link = item.get("hangoutLink") or ""
+        rec.attendees = item.get("attendees") or []
+        rec.status = item.get("status") or "confirmed"
+        rec.html_link = item.get("htmlLink") or ""
+        rec.source = "google"
+
+    async def list_calendar_events(
+        self,
+        user: User,
+        days_ahead: int = 90,
+        refresh_from_google: bool = False,
+    ) -> List[Dict[str, Any]]:
+        if refresh_from_google:
+            import time
+            last = self._calendar_last_sync.get(user.id, 0.0)
+            if time.monotonic() - last >= 8.0:
+                try:
+                    await self.sync_calendar_events(user, days_ahead=days_ahead)
+                except Exception as exc:
+                    logger.debug(f"Auto calendar refresh skipped for {user.id}: {exc}")
+
         stmt = (
             select(CalendarEventRecord)
             .where(CalendarEventRecord.user_id == user.id)
@@ -333,21 +361,26 @@ class WorkspaceService:
         records = list((await self.db.execute(stmt)).scalars().all())
         return [self._serialize_event(r) for r in records]
 
-    async def sync_calendar_events(self, user: User, days_ahead: int = 14) -> Dict[str, Any]:
+    async def sync_calendar_events(self, user: User, days_ahead: int = 90) -> Dict[str, Any]:
+        import time
         client = await self._get_calendar_client(user)
         if not client:
             raise HTTPException(status_code=400, detail="No Google account connected. Connect Gmail/Calendar first.")
 
         if client.is_mock():
-            # In demo mode, keep whatever is in DB without inventing fake data if deleted
-            events = await self.list_calendar_events(user, days_ahead)
+            events = await self.list_calendar_events(user, days_ahead, refresh_from_google=False)
+            self._calendar_last_sync[user.id] = time.monotonic()
             return {"status": "success", "synced_count": len(events), "events": events}
 
+        effective_days = max(days_ahead, 90)
         now = datetime.now(timezone.utc)
+        time_min = now - timedelta(days=7)
+        time_max = now + timedelta(days=effective_days)
         try:
             remote_events = await client.list_events(
-                time_min=now - timedelta(days=1),
-                time_max=now + timedelta(days=days_ahead),
+                time_min=time_min,
+                time_max=time_max,
+                max_results=250,
             )
         except GoogleCalendarAPIError as exc:
             if exc.reason == "SERVICE_DISABLED" or "has not been used in project" in exc.message:
@@ -370,26 +403,26 @@ class WorkspaceService:
                 detail=f"Failed to reach Google Calendar API: {exc}",
             )
 
-        # Upsert Google events into DB
+        # Load all existing user calendar records once for safe dedup + reconciliation
+        all_local_stmt = select(CalendarEventRecord).where(CalendarEventRecord.user_id == user.id)
+        local_records = list((await self.db.execute(all_local_stmt)).scalars().all())
+        by_gid: Dict[str, CalendarEventRecord] = {}
+        for rec in local_records:
+            if rec.google_event_id:
+                if rec.google_event_id in by_gid:
+                    await self.db.delete(rec)
+                else:
+                    by_gid[rec.google_event_id] = rec
+
+        seen_gids: set[str] = set()
         for item in remote_events:
             gid = item.get("id")
             if not gid:
                 continue
-            stmt = select(CalendarEventRecord).where(
-                CalendarEventRecord.user_id == user.id,
-                CalendarEventRecord.google_event_id == gid,
-            )
-            existing = (await self.db.execute(stmt)).scalar_one_or_none()
+            seen_gids.add(gid)
+            existing = by_gid.get(gid)
             if existing:
-                existing.title = item.get("title", existing.title)
-                existing.description = item.get("description", "")
-                existing.start_time = item.get("start", existing.start_time)
-                existing.end_time = item.get("end", existing.end_time)
-                existing.location = item.get("location", "")
-                existing.hangout_link = item.get("hangoutLink", "")
-                existing.attendees = item.get("attendees", [])
-                existing.status = item.get("status", "confirmed")
-                existing.html_link = item.get("htmlLink", "")
+                self._apply_remote_event(existing, item)
             else:
                 rec = CalendarEventRecord(
                     user_id=user.id,
@@ -406,10 +439,25 @@ class WorkspaceService:
                     source="google",
                 )
                 self.db.add(rec)
+                by_gid[gid] = rec
+
+        # Reconcile previously synced Google events missing from the window (edited far into future/past OR deleted in Google Calendar)
+        for gid, rec in list(by_gid.items()):
+            if gid in seen_gids or rec.source != "google":
+                continue
+            try:
+                single = await client.get_event(gid)
+                if single is None or single.get("status") == "cancelled":
+                    await self.db.delete(rec)
+                else:
+                    self._apply_remote_event(rec, single)
+            except Exception as exc:
+                logger.debug(f"Could not reconcile calendar event {gid}: {exc}")
 
         await self.db.flush()
-        events = await self.list_calendar_events(user, days_ahead)
-        return {"status": "success", "synced_count": len(remote_events), "events": events}
+        self._calendar_last_sync[user.id] = time.monotonic()
+        events = await self.list_calendar_events(user, effective_days, refresh_from_google=False)
+        return {"status": "success", "synced_count": len(events), "events": events}
 
     async def create_calendar_event(
         self,
@@ -463,6 +511,7 @@ class WorkspaceService:
         self.db.add(rec)
         await self.db.flush()
         await self.db.refresh(rec)
+        self._calendar_last_sync.pop(user.id, None)
         serialized = self._serialize_event(rec)
         if sync_warning:
             serialized["sync_warning"] = sync_warning
@@ -510,6 +559,7 @@ class WorkspaceService:
 
         await self.db.flush()
         await self.db.refresh(rec)
+        self._calendar_last_sync.pop(user.id, None)
         return self._serialize_event(rec)
 
     async def delete_calendar_event(self, user: User, event_id: str) -> Dict[str, Any]:
@@ -531,6 +581,7 @@ class WorkspaceService:
 
         await self.db.delete(rec)
         await self.db.flush()
+        self._calendar_last_sync.pop(user.id, None)
         return {"status": "deleted", "id": event_id}
 
     # ------------------------------------------------------------------

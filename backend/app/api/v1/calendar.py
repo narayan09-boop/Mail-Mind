@@ -50,14 +50,15 @@ async def get_calendar_status(
     }
 
 
-@router.get("/events", summary="Get upcoming calendar events")
+@router.get("/events", summary="Get upcoming calendar events (auto-refreshes from Google Calendar)")
 async def list_calendar_events(
-    days_ahead: int = Query(14, ge=1, le=90),
+    days_ahead: int = Query(90, ge=1, le=365),
+    sync: bool = Query(True),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     ws = WorkspaceService(db)
-    events = await ws.list_calendar_events(current_user, days_ahead=days_ahead)
+    events = await ws.list_calendar_events(current_user, days_ahead=days_ahead, refresh_from_google=sync)
     return {"events": events, "count": len(events), "synced_at": datetime.now(timezone.utc).isoformat()}
 
 
@@ -104,8 +105,9 @@ async def delete_calendar_event(
 
 @router.post("/sync", summary="Trigger real-time Google Calendar refresh")
 async def sync_calendar(
+    days_ahead: int = Query(90, ge=1, le=365),
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
     ws = WorkspaceService(db)
-    return await ws.sync_calendar_events(current_user)
+    return await ws.sync_calendar_events(current_user, days_ahead=days_ahead)

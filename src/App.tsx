@@ -83,7 +83,17 @@ function formatRelativeTime(dateStr?: string): string {
 function formatDateTimeStr(dateStr?: string): { month: string; day: string; time: string } {
   if (!dateStr) return { month: 'EVT', day: '01', time: 'All day' }
   try {
-    const d = new Date(dateStr)
+    const trimmed = dateStr.trim()
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) {
+      const [y, m, dayNum] = trimmed.split('-').map(Number)
+      const localDate = new Date(y, m - 1, dayNum)
+      return {
+        month: localDate.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(),
+        day: String(dayNum).padStart(2, '0'),
+        time: 'All day',
+      }
+    }
+    const d = new Date(trimmed)
     if (Number.isNaN(d.getTime())) return { month: 'EVT', day: '01', time: dateStr }
     return {
       month: d.toLocaleDateString('en-US', { month: 'short' }).toUpperCase(),
@@ -2930,6 +2940,16 @@ export default function App() {
     window.addEventListener('keydown', handler)
     return () => window.removeEventListener('keydown', handler)
   }, [])
+
+  useEffect(() => {
+    if (!loggedIn || page !== 'calendar') return
+    api
+      .syncCalendar()
+      .then((res) => {
+        if (res?.events) setEvents(res.events)
+      })
+      .catch(() => {})
+  }, [loggedIn, page])
 
   useEffect(() => {
     if (!toastMessage) return
