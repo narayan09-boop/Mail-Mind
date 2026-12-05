@@ -1,19 +1,7 @@
 import { useEffect, useState } from 'react'
-import {
-  Bot,
-  Mail,
-  Play,
-  Plus,
-  Search,
-  SlidersHorizontal,
-  Star,
-  Trash2,
-  Users,
-  Zap,
-} from 'lucide-react'
 import { api } from '../services/api'
 import type { ContactEntry, EmailRule } from '../types'
-import { Badge, Button, EmptyState, IconButton, Input, Modal, Select, Switch } from './ui'
+import { Badge, Button, EmptyState, IconButton, Input, Modal, Select, Switch, UiIcon } from './ui'
 
 interface RulesAndContactsViewProps {
   onRefreshAll: () => Promise<void>
@@ -96,7 +84,7 @@ export function RulesAndContactsView({
         toast(`Removed VIP status for ${contact.name}`)
       } else {
         await api.setVipContact({ email: contact.email, name: contact.name, auto_priority: 'critical' })
-        toast(`${contact.name} marked as VIP (elevated priority)`)
+        toast(`${contact.name} marked as VIP`)
       }
       await loadData()
     } catch (err: any) {
@@ -112,25 +100,25 @@ export function RulesAndContactsView({
     <div className="page-container">
       <div className="page-header">
         <div>
-          <h1>Automation Rules & VIP Contacts</h1>
-          <p>Automatically triage incoming mail and prioritize messages from key stakeholders.</p>
+          <h1>Rules & VIP Contacts</h1>
+          <p>Automatically triage incoming mail and prioritize key senders.</p>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <Button variant="default" onClick={handleRunRules} disabled={runningRules || rules.length === 0}>
-            <Play size={14} /> {runningRules ? 'Running…' : 'Run Rules on Inbox'}
+            <UiIcon name="sync" size={14} className={runningRules ? 'sync-spinning' : ''} /> {runningRules ? 'Running…' : 'Run Rules'}
           </Button>
           <Button variant="primary" onClick={() => setShowRuleModal(true)}>
-            <Plus size={15} /> New Rule
+            <UiIcon name="plus" size={14} /> New Rule
           </Button>
         </div>
       </div>
 
       <div style={{ display: 'flex', gap: 8, marginBottom: 18 }}>
         <Button size="sm" variant={tab === 'rules' ? 'primary' : 'default'} onClick={() => setTab('rules')}>
-          <SlidersHorizontal size={13} /> Automation Rules ({rules.length})
+          <UiIcon name="rules" size={13} /> Automation Rules ({rules.length})
         </Button>
         <Button size="sm" variant={tab === 'contacts' ? 'primary' : 'default'} onClick={() => setTab('contacts')}>
-          <Users size={13} /> Senders & VIPs ({contacts.length})
+          <UiIcon name="users" size={13} /> Senders & VIPs ({contacts.length})
         </Button>
       </div>
 
@@ -157,8 +145,8 @@ export function RulesAndContactsView({
               >
                 <div style={{ flex: 1, minWidth: 240 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-                    <Zap size={14} color="var(--accent)" />
-                    <strong style={{ fontSize: 14.5 }}>{r.name}</strong>
+                    <UiIcon name="rules" size={14} color="var(--text-muted)" />
+                    <strong style={{ fontSize: 14 }}>{r.name}</strong>
                     <Badge tone={r.is_active ? 'success' : 'neutral'}>{r.is_active ? 'Active' : 'Paused'}</Badge>
                     <Badge>{r.matches_count} matches</Badge>
                   </div>
@@ -176,12 +164,12 @@ export function RulesAndContactsView({
                   </div>
                 </div>
 
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <Button size="sm" variant="default" onClick={() => handleToggleRule(r)}>
                     {r.is_active ? 'Pause' : 'Enable'}
                   </Button>
                   <IconButton label="Delete rule" onClick={() => handleDeleteRule(r.id)}>
-                    <Trash2 size={15} />
+                    <UiIcon name="trash" size={14} />
                   </IconButton>
                 </div>
               </div>
@@ -189,12 +177,12 @@ export function RulesAndContactsView({
           </div>
         ) : (
           <EmptyState
-            icon={<SlidersHorizontal size={22} />}
+            icon={<UiIcon name="rules" size={20} />}
             title="No automation rules yet"
-            detail="Create rules to automatically categorize newsletters, archive automated alerts, or elevate emails from specific domains."
+            detail="Create rules to automatically categorize newsletters, archive alerts, or elevate key domains."
             action={
               <Button variant="primary" onClick={() => setShowRuleModal(true)}>
-                <Plus size={14} /> Create First Rule
+                <UiIcon name="plus" size={14} /> Create First Rule
               </Button>
             }
           />
@@ -202,23 +190,25 @@ export function RulesAndContactsView({
       ) : (
         <div>
           <div style={{ position: 'relative', maxWidth: 380, marginBottom: 16 }}>
-            <Search size={14} style={{ position: 'absolute', left: 12, top: 12, color: 'var(--text-faint)' }} />
+            <span style={{ position: 'absolute', left: 11, top: 10, color: 'var(--text-faint)', display: 'grid', placeItems: 'center' }}>
+              <UiIcon name="search" size={14} />
+            </span>
             <Input
               placeholder="Search senders by name or email…"
               value={contactQuery}
               onChange={(e) => setContactQuery(e.target.value)}
-              style={{ paddingLeft: 34 }}
+              style={{ paddingLeft: 32 }}
             />
           </div>
 
           {filteredContacts.length > 0 ? (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(290px, 1fr))', gap: 12 }}>
               {filteredContacts.map((c) => (
                 <div key={c.email} className="card" style={{ padding: 16, display: 'flex', flexDirection: 'column', gap: 10 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 8 }}>
                     <div style={{ minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                        <strong style={{ fontSize: 14, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        <strong style={{ fontSize: 13.5, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                           {c.name}
                         </strong>
                         {c.is_vip && <Badge tone="warning">VIP</Badge>}
@@ -228,7 +218,7 @@ export function RulesAndContactsView({
                       </div>
                     </div>
                     <IconButton label={c.is_vip ? 'Remove VIP' : 'Mark as VIP'} onClick={() => handleToggleVip(c)}>
-                      <Star size={16} fill={c.is_vip ? '#F59E0B' : 'none'} color={c.is_vip ? '#F59E0B' : 'currentColor'} />
+                      <UiIcon name={c.is_vip ? 'star-filled' : 'star'} size={15} color={c.is_vip ? '#F59E0B' : 'currentColor'} />
                     </IconButton>
                   </div>
 
@@ -240,14 +230,14 @@ export function RulesAndContactsView({
 
                   <div style={{ display: 'flex', gap: 6, marginTop: 4 }}>
                     <Button size="sm" variant="default" style={{ flex: 1 }} onClick={() => onFilterInboxBySender(c.email)}>
-                      <Mail size={12} /> View Mail
+                      <UiIcon name="mail" size={12} /> View Mail
                     </Button>
                     <Button
                       size="sm"
                       variant="quiet"
                       onClick={() => onAskAgent(`Summarize all emails and pending actions from ${c.email}`)}
                     >
-                      <Bot size={12} /> Ask AI
+                      <UiIcon name="agent" size={12} /> Ask Assistant
                     </Button>
                   </div>
                 </div>
@@ -255,9 +245,9 @@ export function RulesAndContactsView({
             </div>
           ) : (
             <EmptyState
-              icon={<Users size={22} />}
+              icon={<UiIcon name="users" size={20} />}
               title="No contacts indexed yet"
-              detail="Sync your Gmail inbox to build your sender intelligence and VIP directory."
+              detail="Sync your Gmail inbox to build your sender and VIP directory."
             />
           )}
         </div>
@@ -267,10 +257,14 @@ export function RulesAndContactsView({
         <CreateRuleModal
           onClose={() => setShowRuleModal(false)}
           onSave={async (payload) => {
-            await api.createRule(payload)
-            setShowRuleModal(false)
-            await loadData()
-            toast('Automation rule created')
+            try {
+              await api.createRule(payload)
+              setShowRuleModal(false)
+              await loadData()
+              toast('Automation rule created')
+            } catch (err: any) {
+              toast(err.message || 'Failed to create rule')
+            }
           }}
         />
       )}
@@ -302,18 +296,21 @@ function CreateRuleModal({
           e.preventDefault()
           if (!name.trim() || !matchValue.trim()) return
           setSaving(true)
-          await onSave({
-            name: name.trim(),
-            match_field: matchField,
-            match_value: matchValue.trim(),
-            action_category: category || null,
-            action_priority: priority || null,
-            action_archive: archive,
-            action_star: star,
-            action_mark_read: markRead,
-            is_active: true,
-          })
-          setSaving(false)
+          try {
+            await onSave({
+              name: name.trim(),
+              match_field: matchField,
+              match_value: matchValue.trim(),
+              action_category: category || null,
+              action_priority: priority || null,
+              action_archive: archive,
+              action_star: star,
+              action_mark_read: markRead,
+              is_active: true,
+            })
+          } finally {
+            setSaving(false)
+          }
         }}
       >
         <div className="modal-body">

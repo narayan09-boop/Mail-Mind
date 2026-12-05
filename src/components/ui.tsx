@@ -1,5 +1,81 @@
 import type { ButtonHTMLAttributes, InputHTMLAttributes, ReactNode, SelectHTMLAttributes, TextareaHTMLAttributes } from 'react'
-import { X } from 'lucide-react'
+
+export type UiIconName =
+  | 'overview'
+  | 'inbox'
+  | 'agent'
+  | 'tasks'
+  | 'calendar'
+  | 'briefings'
+  | 'drafts'
+  | 'rules'
+  | 'analytics'
+  | 'settings'
+  | 'compose'
+  | 'search'
+  | 'sync'
+  | 'bell'
+  | 'sun'
+  | 'moon'
+  | 'keyboard'
+  | 'menu'
+  | 'close'
+  | 'chevron-right'
+  | 'arrow-right'
+  | 'arrow-left'
+  | 'check'
+  | 'plus'
+  | 'trash'
+  | 'edit'
+  | 'star'
+  | 'star-filled'
+  | 'archive'
+  | 'archive-restore'
+  | 'mail'
+  | 'mail-open'
+  | 'send'
+  | 'forward'
+  | 'download'
+  | 'copy'
+  | 'external-link'
+  | 'link'
+  | 'logout'
+  | 'users'
+  | 'clock'
+  | 'alert'
+  | 'shield'
+  | 'video'
+  | 'command'
+  | 'plus-chat'
+  | 'wrench'
+  | 'file-text'
+
+export function UiIcon({
+  name,
+  size = 15,
+  color,
+  className = '',
+}: {
+  name: UiIconName
+  size?: number
+  color?: string
+  className?: string
+}) {
+  const url = `/icons/${name}.svg`
+  return (
+    <span
+      aria-hidden="true"
+      className={`mm-icon ${className}`}
+      style={{
+        width: size,
+        height: size,
+        color,
+        WebkitMaskImage: `url(${url})`,
+        maskImage: `url(${url})`,
+      }}
+    />
+  )
+}
 
 export function Button({
   variant = 'default',
@@ -109,7 +185,7 @@ export function Modal({
         <div className="modal-head">
           <h2>{title}</h2>
           <IconButton label="Close" onClick={onClose}>
-            <X size={17} />
+            <UiIcon name="close" size={16} />
           </IconButton>
         </div>
         {children}
@@ -143,11 +219,12 @@ export function EmptyState({
     >
       <div
         style={{
-          width: 44,
-          height: 44,
-          borderRadius: 12,
-          background: 'var(--accent-soft)',
-          color: 'var(--accent-text)',
+          width: 40,
+          height: 40,
+          borderRadius: 8,
+          background: 'var(--bg-subtle)',
+          border: '1px solid var(--line)',
+          color: 'var(--text-muted)',
           display: 'grid',
           placeItems: 'center',
           marginBottom: 4,
@@ -155,8 +232,8 @@ export function EmptyState({
       >
         {icon}
       </div>
-      <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 700 }}>{title}</h3>
-      <p style={{ fontSize: 13.5, color: 'var(--text-muted)', maxWidth: 420 }}>{detail}</p>
+      <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 600 }}>{title}</h3>
+      <p style={{ fontSize: 13, color: 'var(--text-muted)', maxWidth: 400 }}>{detail}</p>
       {action && <div style={{ marginTop: 8 }}>{action}</div>}
     </div>
   )

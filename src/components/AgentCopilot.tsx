@@ -1,19 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  AlertTriangle,
-  CheckCircle2,
-  Forward,
-  MessageSquarePlus,
-  Send,
-  Sparkles,
-  Trash2,
-  Wrench,
-  X,
-} from 'lucide-react'
 import { api } from '../services/api'
 import type { AgentChatMessage, AgentPendingAction, AgentSession, AgentStatus } from '../types'
-import { MailMindMascot } from './BrandSystem'
-import { Badge, Button, IconButton, Select, Textarea } from './ui'
+import { Badge, Button, IconButton, Select, Textarea, UiIcon } from './ui'
 
 interface AgentCopilotProps {
   mode: 'page' | 'drawer'
@@ -49,28 +37,33 @@ function renderFormattedText(text: string) {
             key={idx}
             style={{
               fontFamily: 'var(--font-mono)',
-              fontSize: '0.88em',
-              background: 'var(--bg-subtle)',
+              fontSize: '0.9em',
               padding: '1px 5px',
               borderRadius: 4,
+              background: 'var(--bg-subtle)',
+              border: '1px solid var(--line)',
             }}
           >
             {part.slice(1, -1)}
           </code>
         )
       }
-      return <span key={idx}>{part}</span>
+      return part
     })
 
     if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
       return (
-        <div key={i} style={{ display: 'flex', gap: 8, paddingLeft: 4, margin: '2px 0' }}>
-          <span style={{ color: 'var(--accent)', fontWeight: 700 }}>•</span>
-          <div style={{ flex: 1 }}>{rendered}</div>
+        <div key={i} style={{ paddingLeft: 14, position: 'relative', marginBottom: 3 }}>
+          <span style={{ position: 'absolute', left: 3, color: 'var(--text-muted)' }}>•</span>
+          {rendered}
         </div>
       )
     }
-    return <div key={i} style={{ margin: '2px 0' }}>{rendered}</div>
+    return (
+      <div key={i} style={{ marginBottom: 3 }}>
+        {rendered}
+      </div>
+    )
   })
 }
 
@@ -133,7 +126,7 @@ export function AgentCopilot({
     const nextId = `session_${Date.now()}`
     setSessionId(nextId)
     setMessages([])
-    toast('Started new AI session')
+    toast('Started new session')
   }
 
   const handleSend = async (customText?: string) => {
@@ -159,13 +152,13 @@ export function AgentCopilot({
         await onMutated(reply.mutated_resources)
       }
     } catch (err: any) {
-      toast(err.message || 'AI Agent request failed')
+      toast(err.message || 'Assistant request failed')
       setMessages((prev) => [
         ...prev,
         {
           id: `err_${Date.now()}`,
           role: 'assistant',
-          content: `I encountered an error: ${err.message || 'Unable to process request.'}`,
+          content: `Request failed: ${err.message || 'Unable to process request.'}`,
         },
       ])
     } finally {
@@ -178,7 +171,7 @@ export function AgentCopilot({
       await api.clearAgentHistory(sessionId)
       setMessages([])
       api.getAgentSessions().then((r) => setSessions(r.sessions || [])).catch(() => {})
-      toast('Session cleared')
+      toast('Conversation cleared')
     } catch {
       toast('Failed to clear history')
     }
@@ -191,7 +184,7 @@ export function AgentCopilot({
     try {
       const res = await api.confirmAgentAction(action)
       setExecutedConfirmIds((prev) => ({ ...prev, [key]: true }))
-      toast(res.result?.message || 'Action confirmed and executed!')
+      toast(res.result?.message || 'Action executed')
       if (res.mutated_resources?.length) {
         await onMutated(res.mutated_resources)
       }
@@ -204,23 +197,19 @@ export function AgentCopilot({
 
   if (mode === 'drawer' && !open) return null
 
-  const containerStyle =
-    mode === 'drawer'
-      ? undefined
-      : {
-          height: 'calc(100vh - 58px)',
-          display: 'flex',
-          flexDirection: 'column' as const,
-          maxWidth: 1020,
-          margin: '0 auto',
-          padding: '20px 24px',
-          width: '100%',
-        }
+  const containerClass = mode === 'drawer' ? 'copilot-drawer' : 'page-container'
 
   return (
-    <div className={mode === 'drawer' ? 'copilot-drawer' : ''} style={containerStyle}>
+    <div
+      className={containerClass}
+      style={
+        mode === 'page'
+          ? { display: 'flex', flexDirection: 'column', height: 'calc(100vh - 54px)', paddingTop: 20, paddingBottom: 20 }
+          : undefined
+      }
+    >
       <div
-        className={mode === 'page' ? 'card' : ''}
+        className={mode === 'page' ? 'card' : undefined}
         style={{
           display: 'flex',
           flexDirection: 'column',
@@ -243,23 +232,35 @@ export function AgentCopilot({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <MailMindMascot size={36} withBackdrop={false} />
+            <div
+              style={{
+                width: 30,
+                height: 30,
+                borderRadius: 6,
+                background: 'var(--bg-subtle)',
+                border: '1px solid var(--line)',
+                display: 'grid',
+                placeItems: 'center',
+              }}
+            >
+              <UiIcon name="agent" size={15} />
+            </div>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 14.5 }}>
-                  MailMind AI Agent
+                <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 14 }}>
+                  Assistant
                 </span>
                 {agentStatus && (
                   <Badge tone={agentStatus.gemini_connected ? 'success' : 'warning'}>
-                    {agentStatus.gemini_connected && <span className="live-dot" style={{ width: 6, height: 6 }} />}
+                    {agentStatus.gemini_connected && <span className="live-dot" />}
                     {agentStatus.gemini_connected
-                      ? `Live · ${agentStatus.tools_count} tools`
+                      ? `Connected · ${agentStatus.tools_count} tools`
                       : 'Fallback Mode'}
                   </Badge>
                 )}
               </div>
               <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                Full workspace operator · Gmail Search, Labels, Replies, Rules, VIPs & Calendar
+                Gmail Search, Labels, Replies, Rules, VIPs & Calendar
               </div>
             </div>
           </div>
@@ -270,7 +271,7 @@ export function AgentCopilot({
                 aria-label="Select chat session"
                 value={sessionId}
                 onChange={(e) => setSessionId(e.target.value)}
-                style={{ width: 150, height: 30, fontSize: 12 }}
+                style={{ width: 144, height: 30, fontSize: 12 }}
               >
                 {!sessions.some((s) => s.session_id === sessionId) && (
                   <option value={sessionId}>Current Session</option>
@@ -283,25 +284,25 @@ export function AgentCopilot({
               </Select>
             )}
             <IconButton label="New conversation" onClick={handleNewChat}>
-              <MessageSquarePlus size={15} />
+              <UiIcon name="plus-chat" size={15} />
             </IconButton>
             <IconButton label="Clear conversation" onClick={handleClear}>
-              <Trash2 size={15} />
+              <UiIcon name="trash" size={15} />
             </IconButton>
             {mode === 'drawer' && onClose && (
-              <IconButton label="Close Copilot" onClick={onClose}>
-                <X size={17} />
+              <IconButton label="Close Assistant" onClick={onClose}>
+                <UiIcon name="close" size={15} />
               </IconButton>
             )}
           </div>
         </div>
 
-        {/* Gemini Diagnostic Warning Banner */}
+        {/* Diagnostic Banner */}
         {agentStatus && !agentStatus.gemini_connected && (
           <div
             style={{
               padding: '9px 16px',
-              background: 'rgba(245, 158, 11, 0.1)',
+              background: 'var(--warning-soft)',
               borderBottom: '1px solid rgba(245, 158, 11, 0.25)',
               display: 'flex',
               alignItems: 'center',
@@ -310,10 +311,10 @@ export function AgentCopilot({
               color: 'var(--text)',
             }}
           >
-            <AlertTriangle size={14} color="#D97706" style={{ flexShrink: 0 }} />
+            <UiIcon name="alert" size={14} color="var(--warning)" />
             <span>
-              <strong>Gemini AI engine is disconnected</strong>
-              {agentStatus.last_error ? ` (${agentStatus.last_error})` : ''}. Direct inbox commands still work; set a valid <code>GEMINI_API_KEY</code> on the backend for full conversational reasoning.
+              <strong>Gemini engine disconnected</strong>
+              {agentStatus.last_error ? ` (${agentStatus.last_error})` : ''}. Direct workspace commands still run; verify <code>GEMINI_API_KEY</code> on the server.
             </span>
           </div>
         )}
@@ -332,40 +333,42 @@ export function AgentCopilot({
         >
           {loadingHistory ? (
             <div style={{ color: 'var(--text-muted)', fontSize: 13, textAlign: 'center', padding: 24 }}>
-              Loading conversation history…
+              Loading history…
             </div>
           ) : messages.length === 0 ? (
-            <div style={{ padding: '16px 6px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <div className="card" style={{ padding: 18, display: 'flex', alignItems: 'center', gap: 14 }}>
-                <MailMindMascot size={64} />
-                <div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 600, fontSize: 14, marginBottom: 6 }}>
-                    What can I manage for you today?
-                  </div>
-                  <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.55 }}>
-                    I manage your inbox like a personal Chief of Staff: live Gmail search, thread triage, Gmail labels, bulk cleanup, natural reply drafting, forwarding with CC/BCC, task extraction, automation rules, VIP tracking, and Google Calendar scheduling.
-                  </p>
+            <div style={{ padding: '12px 4px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+              <div className="card" style={{ padding: 16 }}>
+                <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 4 }}>
+                  Full-access workspace assistant
                 </div>
+                <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.5 }}>
+                  Search Gmail, triage threads, apply labels, draft and forward replies, extract tasks, manage automation rules, and schedule calendar events.
+                </p>
               </div>
-              <div style={{ fontSize: 11.5, fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
-                Try asking
+              <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', fontWeight: 600, color: 'var(--text-faint)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                Suggested Commands
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {SUGGESTED_PROMPTS.map((p) => (
                   <button
                     key={p}
                     type="button"
-                    className="card"
+                    className="card mm-row-hover"
                     onClick={() => handleSend(p)}
                     style={{
-                      padding: '10px 14px',
+                      padding: '10px 12px',
                       textAlign: 'left',
                       fontSize: 13,
                       color: 'var(--text-secondary)',
                       cursor: 'pointer',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 10,
                     }}
                   >
-                    {p}
+                    <span>{p}</span>
+                    <UiIcon name="chevron-right" size={13} color="var(--text-faint)" />
                   </button>
                 ))}
               </div>
@@ -385,13 +388,12 @@ export function AgentCopilot({
                   style={{
                     maxWidth: '88%',
                     padding: '10px 14px',
-                    borderRadius: 12,
+                    borderRadius: 8,
                     fontSize: 13.5,
                     lineHeight: 1.55,
-                    background: msg.role === 'user' ? 'linear-gradient(135deg, var(--accent) 0%, #4F46E5 100%)' : 'var(--surface)',
-                    color: msg.role === 'user' ? '#FFFFFF' : 'var(--text)',
-                    border: msg.role === 'user' ? '1px solid rgba(255,255,255,0.14)' : '1px solid var(--line)',
-                    boxShadow: 'var(--shadow-xs)',
+                    background: msg.role === 'user' ? 'var(--accent)' : 'var(--surface)',
+                    color: msg.role === 'user' ? 'var(--accent-ink)' : 'var(--text)',
+                    border: '1px solid var(--line)',
                   }}
                 >
                   {msg.role === 'user' ? msg.content : renderFormattedText(msg.content)}
@@ -415,8 +417,8 @@ export function AgentCopilot({
                     )}
                     {msg.tool_calls?.map((tc, idx) => (
                       <span key={idx} title={JSON.stringify(tc.args || {})}>
-                        <Badge tone={tc.status === 'error' ? 'danger' : 'accent'}>
-                          <Wrench size={10} /> {tc.name}
+                        <Badge tone={tc.status === 'error' ? 'danger' : 'neutral'}>
+                          <UiIcon name="wrench" size={10} /> {tc.name}
                         </Badge>
                       </span>
                     ))}
@@ -437,7 +439,7 @@ export function AgentCopilot({
                         style={{
                           padding: 12,
                           maxWidth: '88%',
-                          borderColor: isDelete ? '#DC2626' : 'var(--accent)',
+                          borderColor: isDelete ? 'var(--danger)' : 'var(--line-strong)',
                           display: 'flex',
                           flexDirection: 'column',
                           gap: 8,
@@ -465,7 +467,7 @@ export function AgentCopilot({
                           <div
                             style={{
                               fontSize: 12,
-                              background: 'var(--bg)',
+                              background: 'var(--bg-subtle)',
                               padding: 8,
                               borderRadius: 6,
                               whiteSpace: 'pre-wrap',
@@ -479,7 +481,7 @@ export function AgentCopilot({
                         <div>
                           {done ? (
                             <Badge tone="success">
-                              <CheckCircle2 size={12} /> {isDelete ? 'Moved to Trash' : 'Sent & Executed'}
+                              <UiIcon name="check" size={11} /> {isDelete ? 'Moved to Trash' : 'Sent'}
                             </Badge>
                           ) : (
                             <Button
@@ -488,14 +490,14 @@ export function AgentCopilot({
                               disabled={busy}
                               onClick={() => handleConfirmPending(msg.id, idx, act)}
                             >
-                              {isDelete ? <Trash2 size={12} /> : isForward ? <Forward size={12} /> : <Send size={12} />}
+                              <UiIcon name={isDelete ? 'trash' : isForward ? 'forward' : 'send'} size={12} />
                               {busy
-                                ? 'Executing...'
+                                ? 'Executing…'
                                 : isDelete
                                   ? 'Confirm Move to Trash'
                                   : isForward
                                     ? 'Confirm & Forward'
-                                    : 'Confirm & Send Email'}
+                                    : 'Confirm & Send'}
                             </Button>
                           )}
                         </div>
@@ -510,7 +512,7 @@ export function AgentCopilot({
             <div
               className="card"
               style={{
-                padding: '10px 14px',
+                padding: '9px 14px',
                 alignSelf: 'flex-start',
                 fontSize: 13,
                 color: 'var(--text-muted)',
@@ -519,8 +521,8 @@ export function AgentCopilot({
                 gap: 8,
               }}
             >
-              <Sparkles size={14} className="sync-spinning" color="var(--accent)" />
-              Executing tools and analyzing workspace…
+              <UiIcon name="sync" size={13} className="sync-spinning" />
+              Processing request…
             </div>
           )}
           <div ref={bottomRef} />
@@ -529,17 +531,17 @@ export function AgentCopilot({
         {/* Input Box */}
         <div
           style={{
-            padding: 14,
+            padding: 12,
             borderTop: '1px solid var(--line)',
             background: 'var(--surface)',
             display: 'flex',
-            gap: 10,
+            gap: 8,
             alignItems: 'flex-end',
           }}
         >
           <Textarea
             rows={2}
-            placeholder="Ask MailMind AI to analyze emails, create rules, edit tasks, archive threads, schedule meetings…"
+            placeholder="Type a command for MailMind Assistant…"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
@@ -548,15 +550,16 @@ export function AgentCopilot({
                 handleSend()
               }
             }}
-            style={{ minHeight: 44, maxHeight: 140 }}
+            style={{ minHeight: 42, maxHeight: 140 }}
           />
           <Button
             variant="primary"
             disabled={loading || !input.trim()}
             onClick={() => handleSend()}
-            style={{ height: 44, padding: '0 16px' }}
+            style={{ height: 42, padding: '0 14px' }}
+            aria-label="Send command"
           >
-            <Send size={15} />
+            <UiIcon name="send" size={14} />
           </Button>
         </div>
       </div>

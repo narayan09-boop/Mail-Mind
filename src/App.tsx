@@ -1,57 +1,11 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { MotionConfig, motion } from 'framer-motion'
-import {
-  Archive,
-  ArchiveRestore,
-  ArrowLeft,
-  ArrowRight,
-  BarChart3,
-  Bell,
-  Bot,
-  CalendarDays,
-  Check,
-  CheckCircle2,
-  ChevronRight,
-  CircleAlert,
-  Clock3,
-  Command,
-  Copy,
-  Download,
-  Edit3,
-  ExternalLink,
-  FileText,
-  Inbox,
-  Keyboard,
-  LayoutDashboard,
-  Link2,
-  LogOut,
-  Mail,
-  MailOpen,
-  Menu,
-  Moon,
-  PenLine,
-  Plus,
-  RefreshCw,
-  Search,
-  Send,
-  Settings,
-  ShieldCheck,
-  SlidersHorizontal,
-  Sparkles,
-  SquarePen,
-  Star,
-  Sun,
-  Trash2,
-  Video,
-  WandSparkles,
-  X,
-} from 'lucide-react'
 import { AgentCopilot } from './components/AgentCopilot'
 import { AnalyticsView } from './components/AnalyticsView'
-import { BrandGuidelinesPanel, MailMindLogo, MailMindMascot } from './components/BrandSystem'
+import { MailMindLogo } from './components/BrandSystem'
 import { LandingPage } from './components/LandingPage'
 import { RulesAndContactsView } from './components/RulesAndContactsView'
-import { Badge, Button, EmptyState, IconButton, Input, Modal, Select, Switch, Textarea } from './components/ui'
+import { Badge, Button, EmptyState, IconButton, Input, Modal, Select, Switch, Textarea, UiIcon, type UiIconName } from './components/ui'
 import { api, clearToken, getToken, setToken } from './services/api'
 import type {
   AnalyticsData,
@@ -66,17 +20,17 @@ import type {
 
 type Page = 'overview' | 'inbox' | 'agent' | 'tasks' | 'calendar' | 'briefings' | 'drafts' | 'rules' | 'analytics' | 'settings' | 'landing'
 
-const nav: { id: Page; label: string; icon: typeof Inbox; countKey?: 'inbox' | 'tasks' | 'drafts' }[] = [
-  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
-  { id: 'inbox', label: 'Smart Inbox', icon: Inbox, countKey: 'inbox' },
-  { id: 'agent', label: 'AI Agent', icon: Bot },
-  { id: 'tasks', label: 'Tasks', icon: CheckCircle2, countKey: 'tasks' },
-  { id: 'calendar', label: 'Calendar', icon: CalendarDays },
-  { id: 'briefings', label: 'AI Briefings', icon: Sparkles },
-  { id: 'drafts', label: 'Drafts', icon: FileText, countKey: 'drafts' },
-  { id: 'rules', label: 'Rules & VIPs', icon: SlidersHorizontal },
-  { id: 'analytics', label: 'Analytics', icon: BarChart3 },
-  { id: 'settings', label: 'Settings', icon: Settings },
+const nav: { id: Page; label: string; icon: UiIconName; countKey?: 'inbox' | 'tasks' | 'drafts' }[] = [
+  { id: 'overview', label: 'Overview', icon: 'overview' },
+  { id: 'inbox', label: 'Inbox', icon: 'inbox', countKey: 'inbox' },
+  { id: 'tasks', label: 'Tasks', icon: 'tasks', countKey: 'tasks' },
+  { id: 'calendar', label: 'Calendar', icon: 'calendar' },
+  { id: 'drafts', label: 'Drafts', icon: 'drafts', countKey: 'drafts' },
+  { id: 'briefings', label: 'Briefings', icon: 'briefings' },
+  { id: 'analytics', label: 'Analytics', icon: 'analytics' },
+  { id: 'agent', label: 'Assistant', icon: 'agent' },
+  { id: 'rules', label: 'Rules & VIPs', icon: 'rules' },
+  { id: 'settings', label: 'Settings', icon: 'settings' },
 ]
 
 const pageTitles: Record<Page, string> = {
@@ -227,14 +181,11 @@ function Sidebar({
             className="logo"
             style={{ background: 'none', border: 'none', cursor: 'pointer', padding: 0 }}
           >
-            <MailMindLogo tone={theme === 'light' ? 'light' : 'dark'} variant="horizontal" size={26} />
+            <MailMindLogo tone={theme === 'light' ? 'light' : 'dark'} variant="horizontal" size={24} />
           </button>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <Badge tone="accent" className="hidden sm:inline-flex">AI</Badge>
-            <IconButton label="Close navigation" className="menu-button" onClick={onClose}>
-              <X size={17} />
-            </IconButton>
-          </div>
+          <IconButton label="Close navigation" className="menu-button" onClick={onClose}>
+            <UiIcon name="close" size={16} />
+          </IconButton>
         </div>
 
         <Button
@@ -245,25 +196,25 @@ function Sidebar({
           }}
           style={{ width: '100%', justifyContent: 'center', marginBottom: 4 }}
         >
-          <SquarePen size={15} /> Compose Email
+          <UiIcon name="compose" size={14} /> Compose
         </Button>
 
         <nav className="side-nav" aria-label="Main navigation">
           {nav.map((item, idx) => (
             <div key={item.id}>
               {idx === 0 && (
-                <div style={{ fontSize: 10.5, fontFamily: 'var(--font-mono)', fontWeight: 600, color: 'var(--text-faint)', letterSpacing: '0.07em', padding: '4px 10px 4px', textTransform: 'uppercase' }}>
+                <div style={{ fontSize: 10.5, fontFamily: 'var(--font-mono)', fontWeight: 500, color: 'var(--text-faint)', letterSpacing: '0.06em', padding: '4px 10px 4px', textTransform: 'uppercase' }}>
                   Workspace
                 </div>
               )}
               {idx === 5 && (
-                <div style={{ fontSize: 10.5, fontFamily: 'var(--font-mono)', fontWeight: 600, color: 'var(--text-faint)', letterSpacing: '0.07em', padding: '12px 10px 4px', textTransform: 'uppercase' }}>
+                <div style={{ fontSize: 10.5, fontFamily: 'var(--font-mono)', fontWeight: 500, color: 'var(--text-faint)', letterSpacing: '0.06em', padding: '12px 10px 4px', textTransform: 'uppercase' }}>
                   Intelligence
                 </div>
               )}
-              {idx === 7 && (
-                <div style={{ fontSize: 10.5, fontFamily: 'var(--font-mono)', fontWeight: 600, color: 'var(--text-faint)', letterSpacing: '0.07em', padding: '12px 10px 4px', textTransform: 'uppercase' }}>
-                  Controls
+              {idx === 8 && (
+                <div style={{ fontSize: 10.5, fontFamily: 'var(--font-mono)', fontWeight: 500, color: 'var(--text-faint)', letterSpacing: '0.06em', padding: '12px 10px 4px', textTransform: 'uppercase' }}>
+                  System
                 </div>
               )}
               <button
@@ -274,7 +225,7 @@ function Sidebar({
                   onClose()
                 }}
               >
-                <item.icon size={16} />
+                <UiIcon name={item.icon} size={15} />
                 <span>{item.label}</span>
                 {item.countKey && counts[item.countKey] > 0 && <em>{counts[item.countKey]}</em>}
               </button>
@@ -288,15 +239,14 @@ function Sidebar({
             style={{
               padding: 10,
               marginTop: 8,
-              background: 'var(--accent-soft)',
-              borderColor: 'transparent',
+              background: 'var(--bg-subtle)',
             }}
           >
-            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--accent-text)', marginBottom: 6 }}>
-              Gmail Not Connected
+            <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--text)', marginBottom: 6 }}>
+              Connect Gmail
             </div>
             <Button size="sm" variant="primary" style={{ width: '100%' }} onClick={onConnectGoogle}>
-              <Link2 size={13} /> Connect Gmail
+              <UiIcon name="link" size={12} /> Link Account
             </Button>
           </div>
         )}
@@ -306,15 +256,16 @@ function Sidebar({
             {user?.avatar_url ? <img src={user.avatar_url} alt={user.full_name} /> : initials}
           </div>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <div style={{ fontSize: 13, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {user?.full_name || 'Workspace User'}
+            <div style={{ fontSize: 12.5, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', display: 'flex', alignItems: 'center', gap: 6 }}>
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{user?.full_name || 'Workspace User'}</span>
+              {integrations?.gmail_connected && <span className="live-dot" title="Gmail connected" />}
             </div>
             <div style={{ fontSize: 11, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               {user?.email || 'Not signed in'}
             </div>
           </div>
           <IconButton label="Log out" onClick={onLogout}>
-            <LogOut size={15} />
+            <UiIcon name="logout" size={14} />
           </IconButton>
         </div>
       </aside>
@@ -355,51 +306,41 @@ function Topbar({
     <header className="topbar">
       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         <IconButton label="Open navigation" className="menu-button" onClick={openNav}>
-          <Menu size={18} />
+          <UiIcon name="menu" size={17} />
         </IconButton>
-        <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15.5 }}>
+        <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 14.5 }}>
           {pageTitles[page]}
         </span>
       </div>
 
       <button type="button" className="search-trigger" onClick={onSearch}>
-        <Search size={15} />
+        <UiIcon name="search" size={14} />
         <span>Search mail, tasks, drafts, or calendar…</span>
         <kbd>⌘K</kbd>
       </button>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginLeft: 'auto', position: 'relative' }}>
-        <Button
-          size="sm"
-          variant={copilotOpen ? 'primary' : 'default'}
-          onClick={onToggleCopilot}
-          title="Toggle AI Copilot (Ctrl/Cmd + J)"
-          style={
-            !copilotOpen
-              ? { borderColor: 'rgba(99, 102, 241, 0.3)', background: 'var(--accent-soft)' }
-              : undefined
-          }
-        >
-          <span className="live-dot" style={{ width: 6, height: 6 }} />
-          <span>AI Copilot</span>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10.5, opacity: 0.72 }}>⌘J</span>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginLeft: 'auto', position: 'relative' }}>
+        <Button size="sm" variant={copilotOpen ? 'primary' : 'default'} onClick={onToggleCopilot} title="Toggle Assistant (Ctrl/Cmd + J)">
+          <UiIcon name="agent" size={13} />
+          <span>Assistant</span>
+          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, opacity: 0.7 }}>⌘J</span>
         </Button>
 
         <Button size="sm" variant="default" onClick={onSync} disabled={isSyncing} title="Sync Gmail & Calendar">
-          <RefreshCw size={13} className={isSyncing ? 'sync-spinning' : ''} />
+          <UiIcon name="sync" size={13} className={isSyncing ? 'sync-spinning' : ''} />
           <span>{isSyncing ? 'Syncing…' : 'Sync'}</span>
         </Button>
 
         <IconButton label="Keyboard shortcuts (?)" onClick={onOpenShortcuts}>
-          <Keyboard size={16} />
+          <UiIcon name="keyboard" size={15} />
         </IconButton>
 
         <IconButton label="Toggle theme" onClick={onToggleTheme}>
-          {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+          <UiIcon name={theme === 'dark' ? 'sun' : 'moon'} size={15} />
         </IconButton>
 
         <IconButton label="Notifications" onClick={() => setNotifOpen((v) => !v)}>
-          <Bell size={16} />
+          <UiIcon name="bell" size={15} />
           {notifications.length > 0 && <span className="notification-dot" />}
         </IconButton>
 
@@ -408,7 +349,7 @@ function Topbar({
             className="card"
             style={{
               position: 'absolute',
-              top: '44px',
+              top: '42px',
               right: 0,
               width: 320,
               maxHeight: 380,
@@ -418,9 +359,9 @@ function Topbar({
             }}
           >
             <div style={{ padding: '10px 14px', borderBottom: '1px solid var(--line)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <strong style={{ fontSize: 13 }}>Workspace Alerts ({notifications.length})</strong>
+              <strong style={{ fontSize: 13 }}>Alerts ({notifications.length})</strong>
               <IconButton label="Close notifications" onClick={() => setNotifOpen(false)}>
-                <X size={14} />
+                <UiIcon name="close" size={14} />
               </IconButton>
             </div>
             {notifications.length > 0 ? (
@@ -502,7 +443,7 @@ function Overview({
     <div className="page-container">
       <div className="page-header">
         <div>
-          <div style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--accent-text)', textTransform: 'uppercase', letterSpacing: '0.05em', marginBottom: 4 }}>
+          <div style={{ fontSize: 11.5, fontFamily: 'var(--font-mono)', fontWeight: 500, color: 'var(--text-faint)', textTransform: 'uppercase', letterSpacing: '0.06em', marginBottom: 4 }}>
             {new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}
           </div>
           <h1>
@@ -510,203 +451,119 @@ function Overview({
           </h1>
           <p>
             {integrations?.gmail_connected
-              ? `Connected to ${integrations.connected_email}`
-              : 'Explore live AI intelligence or connect your Google account to sync your real mailbox.'}
+              ? `Synced with ${integrations.connected_email}`
+              : 'Connect your Google account in Settings to sync live mail and calendar.'}
           </p>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           {integrations && !integrations.gmail_connected && (
             <Button variant="primary" onClick={onConnectGoogle}>
-              <Link2 size={14} /> Connect Gmail Account
+              <UiIcon name="link" size={14} /> Connect Gmail
             </Button>
           )}
           <Button variant="default" onClick={onSyncAll} disabled={isSyncing}>
-            <RefreshCw size={14} className={isSyncing ? 'sync-spinning' : ''} />
-            {isSyncing ? 'Syncing…' : 'Sync Workspace'}
+            <UiIcon name="sync" size={13} className={isSyncing ? 'sync-spinning' : ''} />
+            {isSyncing ? 'Syncing…' : 'Sync'}
           </Button>
           <Button variant="default" onClick={() => navigate('briefings')}>
-            <Sparkles size={14} /> Daily Briefing
+            <UiIcon name="briefings" size={13} /> Briefing
           </Button>
         </div>
       </div>
 
-      {/* Quick AI Command Bar + Instant Executive Chips */}
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.25 }}
-        style={{ marginBottom: 22 }}
+      {/* Minimal Assistant Command Bar */}
+      <form
+        onSubmit={(e) => {
+          e.preventDefault()
+          if (!quickPrompt.trim()) return
+          onAskCopilot(quickPrompt.trim())
+          setQuickPrompt('')
+        }}
+        className="card"
+        style={{
+          padding: '8px 12px',
+          marginBottom: 18,
+          display: 'flex',
+          alignItems: 'center',
+          gap: 10,
+        }}
       >
-        <form
-          onSubmit={(e) => {
-            e.preventDefault()
-            if (!quickPrompt.trim()) return
-            onAskCopilot(quickPrompt.trim())
-            setQuickPrompt('')
-          }}
-          className="card"
+        <UiIcon name="agent" size={15} color="var(--text-muted)" />
+        <input
+          value={quickPrompt}
+          onChange={(e) => setQuickPrompt(e.target.value)}
+          placeholder="Ask Assistant to search mail, draft replies, archive promotions, or create tasks…"
           style={{
-            padding: '10px 14px',
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            borderColor: 'rgba(99, 102, 241, 0.28)',
-            background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.06) 0%, var(--surface) 60%)',
-            boxShadow: '0 4px 20px rgba(99, 102, 241, 0.08)',
+            flex: 1,
+            border: 'none',
+            background: 'transparent',
+            fontSize: 13.5,
+            color: 'var(--text)',
           }}
-        >
-          <div
-            style={{
-              width: 30,
-              height: 30,
-              borderRadius: 8,
-              background: 'var(--accent-soft)',
-              border: '1px solid rgba(99, 102, 241, 0.28)',
-              display: 'grid',
-              placeItems: 'center',
-              flexShrink: 0,
-            }}
-          >
-            <Sparkles size={15} color="var(--accent-text)" />
-          </div>
-          <input
-            value={quickPrompt}
-            onChange={(e) => setQuickPrompt(e.target.value)}
-            placeholder="Command MailMind AI: 'Triage unread mail', 'Draft pending replies', 'Archive promotions', or 'Show analytics'..."
-            style={{
-              flex: 1,
-              border: 'none',
-              background: 'transparent',
-              fontSize: 13.5,
-              color: 'var(--text)',
-            }}
-          />
-          <Button size="sm" variant="primary" type="submit" disabled={!quickPrompt.trim()}>
-            Run Command <ArrowRight size={13} />
-          </Button>
-        </form>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap', marginTop: 9 }}>
-          <span style={{ fontSize: 11, fontFamily: 'var(--font-mono)', color: 'var(--text-faint)', marginRight: 2 }}>
-            QUICK RUN:
-          </span>
-          {[
-            'Triage urgent mail',
-            'Find emails needing reply',
-            'Archive all promotions',
-            'Show sender analytics',
-          ].map((chip) => (
-            <button
-              key={chip}
-              type="button"
-              onClick={() => onAskCopilot(chip)}
-              className="mm-row-hover"
-              style={{
-                fontSize: 11.5,
-                padding: '3px 10px',
-                borderRadius: 999,
-                border: '1px solid var(--line)',
-                background: 'var(--surface)',
-                color: 'var(--text-secondary)',
-                cursor: 'pointer',
-              }}
-            >
-              {chip}
-            </button>
-          ))}
-        </div>
-      </motion.div>
+        />
+        <Button size="sm" variant="primary" type="submit" disabled={!quickPrompt.trim()}>
+          Run <UiIcon name="arrow-right" size={12} />
+        </Button>
+      </form>
 
       {/* Executive KPI Grid */}
       <div
         style={{
           display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-          gap: 14,
-          marginBottom: 22,
+          gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+          gap: 12,
+          marginBottom: 18,
         }}
       >
         {[
           {
             label: 'Critical Emails',
             value: criticalCount,
-            note: 'Immediate escalation',
+            note: 'Immediate review',
             page: 'inbox' as Page,
-            icon: CircleAlert,
-            accentColor: 'var(--critical)',
-            softBg: 'var(--critical-soft)',
+            icon: 'alert' as UiIconName,
+            color: criticalCount > 0 ? 'var(--critical)' : 'var(--text-faint)',
           },
           {
             label: 'Unread Priority',
             value: unreadImportant,
             note: 'Critical & high unread',
             page: 'inbox' as Page,
-            icon: MailOpen,
-            accentColor: 'var(--high)',
-            softBg: 'var(--high-soft)',
+            icon: 'mail-open' as UiIconName,
+            color: unreadImportant > 0 ? 'var(--high)' : 'var(--text-faint)',
           },
           {
-            label: 'Open Action Items',
+            label: 'Open Tasks',
             value: pendingTasks.length,
-            note: 'Pending extracted tasks',
+            note: 'Action items pending',
             page: 'tasks' as Page,
-            icon: CheckCircle2,
-            accentColor: 'var(--accent-text)',
-            softBg: 'var(--accent-soft)',
+            icon: 'tasks' as UiIconName,
+            color: 'var(--text-faint)',
           },
           {
-            label: 'Upcoming Schedule',
+            label: 'Calendar Events',
             value: upcomingEventsCount,
-            note: 'Synced calendar events',
+            note: 'Upcoming schedule',
             page: 'calendar' as Page,
-            icon: CalendarDays,
-            accentColor: 'var(--success)',
-            softBg: 'var(--success-soft)',
+            icon: 'calendar' as UiIconName,
+            color: 'var(--text-faint)',
           },
-        ].map((stat, idx) => (
-          <motion.button
+        ].map((stat) => (
+          <button
             key={stat.label}
             type="button"
             className="mm-kpi-card"
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.26, delay: idx * 0.04 }}
             onClick={() => navigate(stat.page)}
           >
-            <div
-              aria-hidden="true"
-              style={{
-                position: 'absolute',
-                top: -28,
-                right: -28,
-                width: 96,
-                height: 96,
-                borderRadius: '50%',
-                background: stat.softBg,
-                filter: 'blur(22px)',
-                pointerEvents: 'none',
-              }}
-            />
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 12 }}>
-              <span style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--text-muted)' }}>{stat.label}</span>
-              <span
-                style={{
-                  width: 30,
-                  height: 30,
-                  borderRadius: 8,
-                  background: stat.softBg,
-                  color: stat.accentColor,
-                  display: 'grid',
-                  placeItems: 'center',
-                }}
-              >
-                <stat.icon size={15} />
-              </span>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>
+              <span style={{ fontSize: 12.5, fontWeight: 500, color: 'var(--text-muted)' }}>{stat.label}</span>
+              <UiIcon name={stat.icon} size={14} color={stat.color} />
             </div>
             <div
               style={{
                 fontFamily: 'var(--font-display)',
-                fontSize: 32,
-                fontWeight: 700,
+                fontSize: 28,
+                fontWeight: 600,
                 letterSpacing: '-0.03em',
                 fontVariantNumeric: 'tabular-nums',
                 color: 'var(--text)',
@@ -715,29 +572,29 @@ function Overview({
             >
               {stat.value}
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 8 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 }}>
               <span style={{ fontSize: 12, color: 'var(--text-muted)' }}>{stat.note}</span>
-              <ChevronRight size={13} color="var(--text-faint)" />
+              <UiIcon name="chevron-right" size={12} color="var(--text-faint)" />
             </div>
-          </motion.button>
+          </button>
         ))}
       </div>
 
       {/* Main Grid */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 18, marginBottom: 22 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: 16, marginBottom: 18 }}>
         {/* Priorities */}
         <section className="card" style={{ padding: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
             <div>
-              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 700 }}>Top Priorities</h2>
+              <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 600 }}>Top Priorities</h2>
               <p style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>Open tasks ranked by urgency</p>
             </div>
             <Button size="sm" variant="quiet" onClick={() => navigate('tasks')}>
-              All tasks <ArrowRight size={13} />
+              View all <UiIcon name="arrow-right" size={12} />
             </Button>
           </div>
           {pendingTasks.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {pendingTasks.slice(0, 5).map((task) => (
                 <div
                   key={task.id}
@@ -746,8 +603,8 @@ function Overview({
                     display: 'flex',
                     alignItems: 'center',
                     gap: 10,
-                    padding: '10px 12px',
-                    borderRadius: 10,
+                    padding: '9px 11px',
+                    borderRadius: 6,
                     border: '1px solid var(--line)',
                     background: 'var(--bg-subtle)',
                   }}
@@ -757,26 +614,26 @@ function Overview({
                     onClick={() => onToggleTask(task.id)}
                     aria-label="Toggle task"
                     style={{
-                      width: 20,
-                      height: 20,
-                      borderRadius: 6,
+                      width: 18,
+                      height: 18,
+                      borderRadius: 4,
                       border: '1.5px solid var(--line-strong)',
                       background: task.completed ? 'var(--accent)' : 'var(--surface)',
-                      color: '#fff',
+                      color: 'var(--accent-ink)',
                       display: 'grid',
                       placeItems: 'center',
                       cursor: 'pointer',
                       flexShrink: 0,
                     }}
                   >
-                    {task.completed && <Check size={12} />}
+                    {task.completed && <UiIcon name="check" size={11} />}
                   </button>
                   <button
                     type="button"
                     onClick={() => (task.sourceId ? openMail(task.sourceId) : navigate('tasks'))}
                     style={{ flex: 1, textAlign: 'left', background: 'none', border: 'none', cursor: 'pointer', minWidth: 0 }}
                   >
-                    <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {task.title}
                     </div>
                     <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
@@ -794,53 +651,54 @@ function Overview({
           )}
         </section>
 
-        {/* AI Executive Briefing Card */}
-        <motion.aside
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.12 }}
-          className="card-executive"
-          style={{ padding: 22, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 16 }}
+        {/* Executive Briefing Card */}
+        <aside
+          className="card"
+          style={{ padding: 20, display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: 16 }}
         >
           <div>
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 12 }}>
-              <Badge tone="accent">
-                <span className="live-dot" style={{ width: 6, height: 6 }} /> LIVE BRIEFING
-              </Badge>
-              <Sparkles size={15} color="var(--accent-text)" />
+              <Badge>DAILY BRIEFING</Badge>
+              <UiIcon name="briefings" size={14} color="var(--text-faint)" />
             </div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 19, fontWeight: 700, marginBottom: 8, color: 'var(--text)', letterSpacing: '-0.02em' }}>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 17, fontWeight: 600, marginBottom: 8, color: 'var(--text)', letterSpacing: '-0.015em' }}>
               {briefing?.title || 'Your day, distilled.'}
             </h2>
-            <p style={{ fontSize: 13.5, color: 'var(--text-secondary)', lineHeight: 1.65 }}>
+            <p style={{ fontSize: 13, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
               {briefing?.executive_summary || 'Sync your inbox to generate your personalized executive briefing.'}
             </p>
           </div>
-          <div style={{ borderTop: '1px solid var(--line)', paddingTop: 14, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+          <div style={{ borderTop: '1px solid var(--line)', paddingTop: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
             <span style={{ fontSize: 12, color: 'var(--text-muted)', fontFamily: 'var(--font-mono)', fontVariantNumeric: 'tabular-nums' }}>
               {briefing?.waiting_on_responses?.length || 0} awaiting · {briefing?.upcoming_deadlines?.length || 0} deadlines
             </span>
             <Button size="sm" variant="primary" onClick={() => navigate('briefings')}>
-              Full Briefing <ArrowRight size={13} />
+              Full Briefing <UiIcon name="arrow-right" size={12} />
             </Button>
           </div>
-        </motion.aside>
+        </aside>
       </div>
 
       {/* Upcoming Deadlines & Waiting Responses */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 18, marginBottom: 22 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: 16, marginBottom: 18 }}>
         <section className="card" style={{ padding: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 700 }}>Upcoming Deadlines</h2>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 14.5, fontWeight: 600 }}>Upcoming Deadlines</h2>
             <Badge>{briefing?.upcoming_deadlines?.length || 0}</Badge>
           </div>
           {briefing?.upcoming_deadlines?.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {briefing.upcoming_deadlines.slice(0, 4).map((d: any, i: number) => (
-                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: 6, background: 'var(--bg)', border: '1px solid var(--line)', fontSize: 13 }}>
-                  <span style={{ fontWeight: 500, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '65%' }}>{d.title}</span>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--accent-text)' }}>{d.due}</span>
-                </div>
+                <button
+                  key={i}
+                  type="button"
+                  className="mm-row-hover"
+                  onClick={() => navigate('tasks')}
+                  style={{ width: '100%', textAlign: 'left', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: 6, background: 'var(--bg-subtle)', border: '1px solid var(--line)', fontSize: 13, cursor: 'pointer' }}
+                >
+                  <span style={{ fontWeight: 500, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '65%' }}>{d.title}</span>
+                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--text-muted)' }}>{d.due}</span>
+                </button>
               ))}
             </div>
           ) : (
@@ -850,19 +708,25 @@ function Overview({
 
         <section className="card" style={{ padding: 20 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 700 }}>Waiting on Response</h2>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 14.5, fontWeight: 600 }}>Waiting on Response</h2>
             <Badge>{briefing?.waiting_on_responses?.length || 0}</Badge>
           </div>
           {briefing?.waiting_on_responses?.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {briefing.waiting_on_responses.slice(0, 4).map((w: any, i: number) => (
-                <div key={i} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: 6, background: 'var(--bg)', border: '1px solid var(--line)', fontSize: 13 }}>
+                <button
+                  key={i}
+                  type="button"
+                  className="mm-row-hover"
+                  onClick={() => navigate('inbox')}
+                  style={{ width: '100%', textAlign: 'left', display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 10px', borderRadius: 6, background: 'var(--bg-subtle)', border: '1px solid var(--line)', fontSize: 13, cursor: 'pointer' }}
+                >
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{w.subject}</div>
+                    <div style={{ fontWeight: 600, color: 'var(--text)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{w.subject}</div>
                     <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>{w.from || w.sender}</div>
                   </div>
                   <Badge tone="warning">{w.status || 'Pending'}</Badge>
-                </div>
+                </button>
               ))}
             </div>
           ) : (
@@ -875,11 +739,11 @@ function Overview({
       <section className="card" style={{ padding: 20 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 14 }}>
           <div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 700 }}>Recent Triaged Mail</h2>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 600 }}>Recent Triaged Mail</h2>
             <p style={{ fontSize: 12.5, color: 'var(--text-muted)' }}>Classified and prioritized from your inbox</p>
           </div>
           <Button size="sm" variant="quiet" onClick={() => navigate('inbox')}>
-            Open Inbox <ArrowRight size={13} />
+            Open Inbox <UiIcon name="arrow-right" size={12} />
           </Button>
         </div>
 
@@ -895,10 +759,10 @@ function Overview({
                   display: 'flex',
                   alignItems: 'center',
                   gap: 12,
-                  padding: '10px 10px',
+                  padding: '9px 10px',
                   border: 'none',
                   borderBottom: '1px solid var(--line)',
-                  borderRadius: 8,
+                  borderRadius: 6,
                   background: 'transparent',
                   cursor: 'pointer',
                   textAlign: 'left',
@@ -908,10 +772,10 @@ function Overview({
                 <span className="avatar">{mail.initials}</span>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                    <strong style={{ fontSize: 13.5, fontWeight: mail.unread ? 700 : 500, color: 'var(--text)' }}>{mail.sender}</strong>
-                    {mail.unread && <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--accent)' }} />}
+                    <strong style={{ fontSize: 13, fontWeight: mail.unread ? 600 : 500, color: 'var(--text)' }}>{mail.sender}</strong>
+                    {mail.unread && <span style={{ width: 6, height: 6, borderRadius: '50%', background: 'var(--medium)' }} />}
                   </div>
-                  <div style={{ fontSize: 13, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                  <div style={{ fontSize: 12.5, color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {mail.subject}
                   </div>
                 </div>
@@ -920,13 +784,13 @@ function Overview({
                 <span style={{ fontSize: 12, color: 'var(--text-faint)', fontFamily: 'var(--font-mono)', minWidth: 62, textAlign: 'right' }}>
                   {mail.time}
                 </span>
-                <ChevronRight size={14} color="var(--text-faint)" />
+                <UiIcon name="chevron-right" size={13} color="var(--text-faint)" />
               </button>
             ))}
           </div>
         ) : (
           <div style={{ padding: '24px 12px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 13 }}>
-            No emails synced yet. Click <strong>Sync Workspace</strong> to fetch messages.
+            No emails synced yet. Click <strong>Sync</strong> to fetch messages.
           </div>
         )}
       </section>
@@ -1119,7 +983,9 @@ function InboxPage({
         <div style={{ padding: 12, borderBottom: '1px solid var(--line)', display: 'flex', flexDirection: 'column', gap: 8 }}>
           <div style={{ display: 'flex', gap: 8 }}>
             <div style={{ position: 'relative', flex: 1 }}>
-              <Search size={14} style={{ position: 'absolute', left: 10, top: 12, color: 'var(--text-faint)' }} />
+              <span style={{ position: 'absolute', left: 10, top: 10, color: 'var(--text-faint)', display: 'grid', placeItems: 'center' }}>
+                <UiIcon name="search" size={14} />
+              </span>
               <Input
                 aria-label="Search inbox"
                 placeholder="Search mail…"
@@ -1169,7 +1035,7 @@ function InboxPage({
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: 12, color: 'var(--text-muted)' }}>
             <span>{filtered.length} messages</span>
             <Button size="sm" variant="quiet" onClick={onSync} disabled={isSyncing}>
-              <RefreshCw size={12} className={isSyncing ? 'sync-spinning' : ''} />
+              <UiIcon name="sync" size={12} className={isSyncing ? 'sync-spinning' : ''} />
               {isSyncing ? 'Syncing…' : 'Sync'}
             </Button>
           </div>
@@ -1237,7 +1103,7 @@ function InboxPage({
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 6 }}>
                     <Badge>{mail.category}</Badge>
                     <PriorityMark priority={mail.priority} />
-                    {mail.starred && <Star size={12} fill="#F59E0B" color="#F59E0B" />}
+                    {mail.starred && <UiIcon name="star-filled" size={12} color="#F59E0B" />}
                   </div>
                 </div>
               </div>
@@ -1276,7 +1142,7 @@ function InboxPage({
                     )
                   }
                 >
-                  {selected.archived ? <ArchiveRestore size={16} /> : <Archive size={16} />}
+                  <UiIcon name={selected.archived ? 'archive-restore' : 'archive'} size={15} />
                 </IconButton>
                 <IconButton
                   label={selected.unread ? 'Mark read' : 'Mark unread'}
@@ -1288,16 +1154,16 @@ function InboxPage({
                     )
                   }
                 >
-                  <MailOpen size={16} />
+                  <UiIcon name="mail-open" size={15} />
                 </IconButton>
                 <IconButton
                   label={selected.starred ? 'Unstar' : 'Star'}
                   onClick={() => handlePatchEmail(selected.id, { is_starred: !selected.starred })}
                 >
-                  <Star size={16} fill={selected.starred ? '#F59E0B' : 'none'} color={selected.starred ? '#F59E0B' : 'currentColor'} />
+                  <UiIcon name={selected.starred ? 'star-filled' : 'star'} size={15} color={selected.starred ? '#F59E0B' : 'currentColor'} />
                 </IconButton>
                 <IconButton label="Delete email" onClick={() => handleDeleteEmail(selected.id)}>
-                  <Trash2 size={16} />
+                  <UiIcon name="trash" size={15} />
                 </IconButton>
               </div>
 
@@ -1324,11 +1190,11 @@ function InboxPage({
                   <option value="low">Low</option>
                 </Select>
                 <IconButton
-                  label={showIntelligence ? 'Hide AI Panel' : 'Show AI Panel'}
+                  label={showIntelligence ? 'Hide Inspector' : 'Show Inspector'}
                   active={showIntelligence}
                   onClick={() => setShowIntelligence((v) => !v)}
                 >
-                  <WandSparkles size={16} />
+                  <UiIcon name="briefings" size={15} />
                 </IconButton>
               </div>
             </div>
@@ -1409,7 +1275,7 @@ function InboxPage({
 
               <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', paddingTop: 14, borderTop: '1px solid var(--line)' }}>
                 <Button variant="primary" onClick={() => setComposerOpen(true)}>
-                  <ArrowLeft size={14} /> Reply
+                  <UiIcon name="arrow-left" size={13} /> Reply
                 </Button>
                 <Button
                   variant="default"
@@ -1420,16 +1286,16 @@ function InboxPage({
                     })
                   }
                 >
-                  <ArrowRight size={14} /> Forward
+                  <UiIcon name="forward" size={13} /> Forward
                 </Button>
                 <Button variant="default" onClick={() => onCreateTaskFromMail(selected)}>
-                  <CheckCircle2 size={14} /> Turn into Task
+                  <UiIcon name="tasks" size={13} /> Turn into Task
                 </Button>
                 <Button variant="default" onClick={() => onScheduleMeetingFromMail(selected)}>
-                  <CalendarDays size={14} /> Schedule Meeting
+                  <UiIcon name="calendar" size={13} /> Schedule Meeting
                 </Button>
                 <Button variant="default" onClick={handleSummarizeThread} disabled={loadingThread}>
-                  <Sparkles size={14} /> {loadingThread ? 'Summarizing…' : 'Summarize Thread'}
+                  <UiIcon name="briefings" size={13} /> {loadingThread ? 'Summarizing…' : 'Summarize Thread'}
                 </Button>
               </div>
 
@@ -1460,7 +1326,7 @@ function InboxPage({
         ) : (
           <div style={{ padding: 36 }}>
             <EmptyState
-              icon={<Inbox size={22} />}
+              icon={<UiIcon name="inbox" size={20} />}
               title="No message selected"
               detail="Select an email from your inbox or click Sync to import your latest Gmail messages."
               action={<Button variant="primary" onClick={onSync}>Sync Gmail</Button>}
@@ -1469,16 +1335,16 @@ function InboxPage({
         )}
       </section>
 
-      {/* Right: AI Intelligence Inspector */}
+      {/* Right: Inspector */}
       {showIntelligence && selected && (
         <aside className="inbox-intel-pane">
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontWeight: 700, fontSize: 14 }}>
-              <WandSparkles size={15} color="var(--accent)" />
-              <span>AI Intelligence</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontWeight: 600, fontSize: 13.5 }}>
+              <UiIcon name="briefings" size={14} color="var(--text-muted)" />
+              <span>Message Analysis</span>
             </div>
             <Button size="sm" variant="quiet" onClick={handleReanalyze} disabled={reanalyzing}>
-              <RefreshCw size={12} className={reanalyzing ? 'sync-spinning' : ''} />
+              <UiIcon name="sync" size={12} className={reanalyzing ? 'sync-spinning' : ''} />
               {reanalyzing ? 'Running…' : 'Re-run'}
             </Button>
           </div>
@@ -1497,7 +1363,9 @@ function InboxPage({
                   Priority Rationale
                 </div>
                 <div style={{ display: 'flex', gap: 8, fontSize: 12.5, color: 'var(--text-secondary)' }}>
-                  <CircleAlert size={15} color="var(--accent)" style={{ flexShrink: 0, marginTop: 2 }} />
+                  <span style={{ flexShrink: 0, marginTop: 2 }}>
+                    <UiIcon name="alert" size={14} color="var(--text-muted)" />
+                  </span>
                   <span>{selected.priorityReason}</span>
                 </div>
               </div>
@@ -1654,12 +1522,17 @@ function ReplyComposer({
     }
     setIsSending(true)
     try {
-      await api.composeEmail({
-        to: mail.senderEmail,
-        subject: mail.subject.toLowerCase().startsWith('re:') ? mail.subject : `Re: ${mail.subject}`,
-        body: text,
-        thread_id: mail.gmailThreadId,
-      })
+      if (draftId) {
+        await api.updateDraft(draftId, { content: text })
+        await api.sendDraft(draftId, false)
+      } else {
+        await api.composeEmail({
+          to: mail.senderEmail,
+          subject: mail.subject.toLowerCase().startsWith('re:') ? mail.subject : `Re: ${mail.subject}`,
+          body: text,
+          thread_id: mail.gmailThreadId,
+        })
+      }
       toast(`Reply sent to ${mail.senderEmail}`)
       await onRefreshAll()
       onClose()
@@ -1671,15 +1544,15 @@ function ReplyComposer({
   }
 
   return (
-    <div className="card" style={{ marginTop: 20, padding: 16, borderColor: 'var(--accent)' }}>
+    <div className="card" style={{ marginTop: 20, padding: 16, borderColor: 'var(--line-strong)' }}>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <PenLine size={15} color="var(--accent)" />
+          <UiIcon name="edit" size={14} color="var(--text-muted)" />
           <strong style={{ fontSize: 13.5 }}>Reply to {mail.sender}</strong>
-          <Badge tone="accent">{mail.senderEmail}</Badge>
+          <Badge>{mail.senderEmail}</Badge>
         </div>
         <IconButton label="Close composer" onClick={onClose}>
-          <X size={15} />
+          <UiIcon name="close" size={14} />
         </IconButton>
       </div>
 
@@ -1696,14 +1569,14 @@ function ReplyComposer({
           style={{ flex: 1, minWidth: 200, height: 30, fontSize: 12 }}
         />
         <Button size="sm" variant="default" onClick={handleGenerate} disabled={isGenerating}>
-          <WandSparkles size={13} />
-          {isGenerating ? 'Generating…' : 'Draft with AI'}
+          <UiIcon name="drafts" size={12} />
+          {isGenerating ? 'Generating…' : 'Draft Reply'}
         </Button>
       </div>
 
       <Textarea
         rows={5}
-        placeholder="Write your reply or click 'Draft with AI'…"
+        placeholder="Write your reply or click 'Draft Reply'…"
         value={text}
         onChange={(e) => setText(e.target.value)}
       />
@@ -1711,13 +1584,13 @@ function ReplyComposer({
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 10, flexWrap: 'wrap', gap: 8 }}>
         <div style={{ display: 'flex', gap: 8 }}>
           <Button size="sm" variant="primary" onClick={handleSendNow} disabled={isSending}>
-            <Send size={13} /> {isSending ? 'Sending…' : 'Send Email'}
+            <UiIcon name="send" size={12} /> {isSending ? 'Sending…' : 'Send Email'}
           </Button>
           <Button size="sm" variant="default" onClick={handleSaveDraft}>
             Save Draft
           </Button>
         </div>
-        <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>Human-in-the-loop: only sends when you click Send</span>
+        <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>Only sends when you click Send</span>
       </div>
     </div>
   )
@@ -1752,7 +1625,7 @@ function TasksPage({
           <p>Create, edit, prioritize, and complete actions extracted from emails or created by you.</p>
         </div>
         <Button variant="primary" onClick={onAddTask}>
-          <Plus size={15} /> New Task
+          <UiIcon name="plus" size={14} /> New Task
         </Button>
       </div>
 
@@ -1783,19 +1656,19 @@ function TasksPage({
                 onClick={() => onToggleTask(task.id)}
                 aria-label="Toggle complete"
                 style={{
-                  width: 22,
-                  height: 22,
-                  borderRadius: 6,
+                  width: 20,
+                  height: 20,
+                  borderRadius: 5,
                   border: '1.5px solid var(--line-strong)',
                   background: task.completed ? 'var(--accent)' : 'var(--surface)',
-                  color: '#fff',
+                  color: 'var(--accent-ink)',
                   display: 'grid',
                   placeItems: 'center',
                   cursor: 'pointer',
                   flexShrink: 0,
                 }}
               >
-                {task.completed && <Check size={13} />}
+                {task.completed && <UiIcon name="check" size={12} />}
               </button>
 
               <div style={{ flex: 1, minWidth: 0 }}>
@@ -1818,7 +1691,7 @@ function TasksPage({
                   )}
                   {task.due && (
                     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-                      <Clock3 size={11} /> {task.due}
+                      <UiIcon name="clock" size={11} /> {task.due}
                     </span>
                   )}
                   <Badge tone={task.isInferredDue ? 'warning' : 'accent'}>
@@ -1832,14 +1705,14 @@ function TasksPage({
               <div style={{ display: 'flex', gap: 4 }}>
                 {task.sourceId && (
                   <IconButton label="Open source email" onClick={() => openMail(task.sourceId)}>
-                    <Mail size={15} />
+                    <UiIcon name="mail" size={14} />
                   </IconButton>
                 )}
                 <IconButton label="Edit task" onClick={() => onEditTask(task)}>
-                  <Edit3 size={15} />
+                  <UiIcon name="edit" size={14} />
                 </IconButton>
                 <IconButton label="Delete task" onClick={() => onDeleteTask(task.id)}>
-                  <Trash2 size={15} />
+                  <UiIcon name="trash" size={14} />
                 </IconButton>
               </div>
             </div>
@@ -1847,10 +1720,10 @@ function TasksPage({
         </div>
       ) : (
         <EmptyState
-          icon={<CheckCircle2 size={22} />}
+          icon={<UiIcon name="tasks" size={20} />}
           title="No tasks in this view"
-          detail="Create a task manually, ask the AI Agent to extract tasks, or switch tabs."
-          action={<Button variant="primary" onClick={onAddTask}><Plus size={14} /> Add Task</Button>}
+          detail="Create a task manually, ask Assistant to extract tasks, or switch tabs."
+          action={<Button variant="primary" onClick={onAddTask}><UiIcon name="plus" size={13} /> Add Task</Button>}
         />
       )}
     </div>
@@ -1891,11 +1764,11 @@ function CalendarPage({
         </div>
         <div style={{ display: 'flex', gap: 8 }}>
           <Button variant="default" onClick={onSync} disabled={isSyncing}>
-            <RefreshCw size={14} className={isSyncing ? 'sync-spinning' : ''} />
+            <UiIcon name="sync" size={13} className={isSyncing ? 'sync-spinning' : ''} />
             {isSyncing ? 'Syncing…' : 'Sync Calendar'}
           </Button>
           <Button variant="primary" onClick={onNewMeeting}>
-            <Plus size={15} /> Schedule Event
+            <UiIcon name="plus" size={14} /> Schedule Event
           </Button>
         </div>
       </div>
@@ -1906,7 +1779,7 @@ function CalendarPage({
           style={{
             padding: 16,
             marginBottom: 18,
-            borderColor: 'rgba(230, 107, 78, 0.45)',
+            borderColor: 'rgba(239, 68, 68, 0.35)',
             background: 'var(--danger-soft)',
             display: 'flex',
             flexWrap: 'wrap',
@@ -1930,12 +1803,12 @@ function CalendarPage({
                 variant="primary"
                 onClick={() => window.open(activationUrl, '_blank', 'noreferrer')}
               >
-                <ExternalLink size={13} /> Enable Calendar API
+                <UiIcon name="external-link" size={12} /> Enable Calendar API
               </Button>
             )}
             {onConnectGoogle && (
               <Button size="sm" variant="default" onClick={onConnectGoogle}>
-                <Link2 size={13} /> Reconnect Google
+                <UiIcon name="link" size={12} /> Reconnect Google
               </Button>
             )}
           </div>
@@ -1994,19 +1867,19 @@ function CalendarPage({
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   {evt.hangoutLink && (
                     <Button size="sm" variant="primary" onClick={() => window.open(evt.hangoutLink, '_blank')}>
-                      <Video size={13} /> Join Meet
+                      <UiIcon name="video" size={12} /> Join Meet
                     </Button>
                   )}
                   {evt.htmlLink && (
                     <Button size="sm" variant="default" onClick={() => window.open(evt.htmlLink, '_blank')}>
-                      <ExternalLink size={13} /> Google
+                      <UiIcon name="external-link" size={12} /> Google
                     </Button>
                   )}
                   <IconButton label="Edit event" onClick={() => onEditEvent(evt)}>
-                    <Edit3 size={15} />
+                    <UiIcon name="edit" size={14} />
                   </IconButton>
                   <IconButton label="Delete event" onClick={() => onDeleteEvent(evt.id)}>
-                    <Trash2 size={15} />
+                    <UiIcon name="trash" size={14} />
                   </IconButton>
                 </div>
               </div>
@@ -2015,10 +1888,10 @@ function CalendarPage({
         </div>
       ) : (
         <EmptyState
-          icon={<CalendarDays size={22} />}
+          icon={<UiIcon name="calendar" size={20} />}
           title="No scheduled events"
           detail="Your calendar is clear. Schedule a meeting or sync your Google Calendar."
-          action={<Button variant="primary" onClick={onNewMeeting}><Plus size={14} /> Schedule Event</Button>}
+          action={<Button variant="primary" onClick={onNewMeeting}><UiIcon name="plus" size={13} /> Schedule Event</Button>}
         />
       )}
     </div>
@@ -2073,13 +1946,13 @@ function BriefingPage({
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <Button variant="default" onClick={handleCopyMd}>
-            <Copy size={14} /> Copy Markdown
+            <UiIcon name="copy" size={13} /> Copy Markdown
           </Button>
           <Button variant="default" onClick={handleDownloadMd}>
-            <Download size={14} /> Export .md
+            <UiIcon name="download" size={13} /> Export .md
           </Button>
           <Button variant="primary" onClick={onRefresh} disabled={isRefreshing}>
-            <RefreshCw size={14} className={isRefreshing ? 'sync-spinning' : ''} />
+            <UiIcon name="sync" size={13} className={isRefreshing ? 'sync-spinning' : ''} />
             {isRefreshing ? 'Regenerating…' : 'Refresh Briefing'}
           </Button>
         </div>
@@ -2130,7 +2003,7 @@ function BriefingPage({
                       <div style={{ fontWeight: 600, fontSize: 13.5 }}>{item.title}</div>
                       <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>Due: {item.due || 'Pending'}</div>
                     </div>
-                    <Button size="sm" variant="quiet" onClick={() => navigate('tasks')}>View <ArrowRight size={13} /></Button>
+                    <Button size="sm" variant="quiet" onClick={() => navigate('tasks')}>View <UiIcon name="arrow-right" size={12} /></Button>
                   </div>
                 ))}
               </div>
@@ -2151,7 +2024,7 @@ function BriefingPage({
                       <div style={{ fontWeight: 600, fontSize: 13.5 }}>{item.subject}</div>
                       <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>From: {item.from || item.sender} · {item.status}</div>
                     </div>
-                    <Button size="sm" variant="quiet" onClick={() => navigate('inbox')}>Reply <ArrowRight size={13} /></Button>
+                    <Button size="sm" variant="quiet" onClick={() => navigate('inbox')}>Reply <UiIcon name="arrow-right" size={12} /></Button>
                   </div>
                 ))}
               </div>
@@ -2172,7 +2045,7 @@ function BriefingPage({
             ))}
           </div>
           <div style={{ fontSize: 12, color: 'var(--text-muted)', display: 'flex', gap: 8, lineHeight: 1.5 }}>
-            <ShieldCheck size={16} color="var(--success)" style={{ flexShrink: 0 }} />
+            <UiIcon name="shield" size={15} color="var(--success)" />
             <span>Insights are synthesized strictly from your indexed emails and tasks.</span>
           </div>
         </aside>
@@ -2225,22 +2098,24 @@ function DraftsPage({
                 <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                   {!draft.is_sent && (
                     <Button size="sm" variant="primary" onClick={() => onSendDraft(draft.id, false)}>
-                      <Send size={13} /> Send Now
+                      <UiIcon name="send" size={12} /> Send Now
                     </Button>
                   )}
                   <Button size="sm" variant="default" onClick={() => onEditDraft(draft)}>
-                    <Edit3 size={13} /> Edit
+                    <UiIcon name="edit" size={12} /> Edit
                   </Button>
-                  <Button size="sm" variant="quiet" onClick={() => openMail(draft.email_id)}>
-                    Thread
-                  </Button>
+                  {draft.email_id && (
+                    <Button size="sm" variant="quiet" onClick={() => openMail(draft.email_id)}>
+                      Thread
+                    </Button>
+                  )}
                   <IconButton label="Delete draft" onClick={() => onDeleteDraft(draft.id)}>
-                    <Trash2 size={15} />
+                    <UiIcon name="trash" size={14} />
                   </IconButton>
                 </div>
               </div>
 
-              <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap', background: 'var(--bg)', padding: 12, borderRadius: 8 }}>
+              <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap', background: 'var(--bg-subtle)', padding: 12, borderRadius: 6 }}>
                 {draft.content}
               </div>
             </div>
@@ -2248,9 +2123,9 @@ function DraftsPage({
         </div>
       ) : (
         <EmptyState
-          icon={<FileText size={22} />}
+          icon={<UiIcon name="drafts" size={20} />}
           title="No drafts saved"
-          detail="Generate a reply from any email in your Smart Inbox or ask the AI Agent to prepare a draft."
+          detail="Generate a reply from any email in your Inbox or ask Assistant to prepare a draft."
         />
       )}
     </div>
@@ -2328,18 +2203,20 @@ function SettingsPage({
 
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
             <Button variant="primary" onClick={onConnectGoogle}>
-              <Link2 size={14} /> {integrations?.gmail_connected ? 'Reconnect / Switch Gmail' : 'Connect Gmail Account'}
-            </Button>
-            <Button variant="default" onClick={onSyncGmail} disabled={isSyncing}>
-              <RefreshCw size={14} className={isSyncing ? 'sync-spinning' : ''} /> Sync Mail
-            </Button>
-            <Button variant="default" onClick={onSyncCalendar} disabled={isSyncing}>
-              <CalendarDays size={14} /> Sync Calendar
+              <UiIcon name="link" size={13} /> {integrations?.gmail_connected ? 'Reconnect Google' : 'Connect Gmail'}
             </Button>
             {integrations?.gmail_connected && (
-              <Button variant="danger" onClick={onDisconnectGmail}>
-                Disconnect
-              </Button>
+              <>
+                <Button variant="default" onClick={onSyncGmail} disabled={isSyncing}>
+                  <UiIcon name="sync" size={13} className={isSyncing ? 'sync-spinning' : ''} /> Sync Mail
+                </Button>
+                <Button variant="default" onClick={onSyncCalendar} disabled={isSyncing}>
+                  <UiIcon name="calendar" size={13} /> Sync Calendar
+                </Button>
+                <Button variant="danger" onClick={onDisconnectGmail}>
+                  Disconnect
+                </Button>
+              </>
             )}
           </div>
 
@@ -2348,7 +2225,7 @@ function SettingsPage({
               Signed in as {settingsData?.user.email}
             </div>
             <Button size="sm" variant="danger" onClick={onLogout}>
-              <LogOut size={13} /> Sign Out
+              <UiIcon name="logout" size={12} /> Sign Out
             </Button>
           </div>
         </section>
@@ -2356,23 +2233,23 @@ function SettingsPage({
         {/* AI & Workspace Preferences */}
         <section className="card" style={{ padding: 22 }}>
           <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 700, marginBottom: 4 }}>
-            AI & Automation Preferences
+            AI & Workspace Preferences
           </h2>
           <p style={{ fontSize: 13, color: 'var(--text-muted)', marginBottom: 12 }}>
-            Saved automatically to your user profile.
+            Saved automatically to your account.
           </p>
 
           {prefs && (
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <Switch
-                label="Confirm before sending email via AI Agent"
-                description="Require one-click confirmation card before external emails are sent"
+                label="Confirm before sending email via Assistant"
+                description="Require a confirmation card before external emails are sent"
                 checked={prefs.confirm_before_send}
                 onChange={(v) => onUpdateSettings({ confirm_before_send: v })}
               />
               <Switch
-                label="Midnight Ink (Dark) Theme"
-                description="Toggle between Midnight Ink dark mode and Warm Paper editorial mode"
+                label="Dark appearance"
+                description="Switch between Obsidian Dark and Clean Light workspace modes"
                 checked={prefs.theme !== 'light'}
                 onChange={(v) => onUpdateSettings({ theme: v ? 'dark' : 'light' })}
               />
@@ -2428,18 +2305,6 @@ function SettingsPage({
           )}
         </section>
       </div>
-
-      <section className="card" style={{ padding: 22, marginTop: 18 }}>
-        <div style={{ marginBottom: 14 }}>
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 16, fontWeight: 700 }}>
-            MailMind Brand Identity & Design Tokens
-          </h2>
-          <p style={{ fontSize: 13, color: 'var(--text-muted)' }}>
-            Official M-envelope logo variations, MailMind AI assistant mascot, app icons, typography, and color palette.
-          </p>
-        </div>
-        <BrandGuidelinesPanel compact />
-      </section>
     </div>
   )
 }
@@ -2468,8 +2333,11 @@ function TaskModal({
     e.preventDefault()
     if (!title.trim()) return
     setSaving(true)
-    await onSave({ title, description, due_date_str: due, priority, source_email_id: prefill?.source_email_id })
-    setSaving(false)
+    try {
+      await onSave({ title, description, due_date_str: due, priority, source_email_id: prefill?.source_email_id })
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -2542,19 +2410,22 @@ function EventModal({
     e.preventDefault()
     if (!title.trim()) return
     setSaving(true)
-    const attendees = attendeesStr
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean)
-    await onSave({
-      title,
-      start_time: new Date(start).toISOString(),
-      end_time: new Date(end).toISOString(),
-      description: desc,
-      location,
-      attendees,
-    })
-    setSaving(false)
+    try {
+      const attendees = attendeesStr
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean)
+      await onSave({
+        title,
+        start_time: new Date(start).toISOString(),
+        end_time: new Date(end).toISOString(),
+        description: desc,
+        location,
+        attendees,
+      })
+    } finally {
+      setSaving(false)
+    }
   }
 
   return (
@@ -2632,8 +2503,11 @@ function DraftEditModal({
         onSubmit={async (e) => {
           e.preventDefault()
           setSaving(true)
-          await onSave(subject, content)
-          setSaving(false)
+          try {
+            await onSave(subject, content)
+          } finally {
+            setSaving(false)
+          }
         }}
       >
         <div className="modal-body">
@@ -2646,10 +2520,10 @@ function DraftEditModal({
               <label style={{ fontSize: 12.5, fontWeight: 600 }}>Message Body</label>
               <div style={{ display: 'flex', gap: 4 }}>
                 <Button size="sm" type="button" variant="quiet" disabled={polishing} onClick={() => handlePolish('Make it concise and direct')}>
-                  <WandSparkles size={12} /> Shorten
+                  Shorten
                 </Button>
                 <Button size="sm" type="button" variant="quiet" disabled={polishing} onClick={() => handlePolish('Make it polished and executive-ready')}>
-                  <Sparkles size={12} /> Polish
+                  {polishing ? 'Refining…' : 'Refine'}
                 </Button>
               </div>
             </div>
@@ -2704,9 +2578,12 @@ function ComposeEmailModal({
           e.preventDefault()
           if (!to.trim() || !subject.trim() || !body.trim()) return
           setSending(true)
-          const ccList = cc.split(',').map((s) => s.trim()).filter(Boolean)
-          await onSend({ to: to.trim(), subject: subject.trim(), body, cc: ccList.length ? ccList : undefined })
-          setSending(false)
+          try {
+            const ccList = cc.split(',').map((s) => s.trim()).filter(Boolean)
+            await onSend({ to: to.trim(), subject: subject.trim(), body, cc: ccList.length ? ccList : undefined })
+          } finally {
+            setSending(false)
+          }
         }}
       >
         <div className="modal-body">
@@ -2729,10 +2606,10 @@ function ComposeEmailModal({
               <label style={{ fontSize: 12.5, fontWeight: 600 }}>Message</label>
               <div style={{ display: 'flex', gap: 4 }}>
                 <Button size="sm" type="button" variant="quiet" disabled={polishing || !body.trim()} onClick={() => handlePolish('Make it crisp and executive-ready')}>
-                  <Sparkles size={12} /> {polishing ? 'Polishing…' : 'Polish with AI'}
+                  {polishing ? 'Refining…' : 'Refine'}
                 </Button>
                 <Button size="sm" type="button" variant="quiet" disabled={polishing || !body.trim()} onClick={() => handlePolish('Make it shorter and more direct')}>
-                  <WandSparkles size={12} /> Shorten
+                  Shorten
                 </Button>
               </div>
             </div>
@@ -2742,7 +2619,7 @@ function ComposeEmailModal({
         <div className="modal-foot">
           <Button type="button" onClick={onClose}>Cancel</Button>
           <Button type="submit" variant="primary" disabled={sending}>
-            <Send size={14} /> {sending ? 'Sending…' : 'Send Email'}
+            <UiIcon name="send" size={13} /> {sending ? 'Sending…' : 'Send Email'}
           </Button>
         </div>
       </form>
@@ -2802,8 +2679,10 @@ function SearchModal({
     <Modal title="Search Workspace" onClose={onClose} maxWidth="580px">
       <div className="modal-body">
         <div style={{ position: 'relative' }}>
-          <Search size={15} style={{ position: 'absolute', left: 12, top: 12, color: 'var(--text-faint)' }} />
-          <Input autoFocus placeholder="Search emails, tasks, and calendar events…" value={query} onChange={(e) => setQuery(e.target.value)} style={{ paddingLeft: 34 }} />
+          <span style={{ position: 'absolute', left: 11, top: 10, color: 'var(--text-faint)', display: 'grid', placeItems: 'center' }}>
+            <UiIcon name="search" size={14} />
+          </span>
+          <Input autoFocus placeholder="Search emails, tasks, and calendar events…" value={query} onChange={(e) => setQuery(e.target.value)} style={{ paddingLeft: 32 }} />
         </div>
 
         <div style={{ maxHeight: 360, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -2814,17 +2693,18 @@ function SearchModal({
                 <button
                   key={m.id}
                   type="button"
+                  className="mm-row-hover"
                   onClick={() => {
                     openMail(m.id)
                     onClose()
                   }}
-                  style={{ width: '100%', textAlign: 'left', padding: '8px 10px', borderRadius: 8, border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
+                  style={{ width: '100%', textAlign: 'left', padding: '8px 10px', borderRadius: 6, border: 'none', background: 'transparent', cursor: 'pointer', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}
                 >
                   <div style={{ minWidth: 0 }}>
                     <div style={{ fontWeight: 600, fontSize: 13 }}>{m.subject}</div>
                     <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{m.sender}</div>
                   </div>
-                  <Command size={13} color="var(--text-faint)" />
+                  <UiIcon name="command" size={12} color="var(--text-faint)" />
                 </button>
               ))}
             </div>
@@ -3075,7 +2955,7 @@ export default function App() {
       await refreshAllData()
       setToastMessage(nextCompleted ? 'Task marked complete' : 'Task reopened')
     } catch (err: any) {
-      toastMessage && setToastMessage(err.message || 'Failed to update task')
+      setToastMessage(err.message || 'Failed to update task')
     }
   }
 
@@ -3221,6 +3101,7 @@ export default function App() {
   }
 
   const notifications = useMemo(() => {
+    if (settingsData?.preferences?.notifications_enabled === false) return []
     const items: { id: string; title: string; subtitle: string; targetPage: Page; mailId?: string }[] = []
     emails
       .filter((e) => e.priority === 'critical' && !e.archived)
@@ -3250,8 +3131,8 @@ export default function App() {
     return (
       <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: 'var(--bg)', color: 'var(--text-muted)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <RefreshCw size={18} className="sync-spinning" color="var(--accent)" />
-          <span>Loading MailMind workspace…</span>
+          <UiIcon name="sync" size={16} className="sync-spinning" />
+          <span>Loading workspace…</span>
         </div>
       </div>
     )
@@ -3555,7 +3436,7 @@ export default function App() {
 
       {toastMessage && (
         <div className="toast-banner">
-          <CheckCircle2 size={16} color="var(--success)" />
+          <UiIcon name="check" size={14} color="var(--success)" />
           <span>{toastMessage}</span>
         </div>
       )}

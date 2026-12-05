@@ -1,6 +1,5 @@
-import { Bot, Clock3, Cpu, Download, Mail, Sparkles, TrendingUp, Users } from 'lucide-react'
 import type { AnalyticsData } from '../types'
-import { Badge, Button, EmptyState } from './ui'
+import { Badge, Button, EmptyState, UiIcon } from './ui'
 
 interface AnalyticsViewProps {
   analytics: AnalyticsData | null
@@ -29,9 +28,9 @@ export function AnalyticsView({ analytics, onAskAgent }: AnalyticsViewProps) {
     return (
       <div className="page-container">
         <EmptyState
-          icon={<TrendingUp size={22} />}
+          icon={<UiIcon name="analytics" size={20} />}
           title="No analytics available yet"
-          detail="Sync your Gmail inbox to generate live intelligence metrics."
+          detail="Sync your Gmail inbox to generate workspace metrics."
         />
       </div>
     )
@@ -84,21 +83,21 @@ export function AnalyticsView({ analytics, onAskAgent }: AnalyticsViewProps) {
     <div className="page-container">
       <div className="page-header">
         <div>
-          <h1>Workspace Analytics</h1>
-          <p>Real-time telemetry computed directly from your synced emails, tasks, calendar, and AI logs.</p>
+          <h1>Analytics</h1>
+          <p>Live mailbox throughput, task completion, and processing telemetry.</p>
         </div>
         <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <Button variant="default" onClick={handleExportCsv}>
-            <Download size={14} /> Export CSV
+            <UiIcon name="download" size={14} /> Export CSV
           </Button>
           <Button variant="default" onClick={handleExportJson}>
-            <Download size={14} /> Export JSON
+            <UiIcon name="download" size={14} /> Export JSON
           </Button>
           <Button
             variant="primary"
             onClick={() => onAskAgent('Give me an executive breakdown of my email volume, top senders, unread backlog, and task velocity.')}
           >
-            <Bot size={15} /> Ask AI for Deep Insights
+            <UiIcon name="agent" size={14} /> Analyze with Assistant
           </Button>
         </div>
       </div>
@@ -108,66 +107,42 @@ export function AnalyticsView({ analytics, onAskAgent }: AnalyticsViewProps) {
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-          gap: 14,
-          marginBottom: 22,
+          gap: 12,
+          marginBottom: 20,
         }}
       >
         {[
           {
-            label: 'Total Emails Indexed',
+            label: 'Emails Indexed',
             value: analytics.total_emails_processed,
             sub: `${analytics.unread_count} unread · ${analytics.starred_count} starred`,
-            icon: Mail,
-            accentColor: 'var(--accent-text)',
-            softBg: 'var(--accent-soft)',
+            icon: 'mail' as const,
           },
           {
-            label: 'Task Completion Rate',
+            label: 'Task Completion',
             value: `${analytics.tasks_completion_rate}%`,
             sub: `${analytics.total_tasks_completed} of ${analytics.total_tasks_created} completed`,
-            icon: TrendingUp,
-            accentColor: 'var(--success)',
-            softBg: 'var(--success-soft)',
+            icon: 'tasks' as const,
           },
           {
-            label: 'Avg AI Processing',
+            label: 'Avg Processing Latency',
             value: analytics.avg_ai_latency_ms > 0 ? `${Math.round(analytics.avg_ai_latency_ms)} ms` : 'Ready',
-            sub: `${analytics.total_tokens_used.toLocaleString()} total tokens used`,
-            icon: Cpu,
-            accentColor: 'var(--medium)',
-            softBg: 'var(--medium-soft)',
+            sub: `${analytics.total_tokens_used.toLocaleString()} total tokens`,
+            icon: 'analytics' as const,
           },
           {
-            label: 'Est. Time Saved',
+            label: 'Estimated Time Saved',
             value: `${analytics.estimated_time_saved_minutes} min`,
-            sub: `${analytics.upcoming_events_count} calendar events tracked`,
-            icon: Clock3,
-            accentColor: 'var(--high)',
-            softBg: 'var(--high-soft)',
+            sub: `${analytics.upcoming_events_count} calendar events`,
+            icon: 'clock' as const,
           },
         ].map((kpi) => (
           <div key={kpi.label} className="mm-kpi-card" style={{ cursor: 'default' }}>
-            <div
-              aria-hidden="true"
-              style={{
-                position: 'absolute',
-                top: -28,
-                right: -28,
-                width: 90,
-                height: 90,
-                borderRadius: '50%',
-                background: kpi.softBg,
-                filter: 'blur(22px)',
-                pointerEvents: 'none',
-              }}
-            />
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'var(--text-muted)', fontSize: 12.5, fontWeight: 600 }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', color: 'var(--text-muted)', fontSize: 12.5, fontWeight: 500 }}>
               <span>{kpi.label}</span>
-              <span style={{ width: 30, height: 30, borderRadius: 8, background: kpi.softBg, color: kpi.accentColor, display: 'grid', placeItems: 'center' }}>
-                <kpi.icon size={15} />
-              </span>
+              <UiIcon name={kpi.icon} size={14} color="var(--text-faint)" />
             </div>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 700, letterSpacing: '-0.03em', fontVariantNumeric: 'tabular-nums', margin: '10px 0 6px' }}>
+            <div style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 600, letterSpacing: '-0.025em', fontVariantNumeric: 'tabular-nums', margin: '8px 0 4px' }}>
               {kpi.value}
             </div>
             <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>{kpi.sub}</div>
@@ -180,13 +155,12 @@ export function AnalyticsView({ analytics, onAskAgent }: AnalyticsViewProps) {
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-          gap: 18,
-          marginBottom: 20,
+          gap: 16,
+          marginBottom: 16,
         }}
       >
-        {/* Emails by Category */}
         <section className="card" style={{ padding: 20 }}>
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 700, marginBottom: 14 }}>
+          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 14.5, fontWeight: 600, marginBottom: 14 }}>
             Emails by Category
           </h2>
           {categoryEntries.length > 0 ? (
@@ -197,12 +171,12 @@ export function AnalyticsView({ analytics, onAskAgent }: AnalyticsViewProps) {
                     <span style={{ fontWeight: 500 }}>{cat}</span>
                     <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-muted)' }}>{count}</span>
                   </div>
-                  <div style={{ height: 8, borderRadius: 999, background: 'var(--bg-subtle)', overflow: 'hidden' }}>
+                  <div style={{ height: 6, borderRadius: 999, background: 'var(--bg-subtle)', overflow: 'hidden' }}>
                     <div
                       style={{
                         height: '100%',
                         width: `${Math.round((count / maxCat) * 100)}%`,
-                        background: 'linear-gradient(90deg, var(--accent) 0%, #818CF8 100%)',
+                        background: 'var(--text)',
                         borderRadius: 999,
                       }}
                     />
@@ -215,9 +189,8 @@ export function AnalyticsView({ analytics, onAskAgent }: AnalyticsViewProps) {
           )}
         </section>
 
-        {/* Emails by Priority */}
         <section className="card" style={{ padding: 20 }}>
-          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 700, marginBottom: 14 }}>
+          <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 14.5, fontWeight: 600, marginBottom: 14 }}>
             Priority Distribution
           </h2>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 11 }}>
@@ -227,12 +200,12 @@ export function AnalyticsView({ analytics, onAskAgent }: AnalyticsViewProps) {
                   <span style={{ textTransform: 'capitalize', fontWeight: 500 }}>{pri}</span>
                   <span style={{ fontFamily: 'var(--font-mono)', fontSize: 12, color: 'var(--text-muted)' }}>{count}</span>
                 </div>
-                <div style={{ height: 8, borderRadius: 999, background: 'var(--bg-subtle)', overflow: 'hidden' }}>
+                <div style={{ height: 6, borderRadius: 999, background: 'var(--bg-subtle)', overflow: 'hidden' }}>
                   <div
                     style={{
                       height: '100%',
                       width: `${Math.round((count / maxPri) * 100)}%`,
-                      background: PRIORITY_COLORS[pri] || 'var(--accent)',
+                      background: PRIORITY_COLORS[pri] || 'var(--text)',
                       borderRadius: 999,
                     }}
                   />
@@ -243,24 +216,23 @@ export function AnalyticsView({ analytics, onAskAgent }: AnalyticsViewProps) {
         </section>
       </div>
 
-      {/* Volume Over Time + Top Senders + Model Breakdown */}
+      {/* Volume Over Time + Top Senders */}
       <div
         style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
-          gap: 18,
+          gap: 16,
         }}
       >
-        {/* Top Senders */}
         <section className="card" style={{ padding: 20 }}>
           <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 14 }}>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 700, display: 'flex', alignItems: 'center', gap: 7 }}>
-              <Users size={15} color="var(--accent)" /> Top Senders
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 14.5, fontWeight: 600, display: 'flex', alignItems: 'center', gap: 7 }}>
+              <UiIcon name="users" size={14} color="var(--text-muted)" /> Top Senders
             </h2>
             <Badge>{analytics.top_senders.length} senders</Badge>
           </div>
           {analytics.top_senders.length > 0 ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
               {analytics.top_senders.map((s) => (
                 <div
                   key={s.sender}
@@ -270,7 +242,7 @@ export function AnalyticsView({ analytics, onAskAgent }: AnalyticsViewProps) {
                     alignItems: 'center',
                     justifyContent: 'space-between',
                     padding: '8px 10px',
-                    borderRadius: 8,
+                    borderRadius: 6,
                     border: '1px solid var(--line)',
                     background: 'var(--bg-subtle)',
                     fontSize: 12.5,
@@ -291,10 +263,9 @@ export function AnalyticsView({ analytics, onAskAgent }: AnalyticsViewProps) {
           )}
         </section>
 
-        {/* Daily Volume & AI Models */}
         <section className="card" style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 18 }}>
           <div>
-            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 15, fontWeight: 700, marginBottom: 12 }}>
+            <h2 style={{ fontFamily: 'var(--font-display)', fontSize: 14.5, fontWeight: 600, marginBottom: 12 }}>
               Recent Daily Volume
             </h2>
             {timeline.length > 0 ? (
@@ -305,10 +276,10 @@ export function AnalyticsView({ analytics, onAskAgent }: AnalyticsViewProps) {
                     <div
                       style={{
                         width: '100%',
-                        maxWidth: 32,
-                        height: `${Math.max(12, Math.round((pt.count / maxDay) * 68))}px`,
-                        background: 'linear-gradient(180deg, #818CF8 0%, var(--accent) 100%)',
-                        borderRadius: '5px 5px 0 0',
+                        maxWidth: 28,
+                        height: `${Math.max(10, Math.round((pt.count / maxDay) * 68))}px`,
+                        background: 'var(--text-secondary)',
+                        borderRadius: '3px 3px 0 0',
                       }}
                     />
                     <span style={{ fontSize: 10, color: 'var(--text-faint)', fontFamily: 'var(--font-mono)' }}>
@@ -323,19 +294,19 @@ export function AnalyticsView({ analytics, onAskAgent }: AnalyticsViewProps) {
           </div>
 
           <div style={{ borderTop: '1px solid var(--line)', paddingTop: 14 }}>
-            <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 14, fontWeight: 700, marginBottom: 10, display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Sparkles size={14} color="var(--accent)" /> AI Engine Runs
+            <h3 style={{ fontFamily: 'var(--font-display)', fontSize: 13.5, fontWeight: 600, marginBottom: 10 }}>
+              Processing Breakdown
             </h3>
             {modelEntries.length > 0 ? (
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
                 {modelEntries.map(([model, count]) => (
-                  <Badge key={model} tone="accent">
-                    {model}: {count} runs
+                  <Badge key={model}>
+                    {model}: {count}
                   </Badge>
                 ))}
               </div>
             ) : (
-              <div style={{ color: 'var(--text-muted)', fontSize: 12.5 }}>No AI processing logs recorded yet.</div>
+              <div style={{ color: 'var(--text-muted)', fontSize: 12.5 }}>No processing logs recorded yet.</div>
             )}
           </div>
         </section>
