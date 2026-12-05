@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { api } from '../services/api'
 import type { AgentChatMessage, AgentPendingAction, AgentSession, AgentStatus } from '../types'
 import { Badge, Button, IconButton, Select, Textarea, UiIcon } from './ui'
@@ -21,50 +21,299 @@ const SUGGESTED_PROMPTS = [
   'Analyze my top senders, priority distribution, and VIP contacts',
 ]
 
-function renderFormattedText(text: string) {
-  const lines = text.split('\n')
-  return lines.map((line, i) => {
-    const trimmed = line.trim()
-    if (!trimmed) return <div key={i} style={{ height: 6 }} />
-    const parts = line.split(/(\*\*.*?\*\*|`.*?`)/g)
-    const rendered = parts.map((part, idx) => {
-      if (part.startsWith('**') && part.endsWith('**')) {
-        return <strong key={idx}>{part.slice(2, -2)}</strong>
-      }
-      if (part.startsWith('`') && part.endsWith('`')) {
-        return (
-          <code
-            key={idx}
-            style={{
-              fontFamily: 'var(--font-mono)',
-              fontSize: '0.9em',
-              padding: '1px 5px',
-              borderRadius: 4,
-              background: 'var(--bg-subtle)',
-              border: '1px solid var(--line)',
-            }}
-          >
-            {part.slice(1, -1)}
-          </code>
-        )
-      }
-      return part
-    })
+function renderInline(text: string): ReactNode[] {
+  const tokenRegex = /(\*\*[^*]+\*\*|`[^`]+`|\[(CRITICAL|HIGH|MEDIUM|LOW|VIP)\])/g
+  const nodes: ReactNode[] = []
+  let lastIndex = 0
+  let match: RegExpExecArray | null
 
-    if (trimmed.startsWith('- ') || trimmed.startsWith('* ')) {
-      return (
-        <div key={i} style={{ paddingLeft: 14, position: 'relative', marginBottom: 3 }}>
-          <span style={{ position: 'absolute', left: 3, color: 'var(--text-muted)' }}>•</span>
-          {rendered}
-        </div>
+  while ((match = tokenRegex.exec(text)) !== null) {
+    if (match.index > lastIndex) {
+      nodes.push(text.slice(lastIndex, match.index))
+    }
+    const token = match[0]
+    if (token.startsWith('**') && token.endsWith('**')) {
+      nodes.push(
+        <strong key={`b_${match.index}`} style={{ fontWeight: 600, color: 'var(--text)' }}>
+          {token.slice(2, -2)}
+        </strong>,
+      )
+    } else if (token.startsWith('`') && token.endsWith('`')) {
+      nodes.push(
+        <code
+          key={`c_${match.index}`}
+          style={{
+            fontFamily: 'var(--font-mono)',
+            fontSize: '0.86em',
+            padding: '1px 5px',
+            borderRadius: 4,
+            background: 'var(--bg-subtle)',
+            border: '1px solid var(--line)',
+            color: 'var(--text)',
+          }}
+        >
+          {token.slice(1, -1)}
+        </code>,
+      )
+    } else if (match[2]) {
+      const level = match[2].toLowerCase()
+      const tone =
+        level === 'critical'
+          ? 'danger'
+          : level === 'high' || level === 'vip'
+            ? 'warning'
+            : level === 'medium'
+              ? 'accent'
+              : 'neutral'
+      nodes.push(
+        <Badge key={`p_${match.index}`} tone={tone} className="mr-1">
+          {match[2]}
+        </Badge>,
       )
     }
-    return (
-      <div key={i} style={{ marginBottom: 3 }}>
-        {rendered}
-      </div>
+    lastIndex = match.index + token.length
+  }
+
+  if (lastIndex < text.length) {
+    nodes.push(text.slice(lastIndex))
+  }
+  return nodes
+}
+
+function isTableSeparator(line: string): boolean {
+  return /^\|?(\s*:?-{2,}:?\s*\|)+\s*:?-{2,}:?\s*\|?$/.test(line.trim())
+}
+
+function splitTableRow(line: string): string[] {
+  return line
+    .trim()
+    .replace(/^\|/, '')
+    .replace(/\|$/, '')
+    .split('|')
+    .map((c) => c.trim())
+}
+
+function FormattedResponse({ text }: { text: string }) {
+  const lines = text.split('\n')
+  const blocks: ReactNode[] = []
+  let i = 0
+
+  while (i < lines.length) {
+    const line = lines[i]
+    const trimmed = line.trim()
+
+    if (!trimmed) {
+      i++
+      continue
+    }
+
+    // Horizontal rule
+    if (/^(-{3,}|\*{3,})$/.test(trimmed)) {
+      blocks.push(<hr key={`hr_${i}`} style={{ border: 'none', borderTop: '1px solid var(--line)', margin: '10px 0' }} />)
+      i++
+      continue
+    }
+
+    // Markdown table block
+    if (trimmed.includes('|') && i + 1 < lines.length && isTableSeparator(lines[i + 1])) {
+      const headers = splitTableRow(trimmed)
+      const rows: string[][] = []
+      i += 2
+      while (i < lines.length && lines[i].trim().includes('|') && lines[i].trim() !== '') {
+        rows.push(splitTableRow(lines[i]))
+        i++
+      }
+      blocks.push(
+        <div
+          key={`tbl_${i}`}
+          style={{
+            overflowX: 'auto',
+            borderRadius: 6,
+            border: '1px solid var(--line)',
+            margin: '8px 0 10px',
+            background: 'var(--bg-subtle)',
+          }}
+        >
+          <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: 12.5, textAlign: 'left' }}>
+            <thead>
+              <tr style={{ borderBottom: '1px solid var(--line)', background: 'var(--surface)' }}>
+                {headers.map((h, hi) => (
+                  <th
+                    key={hi}
+                    style={{
+                      padding: '7px 10px',
+                      fontWeight: 600,
+                      color: 'var(--text-muted)',
+                      fontSize: 11.5,
+                      whiteSpace: 'nowrap',
+                    }}
+                  >
+                    {renderInline(h)}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((row, ri) => (
+                <tr key={ri} style={{ borderBottom: ri === rows.length - 1 ? 'none' : '1px solid var(--line)' }}>
+                  {headers.map((_, ci) => (
+                    <td key={ci} style={{ padding: '7px 10px', color: 'var(--text-secondary)', verticalAlign: 'top' }}>
+                      {renderInline(row[ci] ?? '')}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>,
+      )
+      continue
+    }
+
+    // Headings
+    const headingMatch = trimmed.match(/^(#{1,4})\s+(.+)$/)
+    if (headingMatch) {
+      const level = headingMatch[1].length
+      const content = headingMatch[2]
+      blocks.push(
+        <div
+          key={`h_${i}`}
+          style={{
+            fontFamily: 'var(--font-display)',
+            fontSize: level <= 2 ? 14.5 : 13,
+            fontWeight: 600,
+            color: 'var(--text)',
+            marginTop: blocks.length === 0 ? 0 : 12,
+            marginBottom: 6,
+            paddingBottom: level <= 2 ? 4 : 0,
+            borderBottom: level <= 2 ? '1px solid var(--line)' : 'none',
+            letterSpacing: '-0.01em',
+          }}
+        >
+          {renderInline(content)}
+        </div>,
+      )
+      i++
+      continue
+    }
+
+    // Blockquote
+    if (trimmed.startsWith('> ')) {
+      const quoteLines: string[] = []
+      while (i < lines.length && lines[i].trim().startsWith('> ')) {
+        quoteLines.push(lines[i].trim().slice(2))
+        i++
+      }
+      blocks.push(
+        <div
+          key={`q_${i}`}
+          style={{
+            borderLeft: '2px solid var(--line-strong)',
+            paddingLeft: 10,
+            margin: '6px 0',
+            color: 'var(--text-muted)',
+            fontSize: 12.5,
+          }}
+        >
+          {quoteLines.map((ql, qi) => (
+            <div key={qi}>{renderInline(ql)}</div>
+          ))}
+        </div>,
+      )
+      continue
+    }
+
+    // Bullet list group
+    if (/^[-*•]\s+/.test(trimmed)) {
+      const items: string[] = []
+      while (i < lines.length && /^[-*•]\s+/.test(lines[i].trim())) {
+        items.push(lines[i].trim().replace(/^[-*•]\s+/, ''))
+        i++
+      }
+      blocks.push(
+        <ul
+          key={`ul_${i}`}
+          style={{
+            margin: '4px 0 8px',
+            padding: 0,
+            listStyle: 'none',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 5,
+          }}
+        >
+          {items.map((item, idx) => (
+            <li key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, lineHeight: 1.55 }}>
+              <span style={{ color: 'var(--text-faint)', marginTop: 1, flexShrink: 0 }}>•</span>
+              <span style={{ flex: 1, color: 'var(--text-secondary)' }}>{renderInline(item)}</span>
+            </li>
+          ))}
+        </ul>,
+      )
+      continue
+    }
+
+    // Numbered list group
+    if (/^\d+\.\s+/.test(trimmed)) {
+      const items: { num: string; text: string }[] = []
+      while (i < lines.length) {
+        const m = lines[i].trim().match(/^(\d+)\.\s+(.+)$/)
+        if (!m) break
+        items.push({ num: m[1], text: m[2] })
+        i++
+      }
+      blocks.push(
+        <ol
+          key={`ol_${i}`}
+          style={{
+            margin: '4px 0 8px',
+            padding: 0,
+            listStyle: 'none',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: 6,
+          }}
+        >
+          {items.map((item, idx) => (
+            <li key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, lineHeight: 1.55 }}>
+              <span
+                style={{
+                  fontFamily: 'var(--font-mono)',
+                  fontSize: 11.5,
+                  color: 'var(--text-muted)',
+                  minWidth: 18,
+                  paddingTop: 2,
+                }}
+              >
+                {item.num}.
+              </span>
+              <span style={{ flex: 1, color: 'var(--text-secondary)' }}>{renderInline(item.text)}</span>
+            </li>
+          ))}
+        </ol>,
+      )
+      continue
+    }
+
+    // Paragraph
+    const paraLines: string[] = []
+    while (
+      i < lines.length &&
+      lines[i].trim() !== '' &&
+      !/^(#{1,4}\s+|[-*•]\s+|\d+\.\s+|>\s+|---|\*\*\*)/.test(lines[i].trim()) &&
+      !(lines[i].trim().includes('|') && i + 1 < lines.length && isTableSeparator(lines[i + 1]))
+    ) {
+      paraLines.push(lines[i].trim())
+      i++
+    }
+    blocks.push(
+      <p key={`p_${i}`} style={{ margin: '0 0 8px', lineHeight: 1.58, color: 'var(--text-secondary)' }}>
+        {renderInline(paraLines.join(' '))}
+      </p>,
     )
-  })
+  }
+
+  return <div style={{ display: 'flex', flexDirection: 'column' }}>{blocks}</div>
 }
 
 export function AgentCopilot({
@@ -85,6 +334,7 @@ export function AgentCopilot({
   const [agentStatus, setAgentStatus] = useState<AgentStatus | null>(null)
   const [executedConfirmIds, setExecutedConfirmIds] = useState<Record<string, boolean>>({})
   const [confirmingKey, setConfirmingKey] = useState<string | null>(null)
+  const [expandedTools, setExpandedTools] = useState<Record<string, boolean>>({})
   const bottomRef = useRef<HTMLDivElement>(null)
 
   const loadSessionData = async (sid: string) => {
@@ -204,7 +454,7 @@ export function AgentCopilot({
       className={containerClass}
       style={
         mode === 'page'
-          ? { display: 'flex', flexDirection: 'column', height: 'calc(100vh - 54px)', paddingTop: 20, paddingBottom: 20 }
+          ? { display: 'flex', flexDirection: 'column', height: 'calc(100vh - 54px)', paddingTop: 20, paddingBottom: 20, maxWidth: 960 }
           : undefined
       }
     >
@@ -253,14 +503,12 @@ export function AgentCopilot({
                 {agentStatus && (
                   <Badge tone={agentStatus.gemini_connected ? 'success' : 'warning'}>
                     {agentStatus.gemini_connected && <span className="live-dot" />}
-                    {agentStatus.gemini_connected
-                      ? `Connected · ${agentStatus.tools_count} tools`
-                      : 'Fallback Mode'}
+                    {agentStatus.gemini_connected ? 'Online' : 'Fallback'}
                   </Badge>
                 )}
               </div>
               <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                Gmail Search, Labels, Replies, Rules, VIPs & Calendar
+                Gmail, Drafts, Tasks, Rules & Calendar
               </div>
             </div>
           </div>
@@ -324,10 +572,10 @@ export function AgentCopilot({
           style={{
             flex: 1,
             overflowY: 'auto',
-            padding: 18,
+            padding: '18px 20px',
             display: 'flex',
             flexDirection: 'column',
-            gap: 14,
+            gap: 18,
             background: 'var(--bg)',
           }}
         >
@@ -336,17 +584,17 @@ export function AgentCopilot({
               Loading history…
             </div>
           ) : messages.length === 0 ? (
-            <div style={{ padding: '12px 4px', display: 'flex', flexDirection: 'column', gap: 14 }}>
+            <div style={{ padding: '10px 2px', display: 'flex', flexDirection: 'column', gap: 14 }}>
               <div className="card" style={{ padding: 16 }}>
                 <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 4 }}>
-                  Full-access workspace assistant
+                  Workspace Assistant
                 </div>
                 <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.5 }}>
-                  Search Gmail, triage threads, apply labels, draft and forward replies, extract tasks, manage automation rules, and schedule calendar events.
+                  Ask to search Gmail, triage priority mail, draft or forward replies, manage tasks, or check your schedule.
                 </p>
               </div>
-              <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', fontWeight: 600, color: 'var(--text-faint)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                Suggested Commands
+              <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', fontWeight: 500, color: 'var(--text-faint)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                Suggestions
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 {SUGGESTED_PROMPTS.map((p) => (
@@ -374,138 +622,187 @@ export function AgentCopilot({
               </div>
             </div>
           ) : (
-            messages.map((msg) => (
-              <div
-                key={msg.id}
-                style={{
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: msg.role === 'user' ? 'flex-end' : 'flex-start',
-                  gap: 6,
-                }}
-              >
+            messages.map((msg) => {
+              const toolsCount = msg.tool_calls?.length || 0
+              const showTools = Boolean(expandedTools[msg.id])
+              return (
                 <div
+                  key={msg.id}
                   style={{
-                    maxWidth: '88%',
-                    padding: '10px 14px',
-                    borderRadius: 8,
-                    fontSize: 13.5,
-                    lineHeight: 1.55,
-                    background: msg.role === 'user' ? 'var(--accent)' : 'var(--surface)',
-                    color: msg.role === 'user' ? 'var(--accent-ink)' : 'var(--text)',
-                    border: '1px solid var(--line)',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: msg.role === 'user' ? 'flex-end' : 'flex-start',
+                    gap: 6,
                   }}
                 >
-                  {msg.role === 'user' ? msg.content : renderFormattedText(msg.content)}
-                </div>
+                  {msg.role === 'user' ? (
+                    <div
+                      style={{
+                        maxWidth: '82%',
+                        padding: '9px 14px',
+                        borderRadius: 8,
+                        fontSize: 13.5,
+                        lineHeight: 1.5,
+                        background: 'var(--accent)',
+                        color: 'var(--accent-ink)',
+                        fontWeight: 500,
+                      }}
+                    >
+                      {msg.content}
+                    </div>
+                  ) : (
+                    <div
+                      className="card"
+                      style={{
+                        width: '100%',
+                        maxWidth: mode === 'page' ? '92%' : '100%',
+                        padding: '14px 16px',
+                        fontSize: 13.5,
+                        background: 'var(--surface)',
+                      }}
+                    >
+                      <FormattedResponse text={msg.content} />
 
-                {((msg.tool_calls && msg.tool_calls.length > 0) || msg.routing) && (
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, maxWidth: '88%', alignItems: 'center' }}>
-                    {msg.routing && (
-                      <span title={`${msg.routing.reason} (thinking budget: ${msg.routing.thinking_budget}, tools loaded: ${msg.routing.tools_loaded})`}>
-                        <Badge tone={msg.routing.tier === 'instant_chat' || msg.routing.tier === 'direct_fast_path' ? 'success' : 'neutral'}>
-                          {msg.routing.tier === 'instant_chat'
-                            ? 'Instant'
-                            : msg.routing.tier === 'direct_fast_path'
-                              ? 'Fast Path'
-                              : msg.routing.tier === 'scoped_fast_agent'
-                                ? `Scoped (${msg.routing.tools_loaded} tools)`
-                                : `Deep Agent (${msg.routing.tools_loaded} tools)`}{' '}
-                          · {msg.routing.latency_ms}ms
-                        </Badge>
-                      </span>
-                    )}
-                    {msg.tool_calls?.map((tc, idx) => (
-                      <span key={idx} title={JSON.stringify(tc.args || {})}>
-                        <Badge tone={tc.status === 'error' ? 'danger' : 'neutral'}>
-                          <UiIcon name="wrench" size={10} /> {tc.name}
-                        </Badge>
-                      </span>
-                    ))}
-                  </div>
-                )}
+                      {(msg.routing || toolsCount > 0) && (
+                        <div
+                          style={{
+                            marginTop: 10,
+                            paddingTop: 8,
+                            borderTop: '1px solid var(--line)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 6,
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-faint)' }}>
+                              {msg.routing
+                                ? `${msg.routing.tier.replace(/_/g, ' ')} · ${msg.routing.latency_ms}ms`
+                                : 'Completed'}
+                            </span>
+                            {toolsCount > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => setExpandedTools((prev) => ({ ...prev, [msg.id]: !prev[msg.id] }))}
+                                style={{
+                                  background: 'none',
+                                  border: 'none',
+                                  cursor: 'pointer',
+                                  fontFamily: 'var(--font-mono)',
+                                  fontSize: 11,
+                                  color: 'var(--text-muted)',
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 4,
+                                  padding: 0,
+                                }}
+                              >
+                                <UiIcon name="wrench" size={11} />
+                                {toolsCount} {toolsCount === 1 ? 'action' : 'actions'} {showTools ? '▾' : '▸'}
+                              </button>
+                            )}
+                          </div>
 
-                {msg.pending_actions &&
-                  msg.pending_actions.map((act, idx) => {
-                    const key = `${msg.id}_${idx}`
-                    const done = executedConfirmIds[key]
-                    const busy = confirmingKey === key
-                    const isDelete = act.type === 'bulk_delete'
-                    const isForward = act.type === 'forward_email'
-                    return (
-                      <div
-                        key={idx}
-                        className="card"
-                        style={{
-                          padding: 12,
-                          maxWidth: '88%',
-                          borderColor: isDelete ? 'var(--danger)' : 'var(--line-strong)',
-                          display: 'flex',
-                          flexDirection: 'column',
-                          gap: 8,
-                        }}
-                      >
-                        <div style={{ fontSize: 12.5, fontWeight: 600 }}>
-                          Confirmation required: {act.label}
-                        </div>
-                        {(act.cc && act.cc.length > 0) && (
-                          <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                            CC: {act.cc.join(', ')}
-                          </div>
-                        )}
-                        {(act.bcc && act.bcc.length > 0) && (
-                          <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                            BCC: {act.bcc.join(', ')}
-                          </div>
-                        )}
-                        {act.subject && (
-                          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
-                            Subject: {act.subject}
-                          </div>
-                        )}
-                        {act.body && (
-                          <div
-                            style={{
-                              fontSize: 12,
-                              background: 'var(--bg-subtle)',
-                              padding: 8,
-                              borderRadius: 6,
-                              whiteSpace: 'pre-wrap',
-                              maxHeight: 140,
-                              overflowY: 'auto',
-                            }}
-                          >
-                            {act.body}
-                          </div>
-                        )}
-                        <div>
-                          {done ? (
-                            <Badge tone="success">
-                              <UiIcon name="check" size={11} /> {isDelete ? 'Moved to Trash' : 'Sent'}
-                            </Badge>
-                          ) : (
-                            <Button
-                              size="sm"
-                              variant={isDelete ? 'danger' : 'primary'}
-                              disabled={busy}
-                              onClick={() => handleConfirmPending(msg.id, idx, act)}
-                            >
-                              <UiIcon name={isDelete ? 'trash' : isForward ? 'forward' : 'send'} size={12} />
-                              {busy
-                                ? 'Executing…'
-                                : isDelete
-                                  ? 'Confirm Move to Trash'
-                                  : isForward
-                                    ? 'Confirm & Forward'
-                                    : 'Confirm & Send'}
-                            </Button>
+                          {showTools && msg.tool_calls && (
+                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                              {msg.tool_calls.map((tc, idx) => (
+                                <span key={idx} title={JSON.stringify(tc.args || {})}>
+                                  <Badge tone={tc.status === 'error' ? 'danger' : 'neutral'}>
+                                    {tc.name}
+                                  </Badge>
+                                </span>
+                              ))}
+                            </div>
                           )}
                         </div>
-                      </div>
-                    )
-                  })}
-              </div>
-            ))
+                      )}
+                    </div>
+                  )}
+
+                  {msg.pending_actions &&
+                    msg.pending_actions.map((act, idx) => {
+                      const key = `${msg.id}_${idx}`
+                      const done = executedConfirmIds[key]
+                      const busy = confirmingKey === key
+                      const isDelete = act.type === 'bulk_delete'
+                      const isForward = act.type === 'forward_email'
+                      return (
+                        <div
+                          key={idx}
+                          className="card"
+                          style={{
+                            padding: 14,
+                            width: '100%',
+                            maxWidth: mode === 'page' ? '92%' : '100%',
+                            borderColor: isDelete ? 'var(--danger)' : 'var(--line-strong)',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            gap: 8,
+                          }}
+                        >
+                          <div style={{ fontSize: 12.5, fontWeight: 600 }}>
+                            Confirmation required: {act.label}
+                          </div>
+                          {(act.cc && act.cc.length > 0) && (
+                            <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                              CC: {act.cc.join(', ')}
+                            </div>
+                          )}
+                          {(act.bcc && act.bcc.length > 0) && (
+                            <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                              BCC: {act.bcc.join(', ')}
+                            </div>
+                          )}
+                          {act.subject && (
+                            <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                              Subject: {act.subject}
+                            </div>
+                          )}
+                          {act.body && (
+                            <div
+                              style={{
+                                fontSize: 12.5,
+                                background: 'var(--bg-subtle)',
+                                padding: 10,
+                                borderRadius: 6,
+                                whiteSpace: 'pre-wrap',
+                                maxHeight: 150,
+                                overflowY: 'auto',
+                                border: '1px solid var(--line)',
+                              }}
+                            >
+                              {act.body}
+                            </div>
+                          )}
+                          <div>
+                            {done ? (
+                              <Badge tone="success">
+                                <UiIcon name="check" size={11} /> {isDelete ? 'Moved to Trash' : 'Sent'}
+                              </Badge>
+                            ) : (
+                              <Button
+                                size="sm"
+                                variant={isDelete ? 'danger' : 'primary'}
+                                disabled={busy}
+                                onClick={() => handleConfirmPending(msg.id, idx, act)}
+                              >
+                                <UiIcon name={isDelete ? 'trash' : isForward ? 'forward' : 'send'} size={12} />
+                                {busy
+                                  ? 'Executing…'
+                                  : isDelete
+                                    ? 'Confirm Move to Trash'
+                                    : isForward
+                                      ? 'Confirm & Forward'
+                                      : 'Confirm & Send'}
+                              </Button>
+                            )}
+                          </div>
+                        </div>
+                      )
+                    })}
+                </div>
+              )
+            })
           )}
 
           {loading && (
@@ -522,7 +819,7 @@ export function AgentCopilot({
               }}
             >
               <UiIcon name="sync" size={13} className="sync-spinning" />
-              Processing request…
+              Thinking…
             </div>
           )}
           <div ref={bottomRef} />
@@ -541,7 +838,7 @@ export function AgentCopilot({
         >
           <Textarea
             rows={2}
-            placeholder="Type a command for MailMind Assistant…"
+            placeholder="Message Assistant…"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {
