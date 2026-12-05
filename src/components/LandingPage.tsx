@@ -284,7 +284,6 @@ export function LandingPage({
   const [selectedSampleId, setSelectedSampleId] = useState(CLEANUP_SAMPLES[0].id)
   const [loadingGoogle, setLoadingGoogle] = useState(false)
   const [docsOpen, setDocsOpen] = useState(false)
-  const [footerLegalTab, setFooterLegalTab] = useState<'privacy' | 'terms'>('privacy')
   const [legalView, setLegalView] = useState<'privacy' | 'terms' | null>(() => {
     const p = window.location.pathname.toLowerCase()
     if (p === '/privacy') return 'privacy'
@@ -849,111 +848,6 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* PRIVACY POLICY & TERMS ON LANDING PAGE */}
-        <section id="legal" style={{ background: '#f5f9f4', borderTop: '1px solid rgba(55,53,47,0.08)' }}>
-          <div style={{ maxWidth: 1200, margin: '0 auto', padding: '80px 24px' }}>
-            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', justifyContent: 'space-between', gap: 20, marginBottom: 32 }}>
-              <div>
-                <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11.5, color: '#2e7d5b', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 8 }}>
-                  LEGAL & GOOGLE OAUTH COMPLIANCE
-                </div>
-                <h2
-                  style={{
-                    fontFamily: '"Source Serif 4", Georgia, serif',
-                    fontSize: 'clamp(28px, 3.6vw, 40px)',
-                    fontWeight: 400,
-                    color: '#37352f',
-                    letterSpacing: '-0.02em',
-                  }}
-                >
-                  Privacy Policy &amp; Terms of Service
-                </h2>
-                <p style={{ fontSize: 14.5, color: '#6b6a65', marginTop: 6 }}>
-                  Effective {LEGAL_META.effectiveDate} · Transparent Google API Limited Use &amp; user-data governance.
-                </p>
-              </div>
-
-              <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <div style={{ display: 'inline-flex', gap: 4, padding: 4, borderRadius: 999, background: '#e6f1eb' }}>
-                  <button
-                    type="button"
-                    onClick={() => setFooterLegalTab('privacy')}
-                    style={{
-                      padding: '8px 16px',
-                      borderRadius: 999,
-                      border: 'none',
-                      background: footerLegalTab === 'privacy' ? '#2e7d5b' : 'transparent',
-                      color: footerLegalTab === 'privacy' ? '#ffffff' : '#256b4c',
-                      fontSize: 13,
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Privacy Policy
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setFooterLegalTab('terms')}
-                    style={{
-                      padding: '8px 16px',
-                      borderRadius: 999,
-                      border: 'none',
-                      background: footerLegalTab === 'terms' ? '#2e7d5b' : 'transparent',
-                      color: footerLegalTab === 'terms' ? '#ffffff' : '#256b4c',
-                      fontSize: 13,
-                      fontWeight: 600,
-                      cursor: 'pointer',
-                    }}
-                  >
-                    Terms &amp; Conditions
-                  </button>
-                </div>
-
-                <a
-                  href={footerLegalTab === 'privacy' ? '/privacy' : '/terms'}
-                  onClick={(e) => {
-                    e.preventDefault()
-                    openLegal(footerLegalTab)
-                  }}
-                  style={{
-                    fontSize: 13,
-                    fontWeight: 600,
-                    color: '#2e7d5b',
-                    textDecoration: 'underline',
-                    textUnderlineOffset: 3,
-                    padding: '0 6px',
-                  }}
-                >
-                  Open full page →
-                </a>
-              </div>
-            </div>
-
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))',
-                gap: 16,
-              }}
-            >
-              {(footerLegalTab === 'privacy' ? PRIVACY_SECTIONS : TERMS_SECTIONS).map((item) => (
-                <article
-                  key={item.title}
-                  style={{
-                    background: '#ffffff',
-                    border: '1px solid rgba(55,53,47,0.09)',
-                    borderRadius: 16,
-                    padding: '20px 22px',
-                  }}
-                >
-                  <h3 style={{ fontSize: 15.5, fontWeight: 600, color: '#37352f', marginBottom: 8 }}>{item.title}</h3>
-                  <p style={{ fontSize: 13.5, lineHeight: 1.65, color: '#504e49' }}>{item.body}</p>
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-
         {/* FOOTER */}
         <footer style={{ background: '#f5f9f4', borderTop: '1px solid rgba(55,53,47,0.1)' }}>
           <div
@@ -981,7 +875,6 @@ export function LandingPage({
               <a href="#features" style={{ color: '#37352f', textDecoration: 'none' }}>Cleanup</a>
               <a href="#workflow" style={{ color: '#37352f', textDecoration: 'none' }}>How it works</a>
               <a href="#security" style={{ color: '#37352f', textDecoration: 'none' }}>Security</a>
-              <a href="#legal" style={{ color: '#37352f', textDecoration: 'none' }}>Compliance</a>
               <a
                 href="/privacy"
                 onClick={(e) => {
