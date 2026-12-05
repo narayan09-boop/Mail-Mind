@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { MotionConfig } from 'framer-motion'
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import {
   ArrowRight,
   BookOpen,
@@ -13,7 +13,7 @@ import {
   Trash2,
   X,
 } from 'lucide-react'
-import { ColdEmailCrowdHero, type Reach } from '@/components/ui/cold-email-crowd-hero'
+import { ColdEmailCrowdHero, OPEN_PEEPS, type Reach } from '@/components/ui/cold-email-crowd-hero'
 import { MailMindLogo } from './BrandSystem'
 
 interface LandingPageProps {
@@ -81,6 +81,7 @@ const CLEANUP_SAMPLES = [
     id: 'em_001',
     sender: 'Sarah Connor',
     role: 'VP Marketing · Northstar',
+    peepIndex: 2,
     subject: 'Urgent: Q4 Marketing Campaign Sign-off Needed',
     time: '09:30 AM',
     badge: 'Urgent · Work',
@@ -93,6 +94,7 @@ const CLEANUP_SAMPLES = [
     id: 'em_002',
     sender: 'Daily SaaS Digest + 41 more',
     role: 'Promotions & Bulk Newsletters',
+    peepIndex: 5,
     subject: 'Weekly Growth Roundup, Product Launches & Receipts',
     time: '08:14 AM',
     badge: 'Noise · Cleaned',
@@ -105,6 +107,7 @@ const CLEANUP_SAMPLES = [
     id: 'em_003',
     sender: 'Marcus Brody',
     role: 'General Counsel · Acme Corp',
+    peepIndex: 14,
     subject: 'Contract Revisions Review: Acme Partnership',
     time: 'Yesterday',
     badge: 'Calendar · Synced',
@@ -117,6 +120,7 @@ const CLEANUP_SAMPLES = [
     id: 'em_004',
     sender: 'Amazon Web Services',
     role: 'Billing Notification',
+    peepIndex: 7,
     subject: 'AWS Cloud Invoice ($2,840.00 Due Oct 24)',
     time: 'Mon',
     badge: 'Finance · Extracted',
@@ -537,51 +541,103 @@ export function LandingPage({
                 alignItems: 'stretch',
               }}
             >
-              {/* Left list: Simulated cluttered stream */}
+              {/* Left list: Simulated cluttered stream with Open Peeps avatars */}
               <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
                 {CLEANUP_SAMPLES.map((item) => {
                   const active = item.id === selectedSample.id
+                  const peepUrl = OPEN_PEEPS[item.peepIndex % OPEN_PEEPS.length]
                   return (
-                    <button
+                    <motion.button
                       key={item.id}
                       type="button"
+                      whileHover={{ x: 3 }}
+                      transition={{ duration: 0.18 }}
                       onClick={() => setSelectedSampleId(item.id)}
                       style={{
                         textAlign: 'left',
-                        padding: '16px 18px',
+                        padding: '14px 18px',
                         borderRadius: 14,
                         border: active ? '1.5px solid #2e7d5b' : '1px solid rgba(55,53,47,0.1)',
                         background: active ? '#f5f9f4' : '#ffffff',
                         cursor: 'pointer',
-                        transition: 'all 0.18s ease',
+                        transition: 'border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease',
                         boxShadow: active ? '0 10px 26px -14px rgba(46,125,91,0.35)' : 'none',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: 14,
                       }}
                     >
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-                        <span style={{ fontSize: 13.5, fontWeight: 600, color: '#37352f' }}>{item.sender}</span>
-                        <span
+                      <div
+                        style={{
+                          position: 'relative',
+                          width: 44,
+                          height: 44,
+                          borderRadius: '50%',
+                          background: active ? '#e6f1eb' : '#f4f6f4',
+                          border: active ? '1.5px solid #2e7d5b' : '1px solid rgba(55,53,47,0.1)',
+                          overflow: 'hidden',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <img
+                          src={peepUrl}
+                          alt=""
                           style={{
-                            fontSize: 11.5,
-                            fontWeight: 600,
-                            padding: '2px 8px',
-                            borderRadius: 999,
-                            background: active ? '#2e7d5b' : '#e6f1eb',
-                            color: active ? '#ffffff' : '#256b4c',
+                            width: '100%',
+                            height: '125%',
+                            objectFit: 'cover',
+                            objectPosition: '50% 10%',
+                            filter: item.id === 'em_002' ? 'contrast(0.55) opacity(0.75)' : 'none',
                           }}
-                        >
-                          {item.badge}
-                        </span>
+                        />
+                        {active && (
+                          <span
+                            style={{
+                              position: 'absolute',
+                              right: -1,
+                              bottom: -1,
+                              width: 16,
+                              height: 16,
+                              borderRadius: '50%',
+                              background: '#2e7d5b',
+                              color: '#ffffff',
+                              display: 'grid',
+                              placeItems: 'center',
+                              border: '2px solid #ffffff',
+                            }}
+                          >
+                            <Check size={9} strokeWidth={3} />
+                          </span>
+                        )}
                       </div>
-                      <div style={{ fontSize: 14, fontWeight: 500, color: '#37352f', marginBottom: 4 }}>{item.subject}</div>
-                      <div style={{ fontSize: 12.5, color: '#6b6a65' }}>
-                        {item.role} · {item.time}
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 4 }}>
+                          <span style={{ fontSize: 13.5, fontWeight: 600, color: '#37352f' }}>{item.sender}</span>
+                          <span
+                            style={{
+                              fontSize: 11.5,
+                              fontWeight: 600,
+                              padding: '2px 8px',
+                              borderRadius: 999,
+                              background: active ? '#2e7d5b' : '#e6f1eb',
+                              color: active ? '#ffffff' : '#256b4c',
+                              flexShrink: 0,
+                            }}
+                          >
+                            {item.badge}
+                          </span>
+                        </div>
+                        <div style={{ fontSize: 14, fontWeight: 500, color: '#37352f', marginBottom: 2 }}>{item.subject}</div>
+                        <div style={{ fontSize: 12.5, color: '#6b6a65' }}>
+                          {item.role} · {item.time}
+                        </div>
                       </div>
-                    </button>
+                    </motion.button>
                   )
                 })}
               </div>
 
-              {/* Right card: AI Triage & Cleanup Result */}
+              {/* Right card: AI Triage & Cleanup Result with interactive Open Peeps person */}
               <div
                 style={{
                   borderRadius: 18,
@@ -592,10 +648,12 @@ export function LandingPage({
                   flexDirection: 'column',
                   justifyContent: 'space-between',
                   gap: 20,
+                  position: 'relative',
+                  overflow: 'hidden',
                 }}
               >
                 <div>
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 18 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', marginBottom: 16 }}>
                     <span
                       style={{
                         display: 'inline-flex',
@@ -617,22 +675,60 @@ export function LandingPage({
                     </span>
                   </div>
 
-                  <h3 style={{ fontSize: 20, fontWeight: 600, color: '#37352f', marginBottom: 8 }}>{selectedSample.subject}</h3>
-                  <p style={{ fontSize: 14.5, lineHeight: 1.65, color: '#504e49', marginBottom: 18 }}>{selectedSample.summary}</p>
+                  <AnimatePresence mode="wait">
+                    <motion.div
+                      key={selectedSample.id}
+                      initial={{ opacity: 0, y: 8 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -6 }}
+                      transition={{ duration: 0.22 }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 14 }}>
+                        <motion.div
+                          initial={{ scale: 0.9, rotate: -4 }}
+                          animate={{ scale: 1, rotate: 0 }}
+                          transition={{ type: 'spring', stiffness: 320, damping: 20 }}
+                          style={{
+                            position: 'relative',
+                            width: 56,
+                            height: 56,
+                            borderRadius: 16,
+                            background: '#ffffff',
+                            border: '1px solid #cfe4d8',
+                            overflow: 'hidden',
+                            flexShrink: 0,
+                            boxShadow: '0 10px 22px -12px rgba(46,125,91,0.35)',
+                          }}
+                        >
+                          <img
+                            src={OPEN_PEEPS[selectedSample.peepIndex % OPEN_PEEPS.length]}
+                            alt={selectedSample.sender}
+                            style={{ width: '100%', height: '120%', objectFit: 'cover', objectPosition: '50% 8%' }}
+                          />
+                        </motion.div>
+                        <div>
+                          <div style={{ fontSize: 12, fontWeight: 600, color: '#2e7d5b' }}>{selectedSample.sender}</div>
+                          <h3 style={{ fontSize: 19, fontWeight: 600, color: '#37352f', lineHeight: 1.25 }}>{selectedSample.subject}</h3>
+                        </div>
+                      </div>
 
-                  <div style={{ padding: 14, borderRadius: 12, background: '#ffffff', border: '1px solid rgba(55,53,47,0.08)', marginBottom: 14 }}>
-                    <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, color: '#2e7d5b', textTransform: 'uppercase', marginBottom: 4 }}>
-                      Why MailMind picked this
-                    </div>
-                    <div style={{ fontSize: 13.5, color: '#37352f', lineHeight: 1.55 }}>{selectedSample.reason}</div>
-                  </div>
+                      <p style={{ fontSize: 14.5, lineHeight: 1.65, color: '#504e49', marginBottom: 18 }}>{selectedSample.summary}</p>
 
-                  <div style={{ padding: 14, borderRadius: 12, background: '#ffffff', border: '1px solid rgba(55,53,47,0.08)' }}>
-                    <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, color: '#2e7d5b', textTransform: 'uppercase', marginBottom: 4 }}>
-                      Prepared Next Step / Reply Draft
-                    </div>
-                    <div style={{ fontSize: 13.5, color: '#37352f', lineHeight: 1.55 }}>{selectedSample.draft}</div>
-                  </div>
+                      <div style={{ padding: 14, borderRadius: 12, background: '#ffffff', border: '1px solid rgba(55,53,47,0.08)', marginBottom: 14 }}>
+                        <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, color: '#2e7d5b', textTransform: 'uppercase', marginBottom: 4 }}>
+                          Why MailMind picked this
+                        </div>
+                        <div style={{ fontSize: 13.5, color: '#37352f', lineHeight: 1.55 }}>{selectedSample.reason}</div>
+                      </div>
+
+                      <div style={{ padding: 14, borderRadius: 12, background: '#ffffff', border: '1px solid rgba(55,53,47,0.08)' }}>
+                        <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, color: '#2e7d5b', textTransform: 'uppercase', marginBottom: 4 }}>
+                          Prepared Next Step / Reply Draft
+                        </div>
+                        <div style={{ fontSize: 13.5, color: '#37352f', lineHeight: 1.55 }}>{selectedSample.draft}</div>
+                      </div>
+                    </motion.div>
+                  </AnimatePresence>
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 12, paddingTop: 6 }}>
@@ -684,16 +780,24 @@ export function LandingPage({
             </div>
 
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 20 }}>
-              {WORKFLOW_STEPS.map((item) => {
+              {WORKFLOW_STEPS.map((item, idx) => {
                 const Icon = item.icon
+                const peepUrl = OPEN_PEEPS[[0, 8, 17][idx] ?? 0]
                 return (
-                  <div
+                  <motion.div
                     key={item.step}
+                    initial={{ opacity: 0, y: 16 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.25 }}
+                    transition={{ duration: 0.45, delay: idx * 0.08 }}
+                    whileHover={{ y: -4 }}
                     style={{
+                      position: 'relative',
+                      overflow: 'hidden',
                       background: '#ffffff',
                       border: '1px solid rgba(55,53,47,0.09)',
                       borderRadius: 16,
-                      padding: 26,
+                      padding: '26px 26px 86px',
                       boxShadow: '0 14px 32px -24px rgba(30,40,35,0.22)',
                     }}
                   >
@@ -715,7 +819,24 @@ export function LandingPage({
                     </div>
                     <h3 style={{ fontSize: 18, fontWeight: 600, color: '#37352f', marginBottom: 8 }}>{item.title}</h3>
                     <p style={{ fontSize: 14.5, lineHeight: 1.65, color: '#6b6a65' }}>{item.desc}</p>
-                  </div>
+
+                    <motion.img
+                      src={peepUrl}
+                      alt=""
+                      aria-hidden="true"
+                      whileHover={{ y: -4, rotate: -2 }}
+                      style={{
+                        position: 'absolute',
+                        right: 14,
+                        bottom: -10,
+                        width: 82,
+                        height: 108,
+                        objectFit: 'contain',
+                        pointerEvents: 'none',
+                        opacity: 0.9,
+                      }}
+                    />
+                  </motion.div>
                 )
               })}
             </div>
@@ -786,7 +907,38 @@ export function LandingPage({
                   MailMind follows Google API Services Limited Use rules, encrypts every OAuth token with AES-Fernet, and keeps AI drafts waiting for your review.
                 </p>
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>
+                  <div style={{ display: 'flex', alignItems: 'center' }}>
+                    {[1, 11, 16].map((peepIdx, idx) => (
+                      <motion.div
+                        key={peepIdx}
+                        whileHover={{ y: -4, scale: 1.08 }}
+                        style={{
+                          width: 42,
+                          height: 42,
+                          borderRadius: '50%',
+                          background: '#f5f9f4',
+                          border: '2px solid #ffffff',
+                          boxShadow: '0 6px 14px -8px rgba(30,40,35,0.28)',
+                          overflow: 'hidden',
+                          marginLeft: idx === 0 ? 0 : -10,
+                          zIndex: 3 - idx,
+                          cursor: 'default',
+                        }}
+                      >
+                        <img
+                          src={OPEN_PEEPS[peepIdx]}
+                          alt=""
+                          style={{ width: '100%', height: '122%', objectFit: 'cover', objectPosition: '50% 8%' }}
+                        />
+                      </motion.div>
+                    ))}
+                  </div>
+                  <span style={{ fontSize: 12.5, fontWeight: 600, color: '#256b4c', background: '#e6f1eb', padding: '5px 11px', borderRadius: 999 }}>
+                    Humans stay in control
+                  </span>
+                </div>
                 {[
                   'Encrypted OAuth 2.0 refresh & access tokens at rest',
                   'Human-in-the-loop drafts — zero silent emails sent',
@@ -804,9 +956,48 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* BOTTOM CTA */}
-        <section style={{ background: '#ffffff', borderTop: '1px solid rgba(55,53,47,0.08)' }}>
-          <div style={{ maxWidth: 880, margin: '0 auto', padding: '84px 24px', textAlign: 'center' }}>
+        {/* BOTTOM CTA WITH FRAMED OPEN PEEPS */}
+        <section style={{ position: 'relative', overflow: 'hidden', background: '#ffffff', borderTop: '1px solid rgba(55,53,47,0.08)' }}>
+          <motion.img
+            src={OPEN_PEEPS[3]}
+            alt=""
+            aria-hidden="true"
+            initial={{ opacity: 0, x: -24 }}
+            whileInView={{ opacity: 0.9, x: 0 }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ duration: 0.6 }}
+            className="hidden md:block"
+            style={{
+              position: 'absolute',
+              left: 'max(24px, calc(50% - 520px))',
+              bottom: -14,
+              width: 142,
+              height: 192,
+              objectFit: 'contain',
+              pointerEvents: 'none',
+            }}
+          />
+          <motion.img
+            src={OPEN_PEEPS[13]}
+            alt=""
+            aria-hidden="true"
+            initial={{ opacity: 0, x: 24 }}
+            whileInView={{ opacity: 0.9, x: 0 }}
+            viewport={{ once: true, amount: 0.3 }}
+            transition={{ duration: 0.6 }}
+            className="hidden md:block"
+            style={{
+              position: 'absolute',
+              right: 'max(24px, calc(50% - 520px))',
+              bottom: -14,
+              width: 142,
+              height: 192,
+              objectFit: 'contain',
+              transform: 'scaleX(-1)',
+              pointerEvents: 'none',
+            }}
+          />
+          <div style={{ position: 'relative', zIndex: 1, maxWidth: 660, margin: '0 auto', padding: '88px 24px', textAlign: 'center' }}>
             <h2
               style={{
                 fontFamily: '"Source Serif 4", Georgia, serif',

@@ -34,6 +34,8 @@ const PEEPS = [
   "25b3470e-e046-42f5-9b36-591d37e72d28",
 ].map(ASSET);
 
+export const OPEN_PEEPS = PEEPS;
+
 export type Reach = {
   tag: string;
   tc: "caution" | "route" | "plain";
