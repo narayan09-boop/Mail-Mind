@@ -222,3 +222,42 @@ async def test_agent_status_and_full_access_tools(client: AsyncClient):
     )
     assert unread_chat.status_code == 200
     assert unread_chat.json()["content"]
+
+
+@pytest.mark.asyncio
+async def test_query_segregation_layer_routing_and_latency(client: AsyncClient):
+    from backend.app.services.query_router import classify_query
+
+    # Pure unit checks across all 4 tiers
+    r0 = classify_query("hello")
+    assert r0.tier == "instant_chat"
+    assert r0.thinking_budget == 0
+
+    r1 = classify_query("show pending tasks")
+    assert r1.tier == "direct_fast_path"
+    assert r1.fast_intent == "list_tasks"
+
+    r2 = classify_query("summarize unread emails from northstar")
+    assert r2.tier == "scoped_fast_agent"
+    assert "email_read" in r2.domains
+    assert r2.thinking_budget == 0
+
+    r3 = classify_query("triage my inbox: summarize urgent emails, draft replies, extract tasks, and check my calendar")
+    assert r3.tier == "deep_agentic"
+    assert r3.thinking_budget == 256
+
+    # Live API check verifying zero-LLM instant and direct fast paths return routing metadata
+    await client.post("/api/emails/sync", json={"max_emails": 5})
+
+    instant_resp = await client.post("/api/agent/chat", json={"message": "hi", "session_id": "seg_test"})
+    assert instant_resp.status_code == 200
+    inst_data = instant_resp.json()
+    assert inst_data["routing"]["tier"] == "instant_chat"
+    assert inst_data["routing"]["tools_loaded"] == 0
+
+    fast_resp = await client.post("/api/agent/chat", json={"message": "show unread emails", "session_id": "seg_test"})
+    assert fast_resp.status_code == 200
+    fast_data = fast_resp.json()
+    assert fast_data["routing"]["tier"] == "direct_fast_path"
+    assert fast_data["routing"]["tools_loaded"] == 0
+    assert fast_data["tool_calls"][0]["name"] == "search_emails"

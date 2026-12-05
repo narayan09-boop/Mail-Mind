@@ -51,7 +51,7 @@ class GeminiService:
     def __init__(self):
         self.api_key = settings.GEMINI_API_KEY
         self.model_name = settings.GEMINI_MODEL
-        self.fallback_models = ["gemini-2.0-flash", "gemini-2.5-flash"]
+        self.fallback_models = ["gemini-2.5-flash", "gemini-flash-lite-latest"]
         self.last_error: Optional[str] = None
         self._client = None
 
@@ -119,10 +119,13 @@ class GeminiService:
         self,
         contents: Any,
         config: Any = None,
+        thinking_budget: Optional[int] = 0,
     ) -> Any:
-        """Invoke Gemini generate_content with automatic model fallback and error capture."""
+        """Invoke Gemini generate_content with automatic model fallback and low-latency thinking control."""
         if not self._ensure_client():
             raise RuntimeError(self.last_error or "Gemini client unavailable")
+
+        from google.genai import types
 
         models_to_try = [self.model_name] + [
             m for m in self.fallback_models if m != self.model_name
@@ -130,12 +133,23 @@ class GeminiService:
         last_exc: Optional[Exception] = None
         for idx, candidate_model in enumerate(models_to_try):
             try:
+                effective_config = config
+                supports_thinking = "2.5" in candidate_model or "3." in candidate_model or "gemini-3" in candidate_model
+                if supports_thinking and thinking_budget is not None:
+                    tc = types.ThinkingConfig(thinking_budget=thinking_budget)
+                    if effective_config is None:
+                        effective_config = types.GenerateContentConfig(thinking_config=tc)
+                    elif isinstance(effective_config, dict) and "thinking_config" not in effective_config:
+                        effective_config = {**effective_config, "thinking_config": tc}
+                    elif isinstance(effective_config, types.GenerateContentConfig) and getattr(effective_config, "thinking_config", None) is None:
+                        effective_config = effective_config.model_copy(update={"thinking_config": tc})
+
                 kwargs: Dict[str, Any] = {
                     "model": candidate_model,
                     "contents": contents,
                 }
-                if config is not None:
-                    kwargs["config"] = config
+                if effective_config is not None:
+                    kwargs["config"] = effective_config
                 response = await self._client.aio.models.generate_content(**kwargs)
                 self.last_error = None
                 return response
@@ -144,6 +158,12 @@ class GeminiService:
                 err_str = str(e)
                 self.last_error = err_str
                 err_lower = err_str.lower()
+                if "event loop is closed" in err_lower:
+                    from google import genai
+                    self._client = genai.Client(api_key=self.api_key)
+                    response = await self._client.aio.models.generate_content(**kwargs)
+                    self.last_error = None
+                    return response
                 is_model_or_quota = any(
                     token in err_lower
                     for token in ("not found", "404", "not supported", "model", "deprecated", "quota", "429", "resource_exhausted")

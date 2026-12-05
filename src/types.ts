@@ -151,6 +151,17 @@ export type AgentStatus = {
   last_error: string | null
   tools_count: number
   tools: string[]
+  query_segregation?: boolean
+  tiers?: string[]
+}
+
+export type AgentRoutingInfo = {
+  tier: 'instant_chat' | 'direct_fast_path' | 'scoped_fast_agent' | 'deep_agentic'
+  reason: string
+  domains: string[]
+  tools_loaded: number
+  thinking_budget: number
+  latency_ms: number
 }
 
 export type AgentChatMessage = {
@@ -160,6 +171,7 @@ export type AgentChatMessage = {
   tool_calls?: AgentToolCall[]
   mutated_resources?: string[]
   pending_actions?: AgentPendingAction[]
+  routing?: AgentRoutingInfo
   created_at?: string
 }
 

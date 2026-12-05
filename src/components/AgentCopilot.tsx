@@ -396,9 +396,23 @@ export function AgentCopilot({
                   {msg.role === 'user' ? msg.content : renderFormattedText(msg.content)}
                 </div>
 
-                {msg.tool_calls && msg.tool_calls.length > 0 && (
-                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, maxWidth: '88%' }}>
-                    {msg.tool_calls.map((tc, idx) => (
+                {((msg.tool_calls && msg.tool_calls.length > 0) || msg.routing) && (
+                  <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5, maxWidth: '88%', alignItems: 'center' }}>
+                    {msg.routing && (
+                      <span title={`${msg.routing.reason} (thinking budget: ${msg.routing.thinking_budget}, tools loaded: ${msg.routing.tools_loaded})`}>
+                        <Badge tone={msg.routing.tier === 'instant_chat' || msg.routing.tier === 'direct_fast_path' ? 'success' : 'neutral'}>
+                          {msg.routing.tier === 'instant_chat'
+                            ? 'Instant'
+                            : msg.routing.tier === 'direct_fast_path'
+                              ? 'Fast Path'
+                              : msg.routing.tier === 'scoped_fast_agent'
+                                ? `Scoped (${msg.routing.tools_loaded} tools)`
+                                : `Deep Agent (${msg.routing.tools_loaded} tools)`}{' '}
+                          · {msg.routing.latency_ms}ms
+                        </Badge>
+                      </span>
+                    )}
+                    {msg.tool_calls?.map((tc, idx) => (
                       <span key={idx} title={JSON.stringify(tc.args || {})}>
                         <Badge tone={tc.status === 'error' ? 'danger' : 'accent'}>
                           <Wrench size={10} /> {tc.name}

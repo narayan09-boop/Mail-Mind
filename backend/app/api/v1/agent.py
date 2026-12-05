@@ -30,6 +30,8 @@ async def get_agent_status(
         **diag,
         "tools_count": len(decls),
         "tools": [d.name for d in decls],
+        "query_segregation": True,
+        "tiers": ["instant_chat", "direct_fast_path", "scoped_fast_agent", "deep_agentic"],
     }
 
 
