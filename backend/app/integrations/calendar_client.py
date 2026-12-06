@@ -2,7 +2,9 @@ from datetime import datetime, timezone, timedelta
 import random
 from typing import Dict, Any, List, Optional, Callable, Awaitable
 import httpx
+from backend.app.core.config import settings
 from backend.app.core.logging import logger
+from backend.app.integrations.errors import GoogleReconnectRequired
 
 CALENDAR_API_BASE = "https://www.googleapis.com/calendar/v3/calendars/primary/events"
 
@@ -64,12 +66,18 @@ class GoogleCalendarClient:
         refresh_token: Optional[str] = None,
         on_refresh_token: Optional[Callable[[], Awaitable[Optional[str]]]] = None,
     ):
+        # An empty or unreadable token must never silently turn into demo mode.
+        if not access_token:
+            raise GoogleReconnectRequired()
+        if access_token.startswith("mock_") and not settings.demo_mode_enabled:
+            raise GoogleReconnectRequired()
         self.access_token = access_token
         self.refresh_token = refresh_token
         self.on_refresh_token = on_refresh_token
 
     def is_mock(self) -> bool:
-        return not self.access_token or self.access_token.startswith("mock_")
+        """True only for explicit demo accounts, and only when demo mode is enabled."""
+        return settings.demo_mode_enabled and self.access_token.startswith("mock_")
 
     def _headers(self) -> Dict[str, str]:
         return {

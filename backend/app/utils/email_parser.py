@@ -3,10 +3,15 @@ from datetime import datetime, timezone
 from email.header import decode_header
 import re
 from typing import Dict, Any, List, Optional, Tuple
+from backend.app.utils.email_security import sanitize_header_text
 
 
 def decode_mime_header(header_value: Optional[str]) -> str:
-    """Decodes MIME encoded header strings (e.g. =?UTF-8?B?...?=)."""
+    """Decodes MIME encoded header strings (e.g. =?UTF-8?B?...?=).
+
+    Encoded words can hide line breaks; they are removed here so a decoded subject can never
+    inject headers when it is reused in a reply ("Re: <subject>").
+    """
     if not header_value:
         return ""
     try:
@@ -21,9 +26,9 @@ def decode_mime_header(header_value: Optional[str]) -> str:
                     result.append(content.decode("utf-8", errors="replace"))
             else:
                 result.append(str(content))
-        return " ".join(result)
+        return sanitize_header_text(" ".join(result), max_length=2000)
     except Exception:
-        return header_value
+        return sanitize_header_text(header_value, max_length=2000)
 
 
 def parse_email_address(raw_address: Optional[str]) -> Tuple[str, str]:

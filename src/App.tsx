@@ -80,6 +80,26 @@ const pageTitles: Record<Page, string> = {
 
 const EMAIL_CATEGORIES = ['Work', 'Meetings', 'Finance', 'Applications', 'Education', 'Personal', 'Promotions', 'Social', 'Other']
 
+// The backend only sends short error codes after Google sign-in; these are the texts shown.
+const AUTH_ERROR_MESSAGES: Record<string, string> = {
+  login_failed: 'Google sign-in failed. Please try again.',
+  invalid_state: 'Your sign-in session expired or was started in another browser. Please try again.',
+  missing_code: 'Google did not complete the sign-in. Please try again.',
+  access_denied: 'Google sign-in was cancelled.',
+  consent_required: 'Please allow the requested Google permissions to continue.',
+  interaction_required: 'Please complete the Google sign-in and try again.',
+  login_required: 'Please sign in to Google and try again.',
+  oauth_not_configured: 'Google sign-in is not configured on the server.',
+  token_exchange_failed: 'Google sign-in could not be completed. Please try again.',
+  userinfo_failed: 'Could not read your Google profile. Please try again.',
+  email_missing: 'Your Google account did not share an email address.',
+  email_not_verified: 'Your Google account email is not verified.',
+  account_disabled: 'This account has been disabled.',
+}
+
+// One login-code exchange per page load, shared by both runs of the effect in React StrictMode.
+let pendingLoginExchange: Promise<void> | null = null
+
 function PriorityMark({ priority, showLabel = true }: { priority: Priority; showLabel?: boolean }) {
   return (
     <span className={`priority-pill priority-${priority || 'medium'}`}>
@@ -2994,22 +3014,34 @@ export default function App() {
 
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search)
-    const tokenParam = urlParams.get('token')
+    const loginCode = urlParams.get('login_code')
     const errParam = urlParams.get('auth_error')
 
+    // Remove the one-time code from the address bar and history right away.
+    if (errParam || loginCode) {
+      window.history.replaceState({}, '', window.location.pathname)
+    }
     if (errParam) {
-      setAuthError(errParam)
-      window.history.replaceState({}, '', window.location.pathname)
+      setAuthError(AUTH_ERROR_MESSAGES[errParam] || AUTH_ERROR_MESSAGES.login_failed)
+    }
+    if (loginCode && !pendingLoginExchange) {
+      pendingLoginExchange = api.exchangeLoginCode(loginCode).then((res) => setToken(res.access_token))
     }
 
-    const hadFreshGoogleLogin = Boolean(tokenParam)
-    if (tokenParam) {
-      setToken(tokenParam)
-      window.history.replaceState({}, '', window.location.pathname)
-      setToastMessage('Connected Gmail account successfully!')
+    const exchange = pendingLoginExchange
+    if (!exchange) {
+      loadInitialData(false)
+      return
     }
-
-    loadInitialData(hadFreshGoogleLogin)
+    exchange
+      .then(() => {
+        setToastMessage('Connected Gmail account successfully!')
+        loadInitialData(true)
+      })
+      .catch((err: any) => {
+        setAuthError(err?.message || AUTH_ERROR_MESSAGES.login_failed)
+        loadInitialData(false)
+      })
   }, [])
 
   const loadInitialData = async (syncIfEmpty = false) => {
@@ -3269,16 +3301,9 @@ export default function App() {
     }
   }
 
-  const handleGoogleLogin = async () => {
-    try {
-      const res = await api.getAuthUrl()
-      if (res?.auth_url) {
-        window.location.href = res.auth_url
-      }
-    } catch (err: any) {
-      setAuthError(err.message || 'Unable to connect to Google OAuth')
-      setToastMessage(err.message || 'Unable to start Google sign-in')
-    }
+  const handleGoogleLogin = () => {
+    // A full-page navigation (not fetch) so the backend can set its anti-CSRF login cookie.
+    window.location.href = api.getLoginUrl()
   }
 
   const handleLogout = async () => {

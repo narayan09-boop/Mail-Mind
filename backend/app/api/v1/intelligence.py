@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
+from backend.app.api.deps import AI_LIMIT
 from backend.app.core.database import get_db
 from backend.app.models.user import User
 from backend.app.models.summary import Summary
@@ -16,7 +17,12 @@ from backend.app.services.reply_service import ReplyService
 router = APIRouter(prefix="/emails", tags=["Intelligence"])
 
 
-@router.post("/{email_id}/summarize", response_model=ThreadSummaryOutput, summary="Generate conversation thread summary")
+@router.post(
+    "/{email_id}/summarize",
+    response_model=ThreadSummaryOutput,
+    summary="Generate conversation thread summary",
+    dependencies=[Depends(AI_LIMIT)],
+)
 async def summarize_email_thread(
     email_id: str,
     current_user: User = Depends(get_current_user),
@@ -75,7 +81,12 @@ async def summarize_email_thread(
     return summary_output
 
 
-@router.post("/{email_id}/generate-reply", response_model=GeneratedReplyResponse, summary="Generate context-aware AI reply draft")
+@router.post(
+    "/{email_id}/generate-reply",
+    response_model=GeneratedReplyResponse,
+    summary="Generate context-aware AI reply draft",
+    dependencies=[Depends(AI_LIMIT)],
+)
 async def generate_reply(
     email_id: str,
     payload: GenerateReplyRequest = GenerateReplyRequest(),

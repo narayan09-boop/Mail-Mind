@@ -3,6 +3,7 @@ from typing import List, Optional
 from pydantic import BaseModel, Field
 from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
+from backend.app.core.config import settings
 from backend.app.core.database import get_db
 from backend.app.models.user import User
 from backend.app.repositories.account_repository import AccountRepository
@@ -13,21 +14,21 @@ router = APIRouter(prefix="/calendar", tags=["Google Calendar"])
 
 
 class CalendarEventCreate(BaseModel):
-    title: str = Field(..., description="Event title or subject")
-    start_time: str = Field(..., description="ISO datetime start string")
-    end_time: str = Field(..., description="ISO datetime end string")
-    description: Optional[str] = ""
-    location: Optional[str] = ""
-    attendees: Optional[List[str]] = Field(default_factory=list)
+    title: str = Field(..., max_length=500, description="Event title or subject")
+    start_time: str = Field(..., max_length=64, description="ISO datetime start string")
+    end_time: str = Field(..., max_length=64, description="ISO datetime end string")
+    description: Optional[str] = Field("", max_length=8000)
+    location: Optional[str] = Field("", max_length=500)
+    attendees: Optional[List[str]] = Field(default_factory=list, max_length=100)
 
 
 class CalendarEventUpdate(BaseModel):
-    title: Optional[str] = None
-    start_time: Optional[str] = None
-    end_time: Optional[str] = None
-    description: Optional[str] = None
-    location: Optional[str] = None
-    attendees: Optional[List[str]] = None
+    title: Optional[str] = Field(None, max_length=500)
+    start_time: Optional[str] = Field(None, max_length=64)
+    end_time: Optional[str] = Field(None, max_length=64)
+    description: Optional[str] = Field(None, max_length=8000)
+    location: Optional[str] = Field(None, max_length=500)
+    attendees: Optional[List[str]] = Field(None, max_length=100)
 
 
 @router.get("/status", summary="Check Google Calendar connection status")
@@ -41,12 +42,16 @@ async def get_calendar_status(
         return {"connected": False, "email": None, "calendar_scope_active": False, "is_demo": False}
 
     account = accounts[0]
-    is_demo = (account.access_token or "").startswith("mock_")
+    access_token = account.access_token or ""
+    is_mock_token = access_token.startswith("mock_")
+    is_demo = is_mock_token and settings.demo_mode_enabled
+    # An empty token is missing or unreadable: report "not connected" so the UI asks to reconnect.
+    connected = bool(access_token) and not is_mock_token
     has_cal = "calendar" in (account.scopes or "")
     return {
-        "connected": not is_demo,
+        "connected": connected,
         "email": account.account_email,
-        "calendar_scope_active": has_cal and not is_demo,
+        "calendar_scope_active": has_cal and connected,
         "is_demo": is_demo,
     }
 

@@ -54,17 +54,35 @@ async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
   }
   if (!response.ok) {
     const errorBody = await response.json().catch(() => ({}))
-    throw new ApiError(response.status, errorBody.message || errorBody.detail || 'Request failed.')
+    throw new ApiError(response.status, errorMessageFrom(errorBody, response.status))
   }
   return response.json() as Promise<T>
 }
 
+function errorMessageFrom(body: any, status: number): string {
+  if (typeof body?.message === 'string' && body.message) return body.message
+  const detail = body?.detail
+  if (typeof detail === 'string' && detail) return detail
+  // FastAPI validation errors (422) come as a list of { loc, msg } objects.
+  if (Array.isArray(detail) && detail.length > 0) {
+    return detail
+      .map((d: any) => String(d?.msg || '').replace(/^Value error, /, ''))
+      .filter(Boolean)
+      .join(' ')
+  }
+  if (status === 429) return 'Too many requests. Please wait a moment and try again.'
+  return 'Request failed.'
+}
+
 export const api = {
   // Auth & Accounts
-  getAuthUrl: () => {
-    const origin = encodeURIComponent(window.location.origin)
-    return request<{ auth_url: string; state: string }>(`/auth/google?origin=${origin}`)
-  },
+  /** URL the browser must navigate to (not fetch) so the anti-CSRF login cookie is set. */
+  getLoginUrl: () => `${API_BASE}/auth/google/start?origin=${encodeURIComponent(window.location.origin)}`,
+  exchangeLoginCode: (code: string) =>
+    request<{ access_token: string; token_type: string; expires_in: number }>('/auth/exchange', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    }),
   getMe: () => request<UserProfile>('/auth/me'),
   getAccounts: () => request<any[]>('/auth/accounts'),
   logout: () => request<{ message: string }>('/auth/logout', { method: 'POST' }),
@@ -232,9 +250,14 @@ export const api = {
     request<{ messages: AgentChatMessage[]; session_id: string }>(`/agent/history?session_id=${sessionId}`),
   clearAgentHistory: (sessionId = 'default') =>
     request<{ status: string }>(`/agent/history?session_id=${sessionId}`, { method: 'DELETE' }),
-  confirmAgentAction: (action: AgentPendingAction) =>
-    request<{ status: string; result: any; mutated_resources: string[] }>('/agent/confirm', {
+  // Only the server-issued id is sent: the server executes the action it stored itself.
+  confirmAgentAction: (action: AgentPendingAction) => {
+    if (!action.id) {
+      return Promise.reject(new ApiError(400, 'This action has expired. Ask the assistant again.'))
+    }
+    return request<{ status: string; result: any; mutated_resources: string[] }>('/agent/confirm', {
       method: 'POST',
-      body: JSON.stringify({ action }),
-    }),
+      body: JSON.stringify({ action_id: action.id }),
+    })
+  },
 }

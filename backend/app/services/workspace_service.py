@@ -396,11 +396,16 @@ class WorkspaceService:
                     status_code=status.HTTP_403_FORBIDDEN,
                     detail="Google Calendar permission not granted or expired. Reconnect your Google account with Calendar access.",
                 )
-            raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=exc.message)
-        except httpx.HTTPError as exc:
+            logger.warning(f"Google Calendar API error {exc.status_code} ({exc.reason}) for user {user.id}")
             raise HTTPException(
                 status_code=status.HTTP_502_BAD_GATEWAY,
-                detail=f"Failed to reach Google Calendar API: {exc}",
+                detail="Google Calendar returned an error. Please try again later.",
+            )
+        except httpx.HTTPError as exc:
+            logger.warning(f"Could not reach Google Calendar API ({type(exc).__name__})")
+            raise HTTPException(
+                status_code=status.HTTP_502_BAD_GATEWAY,
+                detail="Failed to reach Google Calendar. Please try again later.",
             )
 
         # Load all existing user calendar records once for safe dedup + reconciliation

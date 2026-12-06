@@ -1,8 +1,16 @@
 from typing import List, Optional
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 from fastapi import APIRouter, Depends, Query, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
+from backend.app.api.deps import AI_LIMIT, SEND_LIMIT, SYNC_LIMIT
 from backend.app.core.database import get_db
+from backend.app.schemas.draft import MAX_BODY_LENGTH, MAX_SUBJECT_LENGTH
+from backend.app.utils.email_security import (
+    MAX_RECIPIENTS,
+    InvalidEmailInput,
+    has_line_break,
+    parse_address_list,
+)
 from backend.app.models.user import User
 from backend.app.schemas.email import (
     EmailResponse,
@@ -26,23 +34,51 @@ class EmailUpdateRequest(BaseModel):
     is_unread: Optional[bool] = None
     is_starred: Optional[bool] = None
     is_archived: Optional[bool] = None
-    category: Optional[str] = None
-    priority: Optional[str] = None
+    category: Optional[str] = Field(None, max_length=50)
+    priority: Optional[str] = Field(None, max_length=20)
 
 
 class BulkEmailActionRequest(BaseModel):
-    email_ids: List[str]
-    action: str = Field(..., description="archive, unarchive, mark_read, mark_unread, star, unstar, delete, categorize, reprioritize")
-    category: Optional[str] = None
-    priority: Optional[str] = None
+    email_ids: List[str] = Field(..., max_length=500)
+    action: str = Field(..., max_length=30, description="archive, unarchive, mark_read, mark_unread, star, unstar, delete, categorize, reprioritize")
+    category: Optional[str] = Field(None, max_length=50)
+    priority: Optional[str] = Field(None, max_length=20)
 
 
 class ComposeEmailRequest(BaseModel):
-    to: str
-    subject: str
-    body: str
-    cc: Optional[List[str]] = None
-    thread_id: Optional[str] = None
+    to: str = Field(..., max_length=4000)
+    subject: str = Field(..., max_length=MAX_SUBJECT_LENGTH)
+    body: str = Field(..., max_length=MAX_BODY_LENGTH)
+    cc: Optional[List[str]] = Field(None, max_length=MAX_RECIPIENTS)
+    thread_id: Optional[str] = Field(None, max_length=128)
+
+    @field_validator("to")
+    @classmethod
+    def _validate_to(cls, v: str) -> str:
+        try:
+            addresses = parse_address_list(v, "recipient")
+        except InvalidEmailInput as exc:
+            raise ValueError(str(exc))
+        if not addresses:
+            raise ValueError("At least one valid recipient address is required.")
+        return ", ".join(addresses)
+
+    @field_validator("cc")
+    @classmethod
+    def _validate_cc(cls, v: Optional[List[str]]) -> Optional[List[str]]:
+        if not v:
+            return v
+        try:
+            return parse_address_list(v, "CC")
+        except InvalidEmailInput as exc:
+            raise ValueError(str(exc))
+
+    @field_validator("subject")
+    @classmethod
+    def _validate_subject(cls, v: str) -> str:
+        if has_line_break(v):
+            raise ValueError("Subject must not contain line breaks or control characters.")
+        return v
 
 
 @router.get("", response_model=PaginatedEmailsResponse, summary="List emails with filtering & pagination")
@@ -83,7 +119,7 @@ async def list_emails(
     )
 
 
-@router.post("/compose", summary="Compose and send an email directly via Gmail")
+@router.post("/compose", summary="Compose and send an email directly via Gmail", dependencies=[Depends(SEND_LIMIT)])
 async def compose_and_send_email(
     payload: ComposeEmailRequest,
     current_user: User = Depends(get_current_user),
@@ -160,7 +196,12 @@ async def delete_email(
     return await ws.delete_email(user=current_user, email_id=email_id, permanent=permanent)
 
 
-@router.post("/{email_id}/reanalyze", response_model=EmailResponse, summary="Re-run AI intelligence analysis on email")
+@router.post(
+    "/{email_id}/reanalyze",
+    response_model=EmailResponse,
+    summary="Re-run AI intelligence analysis on email",
+    dependencies=[Depends(AI_LIMIT)],
+)
 async def reanalyze_email(
     email_id: str,
     current_user: User = Depends(get_current_user),
@@ -235,7 +276,12 @@ async def get_email_thread(
     )
 
 
-@router.post("/sync", response_model=EmailSyncResponse, summary="Trigger email synchronization")
+@router.post(
+    "/sync",
+    response_model=EmailSyncResponse,
+    summary="Trigger email synchronization",
+    dependencies=[Depends(SYNC_LIMIT)],
+)
 async def sync_emails(
     payload: EmailSyncRequest = EmailSyncRequest(),
     current_user: User = Depends(get_current_user),

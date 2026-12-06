@@ -130,6 +130,9 @@ export type AgentToolCall = {
 }
 
 export type AgentPendingAction = {
+  /** Server-side id of the stored action; the only thing sent back on Confirm. */
+  id?: string
+  expires_at?: string
   type: string
   label: string
   draft_id?: string
@@ -148,7 +151,8 @@ export type AgentStatus = {
   gemini_connected: boolean
   api_key_configured: boolean
   model: string
-  last_error: string | null
+  last_error?: string | null
+  degraded?: boolean
   tools_count: number
   tools: string[]
   query_segregation?: boolean

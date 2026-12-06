@@ -83,6 +83,8 @@ class ReplyService:
         draft = await self.draft_repo.get_by_id(draft_id=draft_id, user_id=user.id)
         if not draft:
             raise HTTPException(status_code=404, detail="Draft not found.")
+        if draft.is_sent and not save_only:
+            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail="This draft has already been sent.")
 
         accounts = await self.account_repo.get_by_user_id(user.id)
         if not accounts:
@@ -178,6 +180,24 @@ class ReplyService:
             "message": f"Email sent to {to}",
         }
 
+    @staticmethod
+    def build_forward(email_obj, note: str = "") -> tuple[str, str]:
+        """Subject and body of a forward. Used both for the confirmation preview and the real send,
+        so the user approves exactly what will be sent."""
+        subject = email_obj.subject or ""
+        fwd_subject = subject if subject.lower().startswith("fwd:") else f"Fwd: {subject}"
+        header_note = f"{note.strip()}\n\n" if note and note.strip() else ""
+        received = email_obj.received_at.strftime('%Y-%m-%d %H:%M UTC') if email_obj.received_at else ""
+        fwd_body = (
+            f"{header_note}"
+            "---------- Forwarded message ---------\n"
+            f"From: {email_obj.sender_name or email_obj.sender_email} <{email_obj.sender_email}>\n"
+            f"Date: {received}\n"
+            f"Subject: {subject}\n\n"
+            f"{email_obj.body_text or ''}"
+        )
+        return fwd_subject, fwd_body
+
     async def forward_email(
         self,
         user: User,
@@ -192,16 +212,7 @@ class ReplyService:
         if not email_obj:
             raise HTTPException(status_code=404, detail="Source email not found.")
 
-        fwd_subject = email_obj.subject if email_obj.subject.lower().startswith("fwd:") else f"Fwd: {email_obj.subject}"
-        header_note = f"{note.strip()}\n\n" if note and note.strip() else ""
-        fwd_body = (
-            f"{header_note}"
-            "---------- Forwarded message ---------\n"
-            f"From: {email_obj.sender_name or email_obj.sender_email} <{email_obj.sender_email}>\n"
-            f"Date: {email_obj.received_at.strftime('%Y-%m-%d %H:%M UTC')}\n"
-            f"Subject: {email_obj.subject}\n\n"
-            f"{email_obj.body_text}"
-        )
+        fwd_subject, fwd_body = self.build_forward(email_obj, note)
         return await self.send_new_email(
             user=user,
             to=to,

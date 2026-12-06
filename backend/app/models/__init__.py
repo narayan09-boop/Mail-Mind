@@ -7,7 +7,15 @@ from backend.app.models.summary import Summary
 from backend.app.models.draft import ReplyDraft
 from backend.app.models.briefing import DailyBriefing
 from backend.app.models.log import AIProcessingLog
-from backend.app.models.workspace import CalendarEventRecord, UserPreference, AgentMessage, EmailRule, VipContact
+from backend.app.models.workspace import (
+    CalendarEventRecord,
+    UserPreference,
+    AgentMessage,
+    EmailRule,
+    VipContact,
+    PendingAgentAction,
+)
+from backend.app.models.auth_token import LoginCode, RevokedToken
 
 __all__ = [
     "Base",
@@ -28,4 +36,7 @@ __all__ = [
     "AgentMessage",
     "EmailRule",
     "VipContact",
+    "PendingAgentAction",
+    "LoginCode",
+    "RevokedToken",
 ]

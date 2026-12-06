@@ -1,9 +1,14 @@
 import asyncio
 import base64
 import random
+from email import policy
+from email.message import EmailMessage
 from typing import Dict, Any, List, Optional, Callable, Awaitable
 import httpx
+from backend.app.core.config import settings
 from backend.app.core.logging import logger
+from backend.app.integrations.errors import GoogleReconnectRequired
+from backend.app.utils.email_security import InvalidEmailInput, parse_address_list, sanitize_header_text
 
 GMAIL_API_BASE = "https://gmail.googleapis.com/gmail/v1/users/me"
 
@@ -19,12 +24,18 @@ class GmailClient:
         refresh_token: Optional[str] = None,
         on_refresh_token: Optional[Callable[[], Awaitable[Optional[str]]]] = None,
     ):
+        # An empty or unreadable token must never silently turn into demo mode.
+        if not access_token:
+            raise GoogleReconnectRequired()
+        if access_token.startswith("mock_") and not settings.demo_mode_enabled:
+            raise GoogleReconnectRequired()
         self.access_token = access_token
         self.refresh_token = refresh_token
         self.on_refresh_token = on_refresh_token
 
     def is_mock(self) -> bool:
-        return not self.access_token or self.access_token.startswith("mock_")
+        """True only for explicit demo accounts, and only when demo mode is enabled."""
+        return settings.demo_mode_enabled and self.access_token.startswith("mock_")
 
     def _headers(self) -> Dict[str, str]:
         return {
@@ -39,11 +50,18 @@ class GmailClient:
         params: Optional[Dict[str, Any]] = None,
         json_data: Optional[Dict[str, Any]] = None,
         max_retries: int = 3,
+        idempotent: bool = True,
     ) -> httpx.Response:
-        """Executes HTTP request with exponential backoff and automatic 401 refresh."""
+        """Executes HTTP request with exponential backoff and automatic 401 refresh.
+
+        For non-idempotent calls (sending mail) only failures where Gmail certainly did not
+        process the request are retried (connection refused, 401, 429), so a message is
+        never sent twice.
+        """
         url = f"{GMAIL_API_BASE}/{endpoint.lstrip('/')}"
         delay = 1.0
         refreshed_once = False
+        retry_statuses = (429, 500, 503) if idempotent else (429,)
 
         for attempt in range(max_retries + 1):
             try:
@@ -63,7 +81,7 @@ class GmailClient:
                         self.access_token = new_token
                         continue
 
-                if resp.status_code in (429, 500, 503):
+                if resp.status_code in retry_statuses:
                     if attempt == max_retries:
                         resp.raise_for_status()
                     jitter = random.uniform(0.1, 0.5)
@@ -72,8 +90,14 @@ class GmailClient:
                     continue
 
                 return resp
-            except (httpx.ConnectError, httpx.TimeoutException) as exc:
+            except httpx.ConnectError as exc:
                 if attempt == max_retries:
+                    raise exc
+                await asyncio.sleep(delay)
+                delay *= 2
+            except httpx.TimeoutException as exc:
+                # A timed-out send may already have been delivered: never retry it.
+                if attempt == max_retries or not idempotent:
                     raise exc
                 await asyncio.sleep(delay)
                 delay *= 2
@@ -185,20 +209,26 @@ class GmailClient:
         cc: Optional[List[str]] = None,
         bcc: Optional[List[str]] = None,
     ) -> str:
-        lines = [f"To: {to}"]
-        if cc:
-            lines.append(f"Cc: {', '.join(cc)}")
-        if bcc:
-            lines.append(f"Bcc: {', '.join(bcc)}")
-        lines.extend([
-            f"Subject: {subject}",
-            "MIME-Version: 1.0",
-            "Content-Type: text/plain; charset=utf-8",
-            "",
-            body,
-        ])
-        raw_message = "\r\n".join(lines)
-        return base64.urlsafe_b64encode(raw_message.encode("utf-8")).decode("utf-8")
+        """Builds an RFC 5322 message with the stdlib email package.
+
+        Recipients are validated, and line breaks in the subject are removed, so text from
+        an incoming email (or from the AI) can never inject extra headers such as Bcc.
+        """
+        to_list = parse_address_list(to, "recipient")
+        if not to_list:
+            raise InvalidEmailInput("At least one valid recipient address is required.")
+        cc_list = parse_address_list(cc, "CC")
+        bcc_list = parse_address_list(bcc, "BCC")
+
+        msg = EmailMessage(policy=policy.SMTP)
+        msg["To"] = ", ".join(to_list)
+        if cc_list:
+            msg["Cc"] = ", ".join(cc_list)
+        if bcc_list:
+            msg["Bcc"] = ", ".join(bcc_list)
+        msg["Subject"] = sanitize_header_text(subject)
+        msg.set_content(body or "")
+        return base64.urlsafe_b64encode(msg.as_bytes()).decode("ascii")
 
     async def create_draft(
         self,
@@ -242,7 +272,7 @@ class GmailClient:
         if thread_id:
             msg_body["threadId"] = thread_id
 
-        resp = await self._execute_with_retry("POST", "messages/send", json_data=msg_body)
+        resp = await self._execute_with_retry("POST", "messages/send", json_data=msg_body, idempotent=False)
         if resp.status_code in (200, 201):
             return resp.json()
         resp.raise_for_status()

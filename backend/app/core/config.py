@@ -1,9 +1,27 @@
-import os
+import base64
+import binascii
+import hashlib
+import logging
 import secrets
 from typing import List
 from urllib.parse import parse_qsl, urlencode, urlparse, urlunparse
 from pydantic_settings import BaseSettings
 from pydantic import Field, field_validator, model_validator
+
+_config_logger = logging.getLogger("mailmind.config")
+
+# Key that used to ship as a hard-coded default in this repository. It is public,
+# so it must never protect real data.
+PUBLIC_LEGACY_ENCRYPTION_KEY = "e7Uj8N7Hq4RkWgJ8vM9Q3T5XyZaBcDeFgHiJkLmNoPq="
+
+DEVELOPMENT_ENVIRONMENTS = {"development", "dev", "local", "test", "testing"}
+
+
+def _is_valid_fernet_key(key: str) -> bool:
+    try:
+        return len(base64.urlsafe_b64decode(key.encode())) == 32
+    except (binascii.Error, ValueError):
+        return False
 
 
 class Settings(BaseSettings):
@@ -25,16 +43,20 @@ class Settings(BaseSettings):
         return bool(v)
 
     # Security & Tokens
-    SECRET_KEY: str = Field(default_factory=lambda: secrets.token_hex(32))
+    # No defaults: production refuses to start without them (see validate_security_settings).
+    SECRET_KEY: str = Field(default="", description="JWT / OAuth-state signing key (at least 32 characters)")
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24  # 1 day
 
-    # Token Encryption at Rest (Fernet 32-byte base64 key)
-    # Default provided for immediate out-of-the-box local development
-    ENCRYPTION_KEY: str = Field(
-        default="e7Uj8N7Hq4RkWgJ8vM9Q3T5XyZaBcDeFgHiJkLmNoPq=",
-        description="Base64 32-byte key for AES-Fernet token encryption"
-    )
+    # Token Encryption at Rest. Either a Fernet key (urlsafe base64 of 32 bytes) or
+    # any random secret of at least 32 characters (a Fernet key is derived from it).
+    ENCRYPTION_KEY: str = Field(default="", description="Key for encrypting Google OAuth tokens at rest")
+
+    # Demo / mock Google mode (fake login, fake inbox). Only honoured in development.
+    ALLOW_DEMO_MODE: bool = Field(default=False)
+
+    # Per-user rate limiting for expensive endpoints (AI, sync, send).
+    RATE_LIMIT_ENABLED: bool = Field(default=True)
 
     # Database: Supports SQLite (aiosqlite) for zero-setup local dev/test, and PostgreSQL (asyncpg) for production/Render
     DATABASE_URL: str = Field(
@@ -101,8 +123,8 @@ class Settings(BaseSettings):
         "http://localhost:3000",
     ]
     CORS_ORIGIN_REGEX: str = Field(
-        default=r"^https://.*\.vercel\.app$",
-        description="Optional regex for allowed CORS origins (e.g. Vercel preview & production domains)"
+        default=r"^https://mail-mind[a-z0-9-]*\.vercel\.app$",
+        description="Optional regex for allowed CORS origins (this project's Vercel production & preview domains)"
     )
 
     @field_validator("CORS_ORIGINS", mode="before")
@@ -147,11 +169,72 @@ class Settings(BaseSettings):
 
         return self
 
+    @model_validator(mode="after")
+    def validate_security_settings(self):
+        """Refuse insecure secrets outside development; generate throwaway ones in development."""
+        problems: List[str] = []
+        secret = (self.SECRET_KEY or "").strip()
+        enc_key = (self.ENCRYPTION_KEY or "").strip()
+
+        if self.is_development:
+            if not secret:
+                self.SECRET_KEY = secrets.token_hex(32)
+                _config_logger.warning(
+                    "SECRET_KEY is not set; using a temporary key. Sessions will end when the server restarts."
+                )
+            if not enc_key:
+                enc_key = base64.urlsafe_b64encode(secrets.token_bytes(32)).decode()
+                _config_logger.warning(
+                    "ENCRYPTION_KEY is not set; using a temporary key. Stored Google tokens will need "
+                    "reconnecting after a restart. Set ENCRYPTION_KEY in .env to keep them."
+                )
+            elif enc_key == PUBLIC_LEGACY_ENCRYPTION_KEY:
+                _config_logger.warning(
+                    "ENCRYPTION_KEY is the old public default key. Generate your own before storing real data."
+                )
+            if self.ALLOW_DEMO_MODE:
+                _config_logger.warning("ALLOW_DEMO_MODE is on: mock Google login and demo inbox are enabled.")
+        else:
+            if len(secret) < 32:
+                problems.append("SECRET_KEY must be set to a random value of at least 32 characters.")
+            if not enc_key:
+                problems.append("ENCRYPTION_KEY must be set.")
+            elif enc_key == PUBLIC_LEGACY_ENCRYPTION_KEY:
+                problems.append("ENCRYPTION_KEY is the public default key from the repository; generate a new one.")
+            elif not _is_valid_fernet_key(enc_key) and len(enc_key) < 32:
+                problems.append("ENCRYPTION_KEY must be a Fernet key or a random value of at least 32 characters.")
+            if not (self.GOOGLE_CLIENT_ID and self.GOOGLE_CLIENT_SECRET):
+                problems.append("GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET must be set.")
+            if self.ALLOW_DEMO_MODE:
+                _config_logger.warning("ALLOW_DEMO_MODE is ignored outside development.")
+
+        if problems:
+            raise ValueError(
+                f"Insecure configuration for ENVIRONMENT={self.ENVIRONMENT!r}: " + " ".join(problems)
+            )
+
+        # Normalise to a valid Fernet key. A non-Fernet secret is stretched with SHA-256.
+        if enc_key and not _is_valid_fernet_key(enc_key):
+            enc_key = base64.urlsafe_b64encode(hashlib.sha256(enc_key.encode()).digest()).decode()
+        self.ENCRYPTION_KEY = enc_key
+        return self
+
+    @property
+    def is_development(self) -> bool:
+        return (self.ENVIRONMENT or "").strip().lower() in DEVELOPMENT_ENVIRONMENTS
+
+    @property
+    def demo_mode_enabled(self) -> bool:
+        """Mock Google login / demo inbox are allowed only in development with an explicit opt-in."""
+        return self.is_development and self.ALLOW_DEMO_MODE
+
     model_config = {
         "env_file": ".env",
         "env_file_encoding": "utf-8",
         "case_sensitive": True,
-        "extra": "ignore"
+        "extra": "ignore",
+        # A startup ValidationError must never print the environment (it holds secrets).
+        "hide_input_in_errors": True,
     }
 
 

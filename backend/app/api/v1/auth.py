@@ -1,59 +1,130 @@
 from typing import Optional
-from urllib.parse import quote
+from urllib.parse import urlencode
 from fastapi import APIRouter, Depends, Query, Request
 from fastapi.responses import RedirectResponse
+from pydantic import BaseModel, Field
 from sqlalchemy.ext.asyncio import AsyncSession
+from backend.app.api.deps import ip_rate_limit
 from backend.app.core.config import settings
 from backend.app.core.database import get_db
-from backend.app.integrations.google_oauth import google_oauth
+from backend.app.core.logging import logger
+from backend.app.integrations.errors import GoogleOAuthError
+from backend.app.integrations.google_oauth import google_oauth, STATE_TTL_SECONDS
 from backend.app.repositories.account_repository import AccountRepository
 from backend.app.schemas.auth import GoogleAuthUrlResponse, UserResponse
-from backend.app.services.auth_service import AuthService, get_current_user
+from backend.app.services.auth_service import AuthService, get_current_user, oauth2_scheme
 from backend.app.models.user import User
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
+OAUTH_NONCE_COOKIE = "mailmind_oauth_nonce"
+OAUTH_COOKIE_PATH = f"{settings.API_V1_STR}/auth"
 
-@router.get("/google", response_model=GoogleAuthUrlResponse, summary="Get Google OAuth Authorization URL")
-def get_google_auth_url(
-    request: Request,
-    state: str = Query(None, description="Optional CSRF state parameter"),
-    origin: Optional[str] = Query(None, description="Frontend origin URL to redirect back to"),
-    db: AsyncSession = Depends(get_db),
-):
+# Error codes Google itself may send back that are safe to forward to the frontend.
+_GOOGLE_ERROR_CODES = {"access_denied", "consent_required", "interaction_required", "login_required"}
+
+
+class LoginCodeExchangeRequest(BaseModel):
+    code: str = Field(..., min_length=10, max_length=128)
+
+
+def _request_origin(request: Request, origin: Optional[str]) -> Optional[str]:
     req_origin = origin or request.headers.get("origin")
     if not req_origin and request.headers.get("referer"):
         parts = request.headers["referer"].split("/")
         if len(parts) >= 3:
             req_origin = f"{parts[0]}//{parts[2]}"
-    auth_service = AuthService(db)
-    result = auth_service.get_google_auth_url(state=state, redirect_origin=req_origin)
-    return GoogleAuthUrlResponse(auth_url=result["auth_url"], state=result["state"])
+    return req_origin
+
+
+def _frontend_redirect(base: str, **params: str) -> RedirectResponse:
+    response = RedirectResponse(url=f"{base}/?{urlencode(params)}", status_code=302)
+    response.headers["Cache-Control"] = "no-store"
+    response.headers["Referrer-Policy"] = "no-referrer"
+    return response
+
+
+@router.get("/google/start", summary="Start Google sign-in (browser navigation)")
+def start_google_login(
+    request: Request,
+    origin: Optional[str] = Query(None, max_length=200, description="Frontend origin to return to"),
+):
+    """The browser navigates here (not fetch). It stores a random nonce in an HttpOnly cookie
+    and redirects to Google. The callback only accepts a state whose nonce matches that cookie,
+    which stops an attacker from logging a victim into the attacker's account (login CSRF).
+    """
+    url, _state, nonce = google_oauth.get_authorization_url(redirect_origin=_request_origin(request, origin))
+    response = RedirectResponse(url=url, status_code=302)
+    response.set_cookie(
+        key=OAUTH_NONCE_COOKIE,
+        value=nonce,
+        max_age=STATE_TTL_SECONDS,
+        httponly=True,
+        secure=not settings.is_development,
+        samesite="lax",
+        path=OAUTH_COOKIE_PATH,
+    )
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+@router.get("/google", response_model=GoogleAuthUrlResponse, summary="Get the sign-in start URL")
+def get_google_auth_url(
+    request: Request,
+    origin: Optional[str] = Query(None, max_length=200, description="Frontend origin URL to redirect back to"),
+):
+    """Kept for older clients. Returns the /auth/google/start URL; the browser must navigate
+    to it so the anti-CSRF cookie gets set."""
+    req_origin = _request_origin(request, origin)
+    start_url = str(request.url_for("start_google_login"))
+    if req_origin:
+        start_url = f"{start_url}?{urlencode({'origin': req_origin})}"
+    return GoogleAuthUrlResponse(auth_url=start_url, state="")
 
 
 @router.get("/callback", summary="Google OAuth Redirect Callback")
 async def google_callback(
-    code: Optional[str] = Query(None, description="Authorization code from Google"),
-    error: Optional[str] = Query(None, description="Error reported by Google"),
-    state: Optional[str] = Query(None, description="CSRF state parameter"),
+    request: Request,
+    code: Optional[str] = Query(None, max_length=2048, description="Authorization code from Google"),
+    error: Optional[str] = Query(None, max_length=200, description="Error reported by Google"),
+    state: Optional[str] = Query(None, max_length=2048, description="CSRF state parameter"),
     db: AsyncSession = Depends(get_db),
 ):
-    parsed_state = google_oauth.parse_state(state)
-    frontend_base = parsed_state.get("redirect_origin") or settings.FRONTEND_URL
+    frontend_base = google_oauth.redirect_origin_from_state(state)
+    cookie_nonce = request.cookies.get(OAUTH_NONCE_COOKIE)
+
+    def finish(**params: str) -> RedirectResponse:
+        response = _frontend_redirect(frontend_base, **params)
+        response.delete_cookie(OAUTH_NONCE_COOKIE, path=OAUTH_COOKIE_PATH)
+        return response
 
     if error:
-        return RedirectResponse(url=f"{frontend_base}/?auth_error={quote(error)}")
-
+        return finish(auth_error=error if error in _GOOGLE_ERROR_CODES else "login_failed")
     if not code:
-        return RedirectResponse(url=f"{frontend_base}/?auth_error=missing_code")
+        return finish(auth_error="missing_code")
 
     try:
-        auth_service = AuthService(db)
-        result = await auth_service.handle_google_callback(code, state)
-        token = result["access_token"]
-        return RedirectResponse(url=f"{frontend_base}/?token={quote(token)}")
+        google_oauth.verify_state(state, cookie_nonce)
+        result = await AuthService(db).handle_google_callback(code)
+        await db.commit()
+        return finish(login_code=result["login_code"])
+    except GoogleOAuthError as exc:
+        await db.rollback()
+        logger.warning(f"Google sign-in rejected: {exc.code} ({exc.log_detail})")
+        return finish(auth_error=exc.code)
     except Exception as exc:
-        return RedirectResponse(url=f"{frontend_base}/?auth_error={quote(str(exc))}")
+        await db.rollback()
+        logger.error(f"Google sign-in failed unexpectedly ({type(exc).__name__})")
+        return finish(auth_error="login_failed")
+
+
+@router.post(
+    "/exchange",
+    summary="Exchange a single-use login code for a session token",
+    dependencies=[Depends(ip_rate_limit("auth_exchange", limit=20, window_seconds=60))],
+)
+async def exchange_login_code(payload: LoginCodeExchangeRequest, db: AsyncSession = Depends(get_db)):
+    return await AuthService(db).exchange_login_code(payload.code)
 
 
 @router.get("/me", response_model=UserResponse, summary="Get Current Authenticated User")
@@ -81,5 +152,12 @@ async def list_connected_accounts(
 
 
 @router.post("/logout", summary="Logout Current User")
-async def logout(current_user: User = Depends(get_current_user)):
+async def logout(
+    current_user: User = Depends(get_current_user),
+    token: Optional[str] = Depends(oauth2_scheme),
+    db: AsyncSession = Depends(get_db),
+):
+    """Revokes this session token server-side, so it stops working immediately."""
+    if token:
+        await AuthService(db).revoke_session(token)
     return {"message": "Successfully logged out", "user_id": current_user.id}

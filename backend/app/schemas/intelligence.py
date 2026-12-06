@@ -60,7 +60,7 @@ class ThreadSummaryOutput(BaseModel):
 
 class GenerateReplyRequest(BaseModel):
     style: Literal["professional", "concise", "friendly", "follow_up", "custom"] = "professional"
-    custom_instructions: Optional[str] = None
+    custom_instructions: Optional[str] = Field(None, max_length=4000)
 
 
 class GeneratedReplyResponse(BaseModel):

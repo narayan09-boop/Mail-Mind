@@ -1,5 +1,5 @@
 from typing import Optional
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.core.config import settings
@@ -13,16 +13,16 @@ router = APIRouter(tags=["Settings & Integrations"])
 
 
 class SettingsUpdate(BaseModel):
-    sync_window_days: Optional[int] = None
-    max_batch_size: Optional[int] = None
-    ai_model: Optional[str] = None
+    sync_window_days: Optional[int] = Field(None, ge=1, le=365)
+    max_batch_size: Optional[int] = Field(None, ge=1, le=200)
+    ai_model: Optional[str] = Field(None, max_length=100)
     notifications_enabled: Optional[bool] = None
     auto_sync_enabled: Optional[bool] = None
     confirm_before_send: Optional[bool] = None
     include_source_links: Optional[bool] = None
     heuristic_fallback: Optional[bool] = None
     draft_mode_default: Optional[bool] = None
-    theme: Optional[str] = None
+    theme: Optional[str] = Field(None, max_length=20)
 
 
 @router.get("/settings", summary="Get user, connected integrations, and persistent workspace preferences")
@@ -34,8 +34,10 @@ async def get_settings(
     accounts = await account_repo.get_by_user_id(current_user.id)
     account = accounts[0] if accounts else None
     scopes = (account.scopes or "") if account else ""
-    is_demo = bool(account and (account.access_token or "").startswith("mock_"))
-    gmail_connected = bool(account and not is_demo)
+    access_token = (account.access_token or "") if account else ""
+    is_demo = bool(account and access_token.startswith("mock_") and settings.demo_mode_enabled)
+    # An empty token means it is missing or could not be decrypted: the user must reconnect.
+    gmail_connected = bool(account and access_token and not access_token.startswith("mock_"))
 
     ws = WorkspaceService(db)
     pref = await ws.get_preferences(current_user)
@@ -109,7 +111,22 @@ async def disconnect_gmail(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="No active Gmail account connected.")
 
     auth_service = AuthService(db)
+    all_revoked = True
     for account in accounts:
-        await auth_service.disconnect_account(user_id=current_user.id, account_id=account.id)
+        result = await auth_service.disconnect_account(user_id=current_user.id, account_id=account.id)
+        all_revoked = all_revoked and result["revoked"]
 
-    return {"status": "success", "message": "Gmail account disconnected and tokens revoked successfully."}
+    if all_revoked:
+        return {
+            "status": "success",
+            "revoked": True,
+            "message": "Gmail account disconnected. Google confirmed that access was revoked.",
+        }
+    return {
+        "status": "partial",
+        "revoked": False,
+        "message": (
+            "Gmail account disconnected and its tokens were deleted from Mail-Mind, but Google did not "
+            "confirm the revocation. To be sure, remove Mail-Mind at https://myaccount.google.com/permissions."
+        ),
+    }

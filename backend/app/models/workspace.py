@@ -60,6 +60,24 @@ class AgentMessage(Base, TimestampMixin):
     user = relationship("User", back_populates="agent_messages")
 
 
+class PendingAgentAction(Base, TimestampMixin):
+    """An agent action (send / forward / delete) waiting for the user's explicit confirmation.
+
+    The payload is stored on the server; the confirm endpoint only accepts this row's id,
+    so neither the AI nor the client can change what gets executed.
+    """
+
+    __tablename__ = "pending_agent_actions"
+
+    id: Mapped[str] = mapped_column(String(36), primary_key=True, default=lambda: str(uuid.uuid4()))
+    user_id: Mapped[str] = mapped_column(String(36), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    action_type: Mapped[str] = mapped_column(String(50), nullable=False)
+    payload: Mapped[dict] = mapped_column(JSON, default=dict)
+    status: Mapped[str] = mapped_column(String(20), default="pending", index=True)  # pending | executed
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    executed_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
 class EmailRule(Base, TimestampMixin):
     __tablename__ = "email_rules"
 

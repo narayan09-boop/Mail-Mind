@@ -29,7 +29,10 @@ async def init_mongo() -> Optional[AsyncIOMotorDatabase]:
         await _mongo_db.users.create_index("email", unique=True)
         return _mongo_db
     except Exception as e:
-        logger.warning(f"Could not connect to MongoDB at {uri[:25]}...: {e}. Falling back to relational storage.")
+        # Never log the URI (or the raw error, which can repeat it): it may contain credentials.
+        logger.warning(
+            f"Could not connect to MongoDB ({type(e).__name__}). Falling back to relational storage."
+        )
         _mongo_client = None
         _mongo_db = None
         return None

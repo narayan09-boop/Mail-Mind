@@ -1,4 +1,18 @@
 import asyncio
+import os
+
+# Test settings must be in place before the app (and its Settings object) is imported.
+# Demo mode lets the fixtures use mock Google tokens; no real Google/Gemini call is made.
+os.environ["ENVIRONMENT"] = "test"
+os.environ["ALLOW_DEMO_MODE"] = "true"
+os.environ["RATE_LIMIT_ENABLED"] = "false"
+os.environ["SECRET_KEY"] = "test-secret-key-for-pytest-only-0123456789abcdef"
+os.environ["ENCRYPTION_KEY"] = "pXo2ZCxj0p0sQ0r3uE0F3o8kq0m6P7mJbH1o2kYpZ1c="
+os.environ["GEMINI_API_KEY"] = ""
+os.environ["GOOGLE_CLIENT_ID"] = ""
+os.environ["GOOGLE_CLIENT_SECRET"] = ""
+os.environ["MONGODB_URI"] = ""
+
 import pytest
 import pytest_asyncio
 from httpx import AsyncClient, ASGITransport

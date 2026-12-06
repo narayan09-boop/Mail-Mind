@@ -64,6 +64,8 @@ async def get_db() -> AsyncGenerator[AsyncSession, None]:
 
 
 async def init_db() -> None:
-    """Initialize database tables."""
+    """Initialize database tables (creates any missing tables; never alters existing ones)."""
+    import backend.app.models  # noqa: F401  (register every model on Base.metadata)
+
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)

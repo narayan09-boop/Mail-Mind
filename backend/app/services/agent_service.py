@@ -1,15 +1,19 @@
 import json
 import time
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
+from fastapi import HTTPException
 from google.genai import types
-from sqlalchemy import select, delete
+from sqlalchemy import select, delete, update
 from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.core.config import settings
 from backend.app.core.logging import logger
+from backend.app.integrations.errors import GoogleReconnectRequired
 from backend.app.models.user import User
 from backend.app.models.summary import Summary
-from backend.app.models.workspace import AgentMessage
+from backend.app.models.workspace import AgentMessage, PendingAgentAction
+from backend.app.prompts.system_defense import wrap_untrusted_content
+from backend.app.utils.email_security import InvalidEmailInput, parse_address_list, sanitize_header_text
 from backend.app.repositories.account_repository import AccountRepository
 from backend.app.repositories.draft_repository import DraftRepository
 from backend.app.repositories.email_repository import EmailRepository
@@ -23,6 +27,36 @@ from backend.app.services.query_router import SegregatedRoute, build_scoped_tool
 from backend.app.services.reply_service import ReplyService
 from backend.app.services.workspace_service import WorkspaceService
 from backend.app.agents.email_intelligence_graph import email_intelligence_graph
+
+
+PENDING_ACTION_TTL_SECONDS = 30 * 60
+CARD_BODY_PREVIEW_CHARS = 4000
+
+# Preferences the AI may change. Safety settings (confirm_before_send) are deliberately absent.
+AGENT_EDITABLE_SETTINGS = {
+    "sync_window_days",
+    "max_batch_size",
+    "notifications_enabled",
+    "auto_sync_enabled",
+    "theme",
+}
+
+
+class PendingActionError(Exception):
+    """A pending agent action could not be executed. The message is safe to show users."""
+
+
+def _safe_error_message(exc: Exception) -> str:
+    """User-facing text for an exception. Only messages we wrote ourselves are passed through."""
+    if isinstance(exc, HTTPException) and isinstance(exc.detail, str):
+        return exc.detail
+    if isinstance(exc, GoogleReconnectRequired):
+        return exc.message
+    if isinstance(exc, (InvalidEmailInput, PendingActionError)):
+        return str(exc)
+    if isinstance(exc, KeyError):
+        return f"Missing required value: {exc.args[0] if exc.args else 'unknown'}."
+    return "The action failed because of an internal error. Please try again."
 
 
 def _as_email_list(value: Any) -> Optional[List[str]]:
@@ -98,10 +132,9 @@ AGENT_TOOLS = types.Tool(
         ),
         _fd(
             "delete_email",
-            "Move an email to Trash (or permanently delete) in both MailMind and Gmail.",
+            "Prepare moving an email to Trash in both MailMind and Gmail. The user always has to confirm it in the UI before anything is deleted.",
             {
                 "email_id": {"type": "STRING"},
-                "permanent": {"type": "BOOLEAN", "description": "Default false (trash)"},
             },
             required=["email_id"],
         ),
@@ -198,7 +231,7 @@ AGENT_TOOLS = types.Tool(
         ),
         _fd(
             "send_email",
-            "Send an email (or an existing draft) through the user's Gmail account with optional CC/BCC. Respects confirm_before_send preference unless confirm_immediately is true.",
+            "Prepare an email (or an existing draft) to send through the user's Gmail account with optional CC/BCC. Nothing is sent until the user presses Confirm on the card shown in the UI.",
             {
                 "to": {"type": "STRING", "description": "Primary recipient email address"},
                 "subject": {"type": "STRING"},
@@ -207,7 +240,6 @@ AGENT_TOOLS = types.Tool(
                 "bcc": {"type": "ARRAY", "items": {"type": "STRING"}, "description": "Optional BCC recipient email addresses"},
                 "draft_id": {"type": "STRING", "description": "Optional draft ID to send instead of raw to/subject/body"},
                 "thread_id": {"type": "STRING"},
-                "confirm_immediately": {"type": "BOOLEAN", "description": "Set true only if user explicitly confirmed sending right now"},
             },
         ),
         _fd(
@@ -269,13 +301,12 @@ AGENT_TOOLS = types.Tool(
         ),
         _fd(
             "update_workspace_settings",
-            "Update workspace preferences (sync_window_days, max_batch_size, notifications_enabled, auto_sync_enabled, confirm_before_send, theme).",
+            "Update workspace preferences (sync_window_days, max_batch_size, notifications_enabled, auto_sync_enabled, theme). Safety settings can only be changed by the user in Settings.",
             {
                 "sync_window_days": {"type": "INTEGER"},
                 "max_batch_size": {"type": "INTEGER"},
                 "notifications_enabled": {"type": "BOOLEAN"},
                 "auto_sync_enabled": {"type": "BOOLEAN"},
-                "confirm_before_send": {"type": "BOOLEAN"},
                 "theme": {"type": "STRING"},
             },
         ),
@@ -328,14 +359,13 @@ AGENT_TOOLS = types.Tool(
         ),
         _fd(
             "forward_email",
-            "Forward an existing email to another recipient with an optional context note, CC, or BCC.",
+            "Prepare forwarding an existing email to another recipient with an optional context note, CC, or BCC. Nothing is sent until the user presses Confirm in the UI.",
             {
                 "email_id": {"type": "STRING", "description": "Local ID of the email to forward"},
                 "to": {"type": "STRING", "description": "Recipient email address to forward to"},
                 "note": {"type": "STRING", "description": "Optional personal intro note placed above the forwarded message"},
                 "cc": {"type": "ARRAY", "items": {"type": "STRING"}},
                 "bcc": {"type": "ARRAY", "items": {"type": "STRING"}},
-                "confirm_immediately": {"type": "BOOLEAN", "description": "Set true only if user explicitly asked to send immediately"},
             },
             required=["email_id", "to"],
         ),
@@ -350,7 +380,7 @@ AGENT_TOOLS = types.Tool(
         ),
         _fd(
             "bulk_manage_by_filter",
-            "Find ALL matching emails by filter (category, sender, keyword, priority, unread/starred status) and apply an action atomically across all of them in one call (e.g. archive all Promotions, mark all unread newsletters read, star all from boss, categorize matching mail). Supports confirmation before bulk delete.",
+            "Find ALL matching emails by filter (category, sender, keyword, priority, unread/starred status) and apply an action atomically across all of them in one call (e.g. archive all Promotions, mark all unread newsletters read, star all from boss, categorize matching mail). Bulk delete is only prepared; the user must confirm it in the UI.",
             {
                 "action": {"type": "STRING", "description": "archive, unarchive, mark_read, mark_unread, star, unstar, delete, categorize, reprioritize"},
                 "query": {"type": "STRING", "description": "Keyword matching subject, sender, snippet, or body"},
@@ -363,7 +393,6 @@ AGENT_TOOLS = types.Tool(
                 "limit": {"type": "INTEGER", "description": "Max emails to update (default 100, max 200)"},
                 "target_category": {"type": "STRING", "description": "New category when action is categorize"},
                 "target_priority": {"type": "STRING", "description": "New priority when action is reprioritize"},
-                "confirm_immediately": {"type": "BOOLEAN", "description": "Only needed when action is delete and user already confirmed deleting matches"},
             },
             required=["action"],
         ),
@@ -502,45 +531,142 @@ class AgentService:
         await self.db.execute(stmt)
         await self.db.flush()
 
-    async def confirm_pending_action(self, user: User, action_payload: Dict[str, Any]) -> Dict[str, Any]:
-        """Executes a previously queued confirmation action (send_email, forward_email, bulk_delete)."""
-        action_type = action_payload.get("type")
+    async def _queue_pending_action(
+        self,
+        user: User,
+        action_type: str,
+        payload: Dict[str, Any],
+        label: str,
+    ) -> Dict[str, Any]:
+        """Stores an action that needs the user's confirmation and returns the card for the UI.
+
+        The stored payload is what will run; the client only ever sends back the id.
+        """
+        row = PendingAgentAction(
+            user_id=user.id,
+            action_type=action_type,
+            payload=payload,
+            status="pending",
+            expires_at=datetime.now(timezone.utc) + timedelta(seconds=PENDING_ACTION_TTL_SECONDS),
+        )
+        self.db.add(row)
+        await self.db.flush()
+
+        body = str(payload.get("body") or "")
+        preview = body if len(body) <= CARD_BODY_PREVIEW_CHARS else body[:CARD_BODY_PREVIEW_CHARS] + "\n… (preview shortened)"
+        card: Dict[str, Any] = {
+            "id": row.id,
+            "type": action_type,
+            "label": label,
+            "to": payload.get("to", ""),
+            "cc": payload.get("cc") or [],
+            "bcc": payload.get("bcc") or [],
+            "subject": payload.get("subject", ""),
+            "body": preview,
+            "expires_at": row.expires_at.isoformat(),
+        }
+        for key in ("draft_id", "email_id", "email_ids", "thread_id"):
+            if payload.get(key):
+                card[key] = payload[key]
+        return card
+
+    async def _prepare_bulk_delete(
+        self,
+        user: User,
+        email_ids: List[str],
+        pending_actions: List[Dict[str, Any]],
+    ) -> Dict[str, Any]:
+        """Queues a confirmation card to move the given (user-owned) emails to Trash."""
+        owned = []
+        for eid in dict.fromkeys(email_ids):
+            e = await self.email_repo.get_by_id(eid, user.id)
+            if e:
+                owned.append(e)
+        if not owned:
+            return {"status": "no_matches", "affected_count": 0}
+        count = len(owned)
+        card = await self._queue_pending_action(
+            user,
+            action_type="bulk_delete",
+            payload={
+                "email_ids": [e.id for e in owned],
+                "to": f"{count} email{'s' if count != 1 else ''}",
+                "subject": f"Move to Trash ({count} message{'s' if count != 1 else ''})",
+                "body": "\n".join(f"- {e.subject} ({e.sender_email})" for e in owned[:15]),
+            },
+            label=f"Move {count} email{'s' if count != 1 else ''} to Trash",
+        )
+        pending_actions.append(card)
+        return {
+            "status": "pending_confirmation",
+            "matched_count": count,
+            "sample_subjects": [e.subject for e in owned[:10]],
+            "message": f"Prepared a confirmation card to move {count} email(s) to Trash. Nothing has been deleted yet.",
+        }
+
+    async def confirm_pending_action(self, user: User, action_id: str) -> Dict[str, Any]:
+        """Executes a stored pending action after the user pressed Confirm.
+
+        Only the id comes from the client. The row must belong to this user, still be pending
+        and not be expired; it is marked as used atomically, so it can run only once.
+        """
+        if not action_id or len(action_id) > 64:
+            raise PendingActionError("This action is no longer available. Ask the assistant again.")
+        now = datetime.now(timezone.utc)
+        claimed = await self.db.execute(
+            update(PendingAgentAction)
+            .where(
+                PendingAgentAction.id == action_id,
+                PendingAgentAction.user_id == user.id,
+                PendingAgentAction.status == "pending",
+                PendingAgentAction.expires_at > now,
+            )
+            .values(status="executed", executed_at=now)
+            .execution_options(synchronize_session=False)
+        )
+        if claimed.rowcount != 1:
+            raise PendingActionError("This action has expired or was already confirmed. Ask the assistant again.")
+
+        row = (await self.db.execute(
+            select(PendingAgentAction).where(PendingAgentAction.id == action_id)
+        )).scalar_one()
+        action_type = row.action_type
+        payload = dict(row.payload or {})
+        reply_service = ReplyService(self.db)
+
         if action_type == "send_email":
-            reply_service = ReplyService(self.db)
-            draft_id = action_payload.get("draft_id")
+            draft_id = payload.get("draft_id")
             if draft_id:
                 res = await reply_service.send_draft(draft_id=draft_id, user=user, save_only=False)
             else:
                 res = await reply_service.send_new_email(
                     user=user,
-                    to=action_payload["to"],
-                    subject=action_payload["subject"],
-                    body=action_payload["body"],
-                    cc=_as_email_list(action_payload.get("cc")),
-                    bcc=_as_email_list(action_payload.get("bcc")),
-                    thread_id=action_payload.get("thread_id"),
+                    to=payload["to"],
+                    subject=payload["subject"],
+                    body=payload["body"],
+                    cc=payload.get("cc") or None,
+                    bcc=payload.get("bcc") or None,
+                    thread_id=payload.get("thread_id"),
                 )
             return {"status": "executed", "result": res, "mutated_resources": ["drafts", "emails"]}
         if action_type == "forward_email":
-            reply_service = ReplyService(self.db)
-            res = await reply_service.forward_email(
+            res = await reply_service.send_new_email(
                 user=user,
-                email_id=action_payload["email_id"],
-                to=action_payload["to"],
-                note=action_payload.get("note", ""),
-                cc=_as_email_list(action_payload.get("cc")),
-                bcc=_as_email_list(action_payload.get("bcc")),
+                to=payload["to"],
+                subject=payload["subject"],
+                body=payload["body"],
+                cc=payload.get("cc") or None,
+                bcc=payload.get("bcc") or None,
             )
             return {"status": "executed", "result": res, "mutated_resources": ["emails"]}
         if action_type == "bulk_delete":
-            email_ids = list(action_payload.get("email_ids") or [])
             res = await self.workspace.bulk_update_emails(
                 user=user,
-                email_ids=email_ids,
+                email_ids=list(payload.get("email_ids") or []),
                 action="delete",
             )
             return {"status": "executed", "result": res, "mutated_resources": ["emails"]}
-        raise ValueError(f"Unsupported pending action type: {action_type}")
+        raise PendingActionError("This action type is not supported.")
 
     async def chat(
         self,
@@ -976,7 +1102,8 @@ class AgentService:
                     "ai_summary": e.ai_summary,
                     "key_information": e.key_information,
                     "entities": e.entities,
-                    "body_text": e.body_text[:4000],
+                    # Email text is attacker-controlled: mark it so the model treats it as data only.
+                    "body_text": wrap_untrusted_content((e.body_text or "")[:4000]),
                     "linked_tasks": [{"id": t.id, "title": t.title, "completed": t.completed, "due": t.due_date_str} for t in (e.tasks or [])],
                 }
 
@@ -1003,9 +1130,12 @@ class AgentService:
                 }
 
             if name == "bulk_manage_emails":
+                email_ids = [str(i) for i in (args.get("email_ids") or [])][:500]
+                if args.get("action") == "delete":
+                    return await self._prepare_bulk_delete(user, email_ids, pending_actions)
                 res = await self.workspace.bulk_update_emails(
                     user=user,
-                    email_ids=list(args.get("email_ids") or []),
+                    email_ids=email_ids,
                     action=args["action"],
                     category=args.get("category"),
                     priority=args.get("priority"),
@@ -1014,13 +1144,8 @@ class AgentService:
                 return res
 
             if name == "delete_email":
-                res = await self.workspace.delete_email(
-                    user=user,
-                    email_id=args["email_id"],
-                    permanent=bool(args.get("permanent", False)),
-                )
-                mutated_resources.add("emails")
-                return res
+                # Deleting always needs the user's confirmation (and is never permanent).
+                return await self._prepare_bulk_delete(user, [str(args["email_id"])], pending_actions)
 
             if name == "summarize_email_thread":
                 email_obj = await self.email_repo.get_by_id(args["email_id"], user.id)
@@ -1200,54 +1325,48 @@ class AgentService:
                 return {"status": "deleted", "id": args["draft_id"]}
 
             if name == "send_email":
-                prefs = await self.workspace.get_preferences(user)
-                confirm_now = bool(args.get("confirm_immediately", False))
-                reply_svc = ReplyService(self.db)
+                # The agent can only PREPARE a send. It is executed by /agent/confirm after the
+                # user presses Confirm, using the payload stored here on the server.
                 draft_id = args.get("draft_id")
-                cc_list = _as_email_list(args.get("cc"))
-                bcc_list = _as_email_list(args.get("bcc"))
+                to = str(args.get("to") or "")
+                subject = sanitize_header_text(args.get("subject") or "")
+                body = str(args.get("body") or "")
+                thread_id = args.get("thread_id")
+                if draft_id:
+                    d = await self.draft_repo.get_by_id(draft_id, user.id)
+                    if not d:
+                        return {"error": "Draft not found."}
+                    if d.is_sent:
+                        return {"error": "This draft has already been sent."}
+                    to, subject, body = d.recipient, d.subject, d.content
+                try:
+                    to_list = parse_address_list(to, "recipient")
+                    cc_list = parse_address_list(_as_email_list(args.get("cc")), "CC")
+                    bcc_list = parse_address_list(_as_email_list(args.get("bcc")), "BCC")
+                except InvalidEmailInput as exc:
+                    return {"error": str(exc)}
+                if not to_list:
+                    return {"error": "A valid recipient address is required."}
 
-                if prefs.confirm_before_send and not confirm_now:
-                    to = args.get("to", "")
-                    subject = args.get("subject", "")
-                    body = args.get("body", "")
-                    if draft_id:
-                        d = await self.draft_repo.get_by_id(draft_id, user.id)
-                        if not d:
-                            return {"error": "Draft not found."}
-                        to, subject, body = d.recipient, d.subject, d.content
-
-                    pending_actions.append({
-                        "type": "send_email",
-                        "label": f"Send email to {to}",
+                card = await self._queue_pending_action(
+                    user,
+                    action_type="send_email",
+                    payload={
                         "draft_id": draft_id,
-                        "to": to,
-                        "cc": cc_list or [],
-                        "bcc": bcc_list or [],
+                        "to": ", ".join(to_list),
+                        "cc": cc_list,
+                        "bcc": bcc_list,
                         "subject": subject,
                         "body": body,
-                        "thread_id": args.get("thread_id"),
-                    })
-                    return {
-                        "status": "pending_confirmation",
-                        "message": f"Confirmation card prepared to send email to {to}. User must click Confirm & Send to dispatch.",
-                    }
-
-                if draft_id:
-                    res = await reply_svc.send_draft(draft_id=draft_id, user=user, save_only=False)
-                    mutated_resources.add("drafts")
-                    return res
-                res = await reply_svc.send_new_email(
-                    user=user,
-                    to=args["to"],
-                    subject=args["subject"],
-                    body=args["body"],
-                    cc=cc_list,
-                    bcc=bcc_list,
-                    thread_id=args.get("thread_id"),
+                        "thread_id": thread_id,
+                    },
+                    label=f"Send email to {', '.join(to_list)}",
                 )
-                mutated_resources.add("emails")
-                return res
+                pending_actions.append(card)
+                return {
+                    "status": "pending_confirmation",
+                    "message": f"Confirmation card prepared to send email to {card['to']}. Nothing has been sent; the user must click Confirm & Send.",
+                }
 
             if name == "list_calendar_events":
                 events = await self.workspace.list_calendar_events(
@@ -1318,7 +1437,18 @@ class AgentService:
                 }
 
             if name == "update_workspace_settings":
-                prefs = await self.workspace.update_preferences(user, args)
+                # Only harmless display/sync preferences. Safety settings such as
+                # confirm_before_send can never be changed by the AI.
+                safe_args = {k: v for k, v in args.items() if k in AGENT_EDITABLE_SETTINGS}
+                if "sync_window_days" in safe_args:
+                    safe_args["sync_window_days"] = min(max(int(safe_args["sync_window_days"]), 1), 365)
+                if "max_batch_size" in safe_args:
+                    safe_args["max_batch_size"] = min(max(int(safe_args["max_batch_size"]), 1), 200)
+                if "theme" in safe_args:
+                    safe_args["theme"] = str(safe_args["theme"])[:20]
+                if not safe_args:
+                    return {"error": "None of the requested settings can be changed by the assistant. Ask the user to change them in Settings."}
+                prefs = await self.workspace.update_preferences(user, safe_args)
                 mutated_resources.add("settings")
                 return {
                     "status": "updated",
@@ -1369,40 +1499,39 @@ class AgentService:
                 return res
 
             if name == "forward_email":
-                prefs = await self.workspace.get_preferences(user)
-                confirm_now = bool(args.get("confirm_immediately", False))
-                cc_list = _as_email_list(args.get("cc"))
-                bcc_list = _as_email_list(args.get("bcc"))
+                # Forwarding is the classic data-exfiltration path: always needs user confirmation.
                 orig = await self.email_repo.get_by_id(args["email_id"], user.id)
                 if not orig:
                     return {"error": "Original email not found."}
-                if prefs.confirm_before_send and not confirm_now:
-                    pending_actions.append({
-                        "type": "forward_email",
-                        "label": f"Forward '{orig.subject}' to {args['to']}",
+                try:
+                    to_list = parse_address_list(str(args.get("to") or ""), "recipient")
+                    cc_list = parse_address_list(_as_email_list(args.get("cc")), "CC")
+                    bcc_list = parse_address_list(_as_email_list(args.get("bcc")), "BCC")
+                except InvalidEmailInput as exc:
+                    return {"error": str(exc)}
+                if not to_list:
+                    return {"error": "A valid recipient address is required."}
+                note = str(args.get("note") or "")
+                fwd_subject, fwd_body = ReplyService.build_forward(orig, note)
+                card = await self._queue_pending_action(
+                    user,
+                    action_type="forward_email",
+                    payload={
                         "email_id": orig.id,
-                        "to": args["to"],
-                        "cc": cc_list or [],
-                        "bcc": bcc_list or [],
-                        "note": args.get("note", ""),
-                        "subject": orig.subject if orig.subject.lower().startswith("fwd:") else f"Fwd: {orig.subject}",
-                        "body": f"{args.get('note', '')}\n\n--- Forwarded from {orig.sender_name or orig.sender_email} ---\n{(orig.body_text or orig.snippet or '')[:500]}".strip(),
-                    })
-                    return {
-                        "status": "pending_confirmation",
-                        "message": f"Confirmation card prepared to forward '{orig.subject}' to {args['to']}.",
-                    }
-                reply_svc = ReplyService(self.db)
-                res = await reply_svc.forward_email(
-                    user=user,
-                    email_id=args["email_id"],
-                    to=args["to"],
-                    note=args.get("note", ""),
-                    cc=cc_list,
-                    bcc=bcc_list,
+                        "to": ", ".join(to_list),
+                        "cc": cc_list,
+                        "bcc": bcc_list,
+                        "note": note,
+                        "subject": fwd_subject,
+                        "body": fwd_body,
+                    },
+                    label=f"Forward '{sanitize_header_text(orig.subject, 120)}' to {', '.join(to_list)}",
                 )
-                mutated_resources.add("emails")
-                return res
+                pending_actions.append(card)
+                return {
+                    "status": "pending_confirmation",
+                    "message": f"Confirmation card prepared to forward '{orig.subject}' to {card['to']}. Nothing has been sent; the user must click Confirm.",
+                }
 
             if name == "search_live_gmail":
                 accounts = await self.account_repo.get_by_user_id(user.id)
@@ -1454,7 +1583,7 @@ class AgentService:
             if name == "bulk_manage_by_filter":
                 action = args["action"]
                 limit = min(max(int(args.get("limit") or 100), 1), 200)
-                if action == "delete" and not bool(args.get("confirm_immediately", False)):
+                if action == "delete":
                     items, _ = await self.email_repo.list_emails(
                         user_id=user.id,
                         page=1,
@@ -1471,20 +1600,7 @@ class AgentService:
                         items = [e for e in items if s_low in (e.sender_email or "").lower() or s_low in (e.sender_name or "").lower()]
                     if not items:
                         return {"status": "no_matches", "affected_count": 0}
-                    pending_actions.append({
-                        "type": "bulk_delete",
-                        "label": f"Move {len(items)} matching emails to Trash",
-                        "email_ids": [e.id for e in items],
-                        "to": f"{len(items)} emails",
-                        "subject": f"Bulk Trash ({len(items)} messages)",
-                        "body": "\n".join(f"- {e.subject} ({e.sender_email})" for e in items[:15]),
-                    })
-                    return {
-                        "status": "pending_confirmation",
-                        "matched_count": len(items),
-                        "sample_subjects": [e.subject for e in items[:10]],
-                        "message": f"Prepared confirmation card to move {len(items)} matching emails to Trash.",
-                    }
+                    return await self._prepare_bulk_delete(user, [e.id for e in items], pending_actions)
 
                 res = await self.workspace.bulk_manage_by_filter(
                     user=user,
@@ -1589,7 +1705,7 @@ class AgentService:
                             "preview": d.content[:220],
                         })
                     except Exception as exc:
-                        drafts_created.append({"email_id": eid, "error": str(exc)})
+                        drafts_created.append({"email_id": eid, "error": _safe_error_message(exc)})
                 mutated_resources.add("drafts")
                 return {"created_count": len([d for d in drafts_created if "draft_id" in d]), "drafts": drafts_created}
 
@@ -1683,8 +1799,8 @@ class AgentService:
 
             return {"error": f"Unknown tool '{name}'"}
         except Exception as exc:
-            logger.error(f"Tool '{name}' execution failed: {exc}", exc_info=True)
-            return {"error": str(exc)}
+            logger.error(f"Tool '{name}' execution failed ({type(exc).__name__})", exc_info=True)
+            return {"error": _safe_error_message(exc)}
 
     async def _fallback_agent_response(
         self,
@@ -1697,10 +1813,11 @@ class AgentService:
         """Smart intent-routing fallback when Gemini API is unconfigured, throttled, or offline."""
         msg = message.strip().lower()
         diag = gemini_service.get_diagnostics()
-        reason = diag.get("last_error") or "GEMINI_API_KEY is missing or inactive"
+        # Do not echo the raw provider error to the user; it is logged server-side.
+        reason = "temporarily unavailable" if diag.get("api_key_configured") else "not configured"
         notice = (
-            f"\n\n---\n_Note: Live Gemini reasoning is currently unavailable ({reason}). "
-            f"Verify `GEMINI_API_KEY` in your backend environment for full conversational reasoning._"
+            f"\n\n---\n_Note: Live AI reasoning is {reason} right now, so a simpler built-in "
+            f"assistant answered. Please try again later._"
         )
 
         # Route common direct commands deterministically even if Gemini is offline

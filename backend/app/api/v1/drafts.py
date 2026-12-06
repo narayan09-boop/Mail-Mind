@@ -1,7 +1,8 @@
 from typing import List
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.ext.asyncio import AsyncSession
+from backend.app.api.deps import AI_LIMIT, SEND_LIMIT
 from backend.app.core.database import get_db
 from backend.app.models.user import User
 from backend.app.schemas.draft import ReplyDraftResponse, ReplyDraftCreate, ReplyDraftUpdate
@@ -19,11 +20,11 @@ class SendDraftRequest(BaseModel):
 
 
 class PolishTextRequest(BaseModel):
-    text: str
-    instruction: str = "Make it crisp, clear, and executive-ready"
+    text: str = Field(..., max_length=20_000)
+    instruction: str = Field("Make it crisp, clear, and executive-ready", max_length=1000)
 
 
-@router.post("/polish", summary="Polish or rewrite email/draft text with Gemini")
+@router.post("/polish", summary="Polish or rewrite email/draft text with Gemini", dependencies=[Depends(AI_LIMIT)])
 async def polish_text(
     payload: PolishTextRequest,
     current_user: User = Depends(get_current_user),
@@ -91,7 +92,11 @@ async def delete_draft(
     return {"status": "deleted", "id": draft_id}
 
 
-@router.post("/{draft_id}/send", summary="Explicitly confirm and send draft (or save to Gmail Drafts)")
+@router.post(
+    "/{draft_id}/send",
+    summary="Explicitly confirm and send draft (or save to Gmail Drafts)",
+    dependencies=[Depends(SEND_LIMIT)],
+)
 async def send_draft(
     draft_id: str,
     payload: SendDraftRequest = SendDraftRequest(),

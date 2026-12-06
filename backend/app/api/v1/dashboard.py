@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
+from backend.app.api.deps import AI_LIMIT
 from backend.app.core.database import get_db
 from backend.app.models.user import User
 from backend.app.schemas.briefing import DailyBriefingResponse, DashboardOverviewResponse, AnalyticsResponse
@@ -27,7 +28,12 @@ async def get_daily_briefing(
     return await service.get_or_generate_briefing(current_user, force_refresh=False)
 
 
-@router.post("/dashboard/briefing/refresh", response_model=DailyBriefingResponse, summary="Force regenerate fresh daily briefing")
+@router.post(
+    "/dashboard/briefing/refresh",
+    response_model=DailyBriefingResponse,
+    summary="Force regenerate fresh daily briefing",
+    dependencies=[Depends(AI_LIMIT)],
+)
 async def refresh_daily_briefing(
     current_user: User = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
