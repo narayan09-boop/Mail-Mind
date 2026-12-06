@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
+import { AnimatePresence, MotionConfig, motion, useMotionValue, useSpring, useTransform } from 'framer-motion'
 import {
   ArrowRight,
   BookOpen,
@@ -286,8 +286,20 @@ export function LandingPage({
   authError = '',
 }: LandingPageProps) {
   const [selectedSampleId, setSelectedSampleId] = useState(CLEANUP_SAMPLES[0].id)
+  const [hoveredStep, setHoveredStep] = useState<number | null>(null)
+  const [activeSecBadge, setActiveSecBadge] = useState(0)
   const [loadingGoogle, setLoadingGoogle] = useState(false)
   const [docsOpen, setDocsOpen] = useState(false)
+
+  const ctaMouseX = useMotionValue(0)
+  const ctaParallaxLeft = useSpring(useTransform(ctaMouseX, [-1, 1], [-14, 14]), { stiffness: 120, damping: 18 })
+  const ctaParallaxRight = useSpring(useTransform(ctaMouseX, [-1, 1], [14, -14]), { stiffness: 120, damping: 18 })
+
+  const SECURITY_QUOTES = [
+    'Humans stay in control',
+    'Tokens encrypted with AES-Fernet',
+    'Zero silent background sends',
+  ]
   const [legalView, setLegalView] = useState<'privacy' | 'terms' | null>(() => {
     const p = window.location.pathname.toLowerCase()
     if (p === '/privacy') return 'privacy'
@@ -567,7 +579,17 @@ export function LandingPage({
                         gap: 14,
                       }}
                     >
-                      <div
+                      <motion.div
+                        animate={
+                          active
+                            ? { y: [0, -3, 0], rotate: [-2, 2, -2] }
+                            : { y: [0, -1.5, 0] }
+                        }
+                        transition={{
+                          duration: active ? 2.4 : 3.4,
+                          repeat: Infinity,
+                          ease: 'easeInOut',
+                        }}
                         style={{
                           position: 'relative',
                           width: 44,
@@ -591,7 +613,10 @@ export function LandingPage({
                           }}
                         />
                         {active && (
-                          <span
+                          <motion.span
+                            initial={{ scale: 0 }}
+                            animate={{ scale: [1, 1.15, 1] }}
+                            transition={{ duration: 1.8, repeat: Infinity, ease: 'easeInOut' }}
                             style={{
                               position: 'absolute',
                               right: -1,
@@ -607,9 +632,9 @@ export function LandingPage({
                             }}
                           >
                             <Check size={9} strokeWidth={3} />
-                          </span>
+                          </motion.span>
                         )}
-                      </div>
+                      </motion.div>
                       <div style={{ minWidth: 0, flex: 1 }}>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, marginBottom: 4 }}>
                           <span style={{ fontSize: 13.5, fontWeight: 600, color: '#37352f' }}>{item.sender}</span>
@@ -685,13 +710,22 @@ export function LandingPage({
                     >
                       <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 14 }}>
                         <motion.div
-                          initial={{ scale: 0.9, rotate: -4 }}
-                          animate={{ scale: 1, rotate: 0 }}
-                          transition={{ type: 'spring', stiffness: 320, damping: 20 }}
+                          initial={{ scale: 0.85, rotate: -6 }}
+                          animate={{
+                            scale: 1,
+                            y: [0, -4, 0],
+                            rotate: [-1.8, 1.8, -1.8],
+                          }}
+                          whileHover={{ scale: 1.08, rotate: 3 }}
+                          transition={{
+                            scale: { type: 'spring', stiffness: 320, damping: 20 },
+                            y: { duration: 2.8, repeat: Infinity, ease: 'easeInOut' },
+                            rotate: { duration: 3.4, repeat: Infinity, ease: 'easeInOut' },
+                          }}
                           style={{
                             position: 'relative',
-                            width: 56,
-                            height: 56,
+                            width: 58,
+                            height: 58,
                             borderRadius: 16,
                             background: '#ffffff',
                             border: '1px solid #cfe4d8',
@@ -705,6 +739,25 @@ export function LandingPage({
                             alt={selectedSample.sender}
                             style={{ width: '100%', height: '120%', objectFit: 'cover', objectPosition: '50% 8%' }}
                           />
+                          <motion.span
+                            animate={{ scale: [1, 1.18, 1] }}
+                            transition={{ duration: 2.1, repeat: Infinity, ease: 'easeInOut' }}
+                            style={{
+                              position: 'absolute',
+                              right: 3,
+                              bottom: 3,
+                              width: 15,
+                              height: 15,
+                              borderRadius: '50%',
+                              background: '#2e7d5b',
+                              color: '#ffffff',
+                              display: 'grid',
+                              placeItems: 'center',
+                              border: '1.5px solid #ffffff',
+                            }}
+                          >
+                            <Check size={9} strokeWidth={3} />
+                          </motion.span>
                         </motion.div>
                         <div>
                           <div style={{ fontSize: 12, fontWeight: 600, color: '#2e7d5b' }}>{selectedSample.sender}</div>
@@ -783,6 +836,8 @@ export function LandingPage({
               {WORKFLOW_STEPS.map((item, idx) => {
                 const Icon = item.icon
                 const peepUrl = OPEN_PEEPS[[0, 8, 17][idx] ?? 0]
+                const chipTexts = ['Connected!', '42 cleaned', 'Synced!']
+                const isCardHovered = hoveredStep === idx
                 return (
                   <motion.div
                     key={item.step}
@@ -790,15 +845,18 @@ export function LandingPage({
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true, amount: 0.25 }}
                     transition={{ duration: 0.45, delay: idx * 0.08 }}
-                    whileHover={{ y: -4 }}
+                    whileHover={{ y: -5 }}
+                    onMouseEnter={() => setHoveredStep(idx)}
+                    onMouseLeave={() => setHoveredStep(null)}
                     style={{
                       position: 'relative',
                       overflow: 'hidden',
                       background: '#ffffff',
-                      border: '1px solid rgba(55,53,47,0.09)',
+                      border: isCardHovered ? '1px solid #2e7d5b' : '1px solid rgba(55,53,47,0.09)',
                       borderRadius: 16,
                       padding: '26px 26px 86px',
-                      boxShadow: '0 14px 32px -24px rgba(30,40,35,0.22)',
+                      boxShadow: isCardHovered ? '0 18px 36px -22px rgba(46,125,91,0.32)' : '0 14px 32px -24px rgba(30,40,35,0.22)',
+                      transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
                     }}
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
@@ -820,20 +878,57 @@ export function LandingPage({
                     <h3 style={{ fontSize: 18, fontWeight: 600, color: '#37352f', marginBottom: 8 }}>{item.title}</h3>
                     <p style={{ fontSize: 14.5, lineHeight: 1.65, color: '#6b6a65' }}>{item.desc}</p>
 
+                    <motion.span
+                      initial={false}
+                      animate={{
+                        opacity: isCardHovered ? 1 : 0.78,
+                        y: isCardHovered ? -8 : [0, -3, 0],
+                        scale: isCardHovered ? 1.05 : 1,
+                      }}
+                      transition={{
+                        y: isCardHovered ? { duration: 0.25 } : { duration: 3 + idx * 0.4, repeat: Infinity, ease: 'easeInOut' },
+                        opacity: { duration: 0.2 },
+                      }}
+                      style={{
+                        position: 'absolute',
+                        right: 98,
+                        bottom: 24,
+                        padding: '3px 9px',
+                        borderRadius: 999,
+                        background: isCardHovered ? '#2e7d5b' : '#e6f1eb',
+                        color: isCardHovered ? '#ffffff' : '#256b4c',
+                        fontSize: 11,
+                        fontWeight: 600,
+                        pointerEvents: 'none',
+                        boxShadow: '0 6px 14px -8px rgba(30,40,35,0.25)',
+                      }}
+                    >
+                      {chipTexts[idx]}
+                    </motion.span>
+
                     <motion.img
                       src={peepUrl}
                       alt=""
                       aria-hidden="true"
-                      whileHover={{ y: -4, rotate: -2 }}
+                      animate={
+                        isCardHovered
+                          ? { y: -10, rotate: -4, scale: 1.08 }
+                          : { y: [0, -5, 0], rotate: [-2, 2, -2] }
+                      }
+                      transition={
+                        isCardHovered
+                          ? { type: 'spring', stiffness: 320, damping: 18 }
+                          : { duration: 3.2 + idx * 0.5, repeat: Infinity, ease: 'easeInOut', delay: idx * 0.35 }
+                      }
                       style={{
                         position: 'absolute',
-                        right: 14,
-                        bottom: -10,
-                        width: 82,
-                        height: 108,
+                        right: 12,
+                        bottom: -12,
+                        width: 84,
+                        height: 112,
                         objectFit: 'contain',
                         pointerEvents: 'none',
-                        opacity: 0.9,
+                        opacity: 0.94,
                       }}
                     />
                   </motion.div>
@@ -908,23 +1003,35 @@ export function LandingPage({
                 </p>
               </div>
               <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4 }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 4, flexWrap: 'wrap' }}>
                   <div style={{ display: 'flex', alignItems: 'center' }}>
                     {[1, 11, 16].map((peepIdx, idx) => (
-                      <motion.div
+                      <motion.button
                         key={peepIdx}
-                        whileHover={{ y: -4, scale: 1.08 }}
+                        type="button"
+                        aria-label={`Security assurance ${idx + 1}`}
+                        onClick={() => setActiveSecBadge(idx)}
+                        onMouseEnter={() => setActiveSecBadge(idx)}
+                        animate={{
+                          y: activeSecBadge === idx ? -5 : [0, -3, 0],
+                          scale: activeSecBadge === idx ? 1.1 : 1,
+                        }}
+                        transition={{
+                          y: activeSecBadge === idx ? { type: 'spring', stiffness: 360, damping: 16 } : { duration: 2.6 + idx * 0.4, repeat: Infinity, ease: 'easeInOut', delay: idx * 0.25 },
+                          scale: { type: 'spring', stiffness: 360, damping: 18 },
+                        }}
                         style={{
-                          width: 42,
-                          height: 42,
+                          width: 44,
+                          height: 44,
                           borderRadius: '50%',
-                          background: '#f5f9f4',
-                          border: '2px solid #ffffff',
+                          background: activeSecBadge === idx ? '#e6f1eb' : '#f5f9f4',
+                          border: activeSecBadge === idx ? '2px solid #2e7d5b' : '2px solid #ffffff',
                           boxShadow: '0 6px 14px -8px rgba(30,40,35,0.28)',
                           overflow: 'hidden',
                           marginLeft: idx === 0 ? 0 : -10,
-                          zIndex: 3 - idx,
-                          cursor: 'default',
+                          zIndex: activeSecBadge === idx ? 10 : 3 - idx,
+                          cursor: 'pointer',
+                          padding: 0,
                         }}
                       >
                         <img
@@ -932,12 +1039,21 @@ export function LandingPage({
                           alt=""
                           style={{ width: '100%', height: '122%', objectFit: 'cover', objectPosition: '50% 8%' }}
                         />
-                      </motion.div>
+                      </motion.button>
                     ))}
                   </div>
-                  <span style={{ fontSize: 12.5, fontWeight: 600, color: '#256b4c', background: '#e6f1eb', padding: '5px 11px', borderRadius: 999 }}>
-                    Humans stay in control
-                  </span>
+                  <AnimatePresence mode="wait">
+                    <motion.span
+                      key={activeSecBadge}
+                      initial={{ opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.2 }}
+                      style={{ fontSize: 12.5, fontWeight: 600, color: '#256b4c', background: '#e6f1eb', padding: '5px 12px', borderRadius: 999 }}
+                    >
+                      {SECURITY_QUOTES[activeSecBadge]}
+                    </motion.span>
+                  </AnimatePresence>
                 </div>
                 {[
                   'Encrypted OAuth 2.0 refresh & access tokens at rest',
@@ -956,47 +1072,125 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* BOTTOM CTA WITH FRAMED OPEN PEEPS */}
-        <section style={{ position: 'relative', overflow: 'hidden', background: '#ffffff', borderTop: '1px solid rgba(55,53,47,0.08)' }}>
-          <motion.img
-            src={OPEN_PEEPS[3]}
-            alt=""
-            aria-hidden="true"
-            initial={{ opacity: 0, x: -24 }}
-            whileInView={{ opacity: 0.9, x: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.6 }}
-            className="hidden md:block"
+        {/* BOTTOM CTA WITH LIVE ANIMATED & POINTER-REACTIVE OPEN PEEPS */}
+        <section
+          onPointerMove={(e) => {
+            const rect = e.currentTarget.getBoundingClientRect()
+            ctaMouseX.set(((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1)
+          }}
+          onPointerLeave={() => ctaMouseX.set(0)}
+          style={{ position: 'relative', overflow: 'hidden', background: '#ffffff', borderTop: '1px solid rgba(55,53,47,0.08)' }}
+        >
+          <motion.div
             style={{
               position: 'absolute',
-              left: 'max(24px, calc(50% - 520px))',
-              bottom: -14,
-              width: 142,
-              height: 192,
-              objectFit: 'contain',
-              pointerEvents: 'none',
+              left: 'max(24px, calc(50% - 530px))',
+              bottom: -10,
+              x: ctaParallaxLeft,
+              cursor: 'pointer',
+              zIndex: 2,
             }}
-          />
-          <motion.img
-            src={OPEN_PEEPS[13]}
-            alt=""
-            aria-hidden="true"
-            initial={{ opacity: 0, x: 24 }}
-            whileInView={{ opacity: 0.9, x: 0 }}
-            viewport={{ once: true, amount: 0.3 }}
-            transition={{ duration: 0.6 }}
             className="hidden md:block"
+            whileHover={{ scale: 1.06, y: -6 }}
+            whileTap={{ y: -20, scale: 1.12 }}
+          >
+            <motion.span
+              animate={{ y: [0, -4, 0] }}
+              transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+              style={{
+                position: 'absolute',
+                left: 16,
+                top: -22,
+                padding: '4px 10px',
+                borderRadius: 999,
+                background: '#e6f1eb',
+                color: '#256b4c',
+                fontSize: 11,
+                fontWeight: 600,
+                whiteSpace: 'nowrap',
+                boxShadow: '0 8px 18px -10px rgba(30,40,35,0.28)',
+              }}
+            >
+              Inbox cleared ✓
+            </motion.span>
+            <motion.div
+              animate={{
+                y: [0, -8, 0],
+                rotate: [-2.2, 2.2, -2.2],
+              }}
+              transition={{
+                y: { duration: 3.1, repeat: Infinity, ease: 'easeInOut' },
+                rotate: { duration: 4, repeat: Infinity, ease: 'easeInOut' },
+              }}
+            >
+              <img
+                src={OPEN_PEEPS[3]}
+                alt=""
+                aria-hidden="true"
+                style={{
+                  width: 146,
+                  height: 196,
+                  objectFit: 'contain',
+                }}
+              />
+            </motion.div>
+          </motion.div>
+
+          <motion.div
             style={{
               position: 'absolute',
-              right: 'max(24px, calc(50% - 520px))',
-              bottom: -14,
-              width: 142,
-              height: 192,
-              objectFit: 'contain',
-              transform: 'scaleX(-1)',
-              pointerEvents: 'none',
+              right: 'max(24px, calc(50% - 530px))',
+              bottom: -10,
+              x: ctaParallaxRight,
+              cursor: 'pointer',
+              zIndex: 2,
             }}
-          />
+            className="hidden md:block"
+            whileHover={{ scale: 1.06, y: -6 }}
+            whileTap={{ y: -20, scale: 1.12 }}
+          >
+            <motion.span
+              animate={{ y: [0, -4, 0] }}
+              transition={{ duration: 2.9, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
+              style={{
+                position: 'absolute',
+                right: 12,
+                top: -22,
+                padding: '4px 10px',
+                borderRadius: 999,
+                background: '#2e7d5b',
+                color: '#ffffff',
+                fontSize: 11,
+                fontWeight: 600,
+                whiteSpace: 'nowrap',
+                boxShadow: '0 8px 18px -10px rgba(46,125,91,0.55)',
+              }}
+            >
+              Calendar synced
+            </motion.span>
+            <motion.div
+              animate={{
+                y: [0, -8, 0],
+                rotate: [2.2, -2.2, 2.2],
+              }}
+              transition={{
+                y: { duration: 3.4, repeat: Infinity, ease: 'easeInOut', delay: 0.45 },
+                rotate: { duration: 4.2, repeat: Infinity, ease: 'easeInOut' },
+              }}
+            >
+              <img
+                src={OPEN_PEEPS[13]}
+                alt=""
+                aria-hidden="true"
+                style={{
+                  width: 146,
+                  height: 196,
+                  objectFit: 'contain',
+                  transform: 'scaleX(-1)',
+                }}
+              />
+            </motion.div>
+          </motion.div>
           <div style={{ position: 'relative', zIndex: 1, maxWidth: 660, margin: '0 auto', padding: '88px 24px', textAlign: 'center' }}>
             <h2
               style={{
