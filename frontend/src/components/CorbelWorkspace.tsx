@@ -1593,7 +1593,7 @@ export function CorbelOverview({
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-[15px] font-bold tracking-[-0.015em] text-[var(--cb-text)]">
-                      Meet Milo — your mail manager
+                      Meet Milo — MailMind&apos;s AI agent
                     </span>
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${

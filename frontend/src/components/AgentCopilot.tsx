@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import { Brain } from 'lucide-react'
+import { Brain, Calendar, CheckSquare, MailCheck, SendHorizontal, Sparkles } from 'lucide-react'
+import { MiloOrb } from '@/components/ui/milo-orb'
 import { api } from '../services/api'
 import type { AgentChatMessage, AgentMemoryItem, AgentMemoryResponse, AgentPendingAction, AgentSession, AgentStatus } from '../types'
 import { FormattedMarkdown as FormattedResponse } from './FormattedMarkdown'
@@ -16,12 +17,40 @@ interface AgentCopilotProps {
   toast: (msg: string) => void
 }
 
-const SUGGESTED_PROMPTS = [
-  'Triage my inbox: summarize urgent emails, find threads needing a reply, and extract tasks',
-  'Archive all promotional emails and mark unread newsletters as read',
-  'Find emails waiting on my reply today and draft natural human responses',
-  'Give me a complete executive briefing of my inbox, pending tasks, and calendar',
-  'Analyze my top senders, priority distribution, and VIP contacts',
+const WELCOME_CARDS = [
+  {
+    icon: Sparkles,
+    title: 'Triage & Daily Briefing',
+    desc: 'Surface urgent emails, key blockers, and open commitments.',
+    prompt: 'Triage my inbox: summarize urgent emails, find threads needing a reply, and extract tasks',
+  },
+  {
+    icon: MailCheck,
+    title: 'Clean & Mark Read',
+    desc: 'Archive promotions and clear unread newsletters in seconds.',
+    prompt: 'Archive all promotional emails and mark unread newsletters as read',
+  },
+  {
+    icon: CheckSquare,
+    title: 'Draft Human Replies',
+    desc: 'Spot emails waiting on your answer and write ready-to-send drafts.',
+    prompt: 'Find emails waiting on my reply today and draft natural human responses',
+  },
+  {
+    icon: Calendar,
+    title: 'Schedule & Calendar',
+    desc: 'Review meetings, spot conflicts, and sync Google Calendar.',
+    prompt: 'Check my upcoming Google Calendar schedule and align it with pending email deadlines',
+  },
+]
+
+const QUICK_CHIPS = [
+  { label: 'Triage urgent', prompt: 'Summarize critical and high priority emails waiting on me' },
+  { label: 'Mark all read', prompt: 'Mark all the mails as read' },
+  { label: 'Sweep promos', prompt: 'Archive all promotional emails' },
+  { label: 'Needs reply', prompt: 'Find emails waiting on my reply today' },
+  { label: 'Open tasks', prompt: 'Show my pending tasks and deadlines' },
+  { label: 'Check calendar', prompt: 'Show my upcoming Google Calendar events' },
 ]
 
 export function AgentCopilot({
@@ -210,7 +239,7 @@ export function AgentCopilot({
       className={containerClass}
       style={
         mode === 'page'
-          ? { display: 'flex', flexDirection: 'column', height: 'calc(100vh - 54px)', paddingTop: 20, paddingBottom: 20, maxWidth: 960 }
+          ? { display: 'flex', flexDirection: 'column', height: 'calc(100vh - 64px)', paddingTop: 14, paddingBottom: 14, maxWidth: 1040 }
           : undefined
       }
     >
@@ -222,12 +251,14 @@ export function AgentCopilot({
           flex: 1,
           minHeight: 0,
           overflow: 'hidden',
+          borderRadius: mode === 'page' ? 18 : undefined,
+          boxShadow: mode === 'page' ? '0 22px 54px -32px rgba(10, 28, 20, 0.35)' : undefined,
         }}
       >
         {/* Header */}
         <div
           style={{
-            padding: '12px 16px',
+            padding: mode === 'page' ? '14px 20px' : '12px 16px',
             borderBottom: '1px solid var(--line)',
             display: 'flex',
             alignItems: 'center',
@@ -237,22 +268,24 @@ export function AgentCopilot({
             background: 'var(--surface)',
           }}
         >
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <MiloAvatar size={36} mood={loading ? 'syncing' : 'calm'} interactive={false} />
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+            <MiloOrb size={42} state={loading ? 'thinking' : 'idle'} interactive>
+              <MiloAvatar size={30} mood={loading ? 'syncing' : 'calm'} interactive={false} />
+            </MiloOrb>
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 14 }}>
+                <span style={{ fontFamily: 'var(--font-display)', fontWeight: 700, fontSize: 15, letterSpacing: '-0.015em' }}>
                   Milo
                 </span>
                 {agentStatus && (
-                  <Badge tone={agentStatus.gemini_connected ? 'success' : 'warning'}>
+                  <Badge tone={loading ? 'neutral' : agentStatus.gemini_connected ? 'success' : 'warning'}>
                     {agentStatus.gemini_connected && <span className="live-dot" />}
-                    {agentStatus.gemini_connected ? 'Online' : 'Fallback'}
+                    {loading ? 'Thinking' : agentStatus.gemini_connected ? 'Online' : 'Fallback'}
                   </Badge>
                 )}
               </div>
               <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                Your Mail Manager · Gmail, Drafts, Tasks & Calendar
+                MailMind AI Agent · Remembers your context, preferences &amp; workflow
               </div>
             </div>
           </div>
@@ -453,61 +486,145 @@ export function AgentCopilot({
           </div>
         )}
 
-        {/* Message List */}
+        {/* Message List / Welcome Stage */}
         <div
           style={{
             flex: 1,
             overflowY: 'auto',
-            padding: '18px 20px',
+            padding: mode === 'page' ? '24px 28px' : '18px 18px',
             display: 'flex',
             flexDirection: 'column',
             gap: 18,
-            background: 'var(--bg)',
+            background:
+              messages.length === 0
+                ? 'radial-gradient(ellipse at 50% 0%, rgba(46, 125, 91, 0.11) 0%, transparent 58%), var(--bg)'
+                : 'var(--bg)',
           }}
         >
           {loadingHistory ? (
-            <div style={{ color: 'var(--text-muted)', fontSize: 13, textAlign: 'center', padding: 24 }}>
-              Loading history…
+            <div style={{ color: 'var(--text-muted)', fontSize: 13, textAlign: 'center', padding: 36, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 12 }}>
+              <MiloOrb size={48} state="syncing" interactive={false} />
+              <span>Waking up Milo and loading memory…</span>
             </div>
           ) : messages.length === 0 ? (
-            <div style={{ padding: '10px 2px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <div className="card" style={{ padding: 16, display: 'flex', alignItems: 'center', gap: 14 }}>
-                <MiloAvatar size={48} mood="calm" />
+            <div
+              style={{
+                margin: mode === 'page' ? 'auto' : '4px 0',
+                width: '100%',
+                maxWidth: mode === 'page' ? 760 : '100%',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: mode === 'page' ? 22 : 14,
+                padding: mode === 'page' ? '12px 4px 18px' : '6px 2px',
+              }}
+            >
+              {/* Centered Living Orb & Milo Portrait */}
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', gap: 14 }}>
+                <MiloOrb
+                  size={mode === 'page' ? 128 : 92}
+                  state={loading ? 'thinking' : 'idle'}
+                  onClick={() => handleSend('Give me a quick executive briefing of my inbox, tasks, and calendar')}
+                  title="Click Milo to run a quick executive briefing"
+                >
+                  <MiloAvatar size={mode === 'page' ? 86 : 62} mood="calm" interactive={false} />
+                </MiloOrb>
                 <div>
-                  <div style={{ fontWeight: 600, fontSize: 14.5, marginBottom: 4 }}>
-                    Hey! I&apos;m Milo, your mail manager
-                  </div>
-                  <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.5 }}>
-                    Fed up with managing your mail? Leave it to me — ask to clean promos, spot urgent replies, extract tasks, or check your schedule.
+                  <h2
+                    style={{
+                      fontFamily: 'var(--font-display)',
+                      fontSize: mode === 'page' ? 23 : 17,
+                      fontWeight: 600,
+                      letterSpacing: '-0.02em',
+                      color: 'var(--text)',
+                      marginBottom: 6,
+                    }}
+                  >
+                    Hi, I&apos;m Milo — how can I lighten your inbox?
+                  </h2>
+                  <p style={{ fontSize: 13.5, color: 'var(--text-muted)', lineHeight: 1.55, maxWidth: 520, margin: '0 auto' }}>
+                    Your MailMind AI agent. Ask naturally in plain English—I remember your preferences across sessions, clean bulk clutter, extract deadlines, draft human replies, and keep your Calendar synced.
                   </p>
                 </div>
               </div>
-              <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', fontWeight: 500, color: 'var(--text-faint)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
-                Suggestions
+
+              {/* 4 Easy Categorized Starter Cards */}
+              <div
+                style={{
+                  width: '100%',
+                  display: 'grid',
+                  gridTemplateColumns: mode === 'page' ? 'repeat(auto-fit, minmax(260px, 1fr))' : '1fr',
+                  gap: 10,
+                }}
+              >
+                {WELCOME_CARDS.map((card) => {
+                  const Icon = card.icon
+                  return (
+                    <button
+                      key={card.title}
+                      type="button"
+                      className="card mm-row-hover"
+                      onClick={() => handleSend(card.prompt)}
+                      style={{
+                        padding: mode === 'page' ? '14px 16px' : '11px 13px',
+                        textAlign: 'left',
+                        cursor: 'pointer',
+                        display: 'flex',
+                        alignItems: 'flex-start',
+                        gap: 12,
+                        borderRadius: 12,
+                        transition: 'transform 0.16s ease, border-color 0.16s ease',
+                      }}
+                    >
+                      <span
+                        style={{
+                          width: 34,
+                          height: 34,
+                          borderRadius: 9,
+                          background: 'rgba(46, 125, 91, 0.14)',
+                          color: 'var(--accent)',
+                          display: 'grid',
+                          placeItems: 'center',
+                          flexShrink: 0,
+                        }}
+                      >
+                        <Icon size={16} />
+                      </span>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--text)', marginBottom: 3 }}>
+                          {card.title}
+                        </div>
+                        <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.45 }}>
+                          {card.desc}
+                        </div>
+                      </div>
+                    </button>
+                  )
+                })}
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                {SUGGESTED_PROMPTS.map((p) => (
-                  <button
-                    key={p}
-                    type="button"
-                    className="card mm-row-hover"
-                    onClick={() => handleSend(p)}
-                    style={{
-                      padding: '10px 12px',
-                      textAlign: 'left',
-                      fontSize: 13,
-                      color: 'var(--text-secondary)',
-                      cursor: 'pointer',
-                      display: 'flex',
-                      alignItems: 'center',
-                      justifyContent: 'space-between',
-                      gap: 10,
-                    }}
-                  >
-                    <span>{p}</span>
-                    <UiIcon name="chevron-right" size={13} color="var(--text-faint)" />
-                  </button>
-                ))}
+
+              {/* Memory Tip Pill */}
+              <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setInput('Remember that I always prefer brief, direct replies without corporate jargon')
+                  }}
+                  style={{
+                    fontSize: 12,
+                    padding: '5px 11px',
+                    borderRadius: 999,
+                    border: '1px dashed var(--line-strong)',
+                    background: 'var(--surface)',
+                    color: 'var(--text-muted)',
+                    cursor: 'pointer',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                  }}
+                >
+                  <Brain size={12} /> Try teaching Milo: &ldquo;Remember I prefer concise replies&rdquo;
+                </button>
               </div>
             </div>
           ) : (
@@ -527,87 +644,103 @@ export function AgentCopilot({
                   {msg.role === 'user' ? (
                     <div
                       style={{
-                        maxWidth: '82%',
-                        padding: '9px 14px',
-                        borderRadius: 8,
+                        maxWidth: '80%',
+                        padding: '10px 15px',
+                        borderRadius: '16px 16px 4px 16px',
                         fontSize: 13.5,
                         lineHeight: 1.5,
                         background: 'var(--accent)',
                         color: 'var(--accent-ink)',
                         fontWeight: 500,
+                        boxShadow: '0 8px 20px -12px rgba(46, 125, 91, 0.55)',
                       }}
                     >
                       {msg.content}
                     </div>
                   ) : (
-                    <div
-                      className="card"
-                      style={{
-                        width: '100%',
-                        maxWidth: mode === 'page' ? '92%' : '100%',
-                        padding: '14px 16px',
-                        fontSize: 13.5,
-                        background: 'var(--surface)',
-                      }}
-                    >
-                      <FormattedResponse text={msg.content} />
-
-                      {(msg.routing || toolsCount > 0 || (msg.memory_meta && (msg.memory_meta.recalled_count > 0 || msg.memory_meta.saved_facts.length > 0))) && (
-                        <div
-                          style={{
-                            marginTop: 10,
-                            paddingTop: 8,
-                            borderTop: '1px solid var(--line)',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            gap: 6,
-                          }}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
-                            <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-faint)' }}>
-                              {msg.routing
-                                ? `${msg.routing.tier.replace(/_/g, ' ')} · ${msg.routing.latency_ms}ms`
-                                : 'Completed'}
-                              {msg.memory_meta && msg.memory_meta.recalled_count > 0
-                                ? ` · ${msg.memory_meta.recalled_count} mem`
-                                : ''}
-                            </span>
-                            {toolsCount > 0 && (
-                              <button
-                                type="button"
-                                onClick={() => setExpandedTools((prev) => ({ ...prev, [msg.id]: !prev[msg.id] }))}
-                                style={{
-                                  background: 'none',
-                                  border: 'none',
-                                  cursor: 'pointer',
-                                  fontFamily: 'var(--font-mono)',
-                                  fontSize: 11,
-                                  color: 'var(--text-muted)',
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  gap: 4,
-                                  padding: 0,
-                                }}
-                              >
-                                <UiIcon name="wrench" size={11} />
-                                {toolsCount} {toolsCount === 1 ? 'action' : 'actions'} {showTools ? '▾' : '▸'}
-                              </button>
-                            )}
-                          </div>
-
-                          {showTools && msg.tool_calls && (
-                            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
-                              {msg.tool_calls.map((tc, idx) => (
-                                <span key={idx} title={JSON.stringify(tc.args || {})}>
-                                  <Badge tone={tc.status === 'error' ? 'danger' : 'neutral'}>
-                                    {tc.name}
-                                  </Badge>
-                                </span>
-                              ))}
-                            </div>
-                          )}
+                    <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, width: '100%', maxWidth: mode === 'page' ? '92%' : '100%' }}>
+                      {mode === 'page' && (
+                        <div style={{ marginTop: 2 }}>
+                          <MiloAvatar size={28} mood="calm" interactive={false} />
                         </div>
                       )}
+                      <div
+                        className="card"
+                        style={{
+                          flex: 1,
+                          minWidth: 0,
+                          padding: '14px 16px',
+                          borderRadius: 14,
+                          fontSize: 13.5,
+                          background: 'var(--surface)',
+                        }}
+                      >
+                        <FormattedResponse text={msg.content} />
+
+                        {(msg.routing || toolsCount > 0 || (msg.memory_meta && (msg.memory_meta.recalled_count > 0 || msg.memory_meta.saved_facts.length > 0))) && (
+                          <div
+                            style={{
+                              marginTop: 10,
+                              paddingTop: 8,
+                              borderTop: '1px solid var(--line)',
+                              display: 'flex',
+                              flexDirection: 'column',
+                              gap: 6,
+                            }}
+                          >
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                              <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-faint)', display: 'inline-flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                                <span>
+                                  {msg.routing
+                                    ? `${msg.routing.tier.replace(/_/g, ' ')} · ${msg.routing.latency_ms}ms`
+                                    : 'Completed'}
+                                </span>
+                                {msg.memory_meta && msg.memory_meta.recalled_count > 0 && (
+                                  <span>· {msg.memory_meta.recalled_count} memory active</span>
+                                )}
+                                {msg.memory_meta && msg.memory_meta.saved_facts.length > 0 && (
+                                  <Badge tone="success">
+                                    Memory updated
+                                  </Badge>
+                                )}
+                              </span>
+                              {toolsCount > 0 && (
+                                <button
+                                  type="button"
+                                  onClick={() => setExpandedTools((prev) => ({ ...prev, [msg.id]: !prev[msg.id] }))}
+                                  style={{
+                                    background: 'none',
+                                    border: 'none',
+                                    cursor: 'pointer',
+                                    fontFamily: 'var(--font-mono)',
+                                    fontSize: 11,
+                                    color: 'var(--text-muted)',
+                                    display: 'inline-flex',
+                                    alignItems: 'center',
+                                    gap: 4,
+                                    padding: 0,
+                                  }}
+                                >
+                                  <UiIcon name="wrench" size={11} />
+                                  {toolsCount} {toolsCount === 1 ? 'action' : 'actions'} {showTools ? '▾' : '▸'}
+                                </button>
+                              )}
+                            </div>
+
+                            {showTools && msg.tool_calls && (
+                              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 5 }}>
+                                {msg.tool_calls.map((tc, idx) => (
+                                  <span key={idx} title={JSON.stringify(tc.args || {})}>
+                                    <Badge tone={tc.status === 'error' ? 'danger' : 'neutral'}>
+                                      {tc.name}
+                                    </Badge>
+                                  </span>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   )}
 
@@ -701,55 +834,93 @@ export function AgentCopilot({
             <div
               className="card"
               style={{
-                padding: '9px 14px',
+                padding: '10px 15px',
+                borderRadius: 14,
                 alignSelf: 'flex-start',
                 fontSize: 13,
                 color: 'var(--text-muted)',
                 display: 'flex',
                 alignItems: 'center',
-                gap: 8,
+                gap: 10,
               }}
             >
-              <UiIcon name="sync" size={13} className="sync-spinning" />
-              Milo is on it…
+              <MiloOrb size={24} state="thinking" interactive={false} />
+              <span>Milo is thinking and checking your workspace…</span>
             </div>
           )}
           <div ref={bottomRef} />
         </div>
 
-        {/* Input Box */}
+        {/* Quick Actions Strip + Elevated Composer */}
         <div
           style={{
-            padding: 12,
+            padding: mode === 'page' ? '10px 20px 14px' : '10px 12px 12px',
             borderTop: '1px solid var(--line)',
             background: 'var(--surface)',
             display: 'flex',
-            gap: 8,
-            alignItems: 'flex-end',
+            flexDirection: 'column',
+            gap: 9,
           }}
         >
-          <Textarea
-            rows={2}
-            placeholder="Ask Milo anything about your mail, tasks, or calendar…"
-            value={input}
-            onChange={(e) => setInput(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter' && !e.shiftKey) {
-                e.preventDefault()
-                handleSend()
-              }
+          <div style={{ display: 'flex', gap: 6, overflowX: 'auto', paddingBottom: 2 }}>
+            {QUICK_CHIPS.map((chip) => (
+              <button
+                key={chip.label}
+                type="button"
+                disabled={loading}
+                onClick={() => handleSend(chip.prompt)}
+                style={{
+                  fontSize: 11.5,
+                  fontWeight: 500,
+                  padding: '4px 10px',
+                  borderRadius: 999,
+                  border: '1px solid var(--line)',
+                  background: 'var(--bg-subtle)',
+                  color: 'var(--text-secondary)',
+                  whiteSpace: 'nowrap',
+                  cursor: 'pointer',
+                  flexShrink: 0,
+                }}
+              >
+                {chip.label}
+              </button>
+            ))}
+          </div>
+
+          <div
+            style={{
+              display: 'flex',
+              gap: 8,
+              alignItems: 'flex-end',
+              background: 'var(--bg)',
+              border: '1px solid var(--line-strong)',
+              borderRadius: 14,
+              padding: '6px 8px 6px 10px',
             }}
-            style={{ minHeight: 42, maxHeight: 140 }}
-          />
-          <Button
-            variant="primary"
-            disabled={loading || !input.trim()}
-            onClick={() => handleSend()}
-            style={{ height: 42, padding: '0 14px' }}
-            aria-label="Send command"
           >
-            <UiIcon name="send" size={14} />
-          </Button>
+            <Textarea
+              rows={mode === 'page' ? 2 : 1}
+              placeholder="Ask Milo anything — follow up on past messages, mark unread as read, draft replies, or say 'remember…'"
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && !e.shiftKey) {
+                  e.preventDefault()
+                  handleSend()
+                }
+              }}
+              style={{ minHeight: 38, maxHeight: 140, border: 'none', background: 'transparent', boxShadow: 'none', padding: '4px 2px' }}
+            />
+            <Button
+              variant="primary"
+              disabled={loading || !input.trim()}
+              onClick={() => handleSend()}
+              style={{ height: 38, padding: '0 14px', borderRadius: 10, flexShrink: 0 }}
+              aria-label="Send command"
+            >
+              <SendHorizontal size={15} />
+            </Button>
+          </div>
         </div>
       </div>
     </div>

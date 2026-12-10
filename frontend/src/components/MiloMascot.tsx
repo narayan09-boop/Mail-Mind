@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, BellRing, Check, MessageCircle, RefreshCw, Sparkles, X } from 'lucide-react'
-import { OPEN_PEEPS } from '@/components/ui/cold-email-crowd-hero'
+import miloAvatarImg from '../assets/milo-avatar.jpg'
 import type { Draft, Mail as MailType, Task } from '../types'
 
-// Signature Open Peeps character for Milo across Landing Page, Copilot, and Dashboard
-export const MILO_AVATAR_URL = OPEN_PEEPS[8]
+// Signature generated portrait avatar for Milo across Landing Page, Copilot, and Workspace
+export const MILO_AVATAR_URL = miloAvatarImg
 
 export type MiloMood = 'calm' | 'alert' | 'syncing' | 'busy'
 
@@ -77,9 +77,9 @@ export function MiloAvatar({
           alt="Milo, your MailMind assistant"
           style={{
             width: '100%',
-            height: '124%',
+            height: '100%',
             objectFit: 'cover',
-            objectPosition: '50% 8%',
+            objectPosition: '50% 35%',
             display: 'block',
           }}
         />

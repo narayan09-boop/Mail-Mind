@@ -68,7 +68,7 @@ const nav: { id: Page; label: string; icon: UiIconName; countKey?: 'inbox' | 'ta
 const pageTitles: Record<Page, string> = {
   overview: 'Overview',
   inbox: 'Smart Inbox',
-  agent: 'Milo · Mail Manager',
+  agent: 'Milo · AI Assistant',
   tasks: 'Tasks & Actions',
   calendar: 'Google Calendar',
   briefings: 'Executive Briefing',

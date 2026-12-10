@@ -535,15 +535,15 @@ export function LandingPage({
         <section id="product">
           <ColdEmailCrowdHero
             brand="MailMind"
-            kicker="MEET MILO · YOUR AI MAIL MANAGER"
-            headlineStart={['Fed', 'up', 'with', 'mails?']}
+            kicker="AI INBOX CLEANUP · POWERED BY MILO"
+            headlineStart={['Manage', 'your', 'mail.']}
             headlineSecond={[]}
-            headlineEm={['Leave', 'it', 'to', 'Milo.']}
-            lead="Fed up with managing thousands of unread emails, promos, and buried deadlines? Leave it to Milo—your personal mail-managing pal who clears the noise, syncs Google Calendar, and drafts replies you approve."
-            primaryCtaLabel={isLoggedIn ? 'Open MailMind Workspace' : 'Try Milo Free with Google'}
-            secondaryCtaLabel="See how Milo works"
+            headlineEm={['Leave', 'it', 'to', 'MailMind.']}
+            lead="Fed up with managing thousands of unread emails, promos, and buried deadlines? Let MailMind and its built-in AI agent Milo clear the noise, sync Google Calendar, and draft replies you approve."
+            primaryCtaLabel={isLoggedIn ? 'Open MailMind Workspace' : 'Try MailMind Free'}
+            secondaryCtaLabel="See how MailMind works"
             signInLabel={isLoggedIn ? 'Workspace' : 'Sign in'}
-            navCtaLabel={isLoggedIn ? 'Open App' : 'Try Milo'}
+            navCtaLabel={isLoggedIn ? 'Open App' : 'Get Started'}
             primaryLoading={loadingGoogle}
             onPrimaryCta={handleExplore}
             onSecondaryCta={scrollToFeatures}
@@ -639,19 +639,40 @@ export function LandingPage({
                     rotate: { duration: 4.0, repeat: Infinity, ease: 'easeInOut' },
                     scale: { type: 'spring', stiffness: 320, damping: 20 },
                   }}
-                  whileHover={{ scale: 1.07, y: -10 }}
-                  whileTap={{ scale: 0.95, y: -14 }}
-                  style={{ cursor: 'pointer', marginTop: 'auto', paddingTop: 10 }}
+                  whileHover={{ scale: 1.06, y: -8 }}
+                  whileTap={{ scale: 0.96, y: -12 }}
+                  style={{ cursor: 'pointer', margin: '18px 0 26px', position: 'relative' }}
                   onClick={() => {
                     const idx = MILO_DEMOS.findIndex((d) => d.id === selectedMilo.id)
                     setSelectedMiloId(MILO_DEMOS[(idx + 1) % MILO_DEMOS.length].id)
                   }}
                   title="Click Milo to see his next superpower!"
                 >
+                  <motion.span
+                    aria-hidden="true"
+                    animate={{ scale: [1, 1.12, 1], opacity: [0.45, 0.2, 0.45] }}
+                    transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }}
+                    style={{
+                      position: 'absolute',
+                      inset: -12,
+                      borderRadius: '50%',
+                      background: 'radial-gradient(circle, rgba(46,125,91,0.28) 0%, rgba(46,125,91,0) 70%)',
+                      pointerEvents: 'none',
+                    }}
+                  />
                   <img
                     src={MILO_AVATAR_URL}
-                    alt="Milo, MailMind's friendly mail manager"
-                    style={{ width: 200, height: 220, objectFit: 'contain', display: 'block' }}
+                    alt="Milo, MailMind's built-in AI assistant"
+                    style={{
+                      width: 212,
+                      height: 212,
+                      borderRadius: '50%',
+                      objectFit: 'cover',
+                      objectPosition: '50% 35%',
+                      display: 'block',
+                      border: '4px solid #ffffff',
+                      boxShadow: '0 22px 46px -22px rgba(24,56,42,0.45)',
+                    }}
                   />
                 </motion.div>
               </div>
@@ -687,10 +708,10 @@ export function LandingPage({
                     marginBottom: 10,
                   }}
                 >
-                  Your own mail-managing pal.
+                  Your AI mail agent inside MailMind.
                 </h2>
                 <p style={{ fontSize: 15.5, lineHeight: 1.6, color: '#6b6a65', marginBottom: 20 }}>
-                  Fed up of managing your mail every morning? Leave it to Milo. Tap a request below to watch how Milo handles your inbox and alerts you before anything important slips:
+                  Tired of sorting hundreds of threads every morning? Leave it to Milo—MailMind&apos;s dedicated AI agent. Tap a workflow below to watch Milo handle your inbox in real time:
                 </p>
 
                 <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 18 }}>
@@ -768,7 +789,7 @@ export function LandingPage({
                     cursor: 'pointer',
                   }}
                 >
-                  {isLoggedIn ? 'Talk to Milo in Workspace' : loadingGoogle ? 'Connecting…' : 'Try Milo Free with Google'}
+                  {isLoggedIn ? 'Open MailMind Workspace' : loadingGoogle ? 'Connecting…' : 'Get Started with MailMind'}
                   <ArrowRight size={15} />
                 </button>
               </div>
@@ -1089,7 +1110,7 @@ export function LandingPage({
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 20, marginBottom: 48 }}>
               <div style={{ maxWidth: 620 }}>
                 <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 12, color: '#2e7d5b', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 10 }}>
-                  A DAY WITH MILO
+                  HOW MAILMIND WORKS
                 </div>
                 <h2
                   style={{
@@ -1105,7 +1126,7 @@ export function LandingPage({
                 </h2>
               </div>
               <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11.5, color: '#6b6a65' }}>
-                Click any chapter to follow Milo →
+                Click any stage to preview MailMind →
               </span>
             </div>
 
@@ -1455,27 +1476,27 @@ export function LandingPage({
             window.scrollTo({ top: 0, behavior: 'smooth' })
           }}
           logo={<MailMindHeroBrandMark size={28} />}
-          heading={'Leave the inbox\nto *Milo* today.'}
-          subheading="Connect your Google Workspace or Gmail account in seconds and let Milo sweep the clutter, track deadlines, and guard your focus."
+          heading={'Leave inbox chaos\nto *MailMind* today.'}
+          subheading="Connect your Google Workspace or Gmail account in seconds and let MailMind—powered by Milo—sweep the clutter, track deadlines, and guard your focus."
           cta={{
-            label: isLoggedIn ? 'Open MailMind Workspace' : loadingGoogle ? 'Connecting…' : 'Try Milo Free with Google',
+            label: isLoggedIn ? 'Open MailMind Workspace' : loadingGoogle ? 'Connecting…' : 'Get Started with MailMind',
             href: '#product',
             onClick: (e) => {
               e.preventDefault()
               handleExplore()
             },
           }}
-          tagline="Calm inbox cleanup, priority triage, and two-way calendar harmony powered by Milo."
+          tagline="Calm inbox cleanup, priority triage, and two-way calendar harmony powered by MailMind."
           newsletter
-          placeholder="Enter email for Milo updates"
-          successMessage="You're on the list. Milo will share product updates soon."
+          placeholder="Enter email for MailMind updates"
+          successMessage="You're on the list. MailMind product updates will arrive soon."
           columns={[
             {
               title: 'Product',
               links: [
                 { label: 'Meet Milo', href: '#milo' },
                 { label: 'Inbox Workbench', href: '#features' },
-                { label: 'A Day with Milo', href: '#workflow' },
+                { label: 'How MailMind Works', href: '#workflow' },
                 { label: 'Security', href: '#security' },
               ],
             },
@@ -1518,7 +1539,7 @@ export function LandingPage({
             },
           ]}
           socials={[]}
-          copyright="© 2026 MailMind. Crafted with Milo."
+          copyright="© 2026 MailMind. All rights reserved."
           legal={[
             {
               label: 'Privacy Policy',
