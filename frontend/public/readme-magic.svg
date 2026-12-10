@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 210" width="960" height="210" fill="none">
+  <defs>
+    <style>
+      .f { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif; }
+      @keyframes dash {
+        0% { stroke-dashoffset: 36; }
+        100% { stroke-dashoffset: 0; }
+      }
+      @keyframes pop {
+        0%, 100% { transform: translateY(0); }
+        50% { transform: translateY(-4px); }
+      }
+      .arrow { stroke-dasharray: 5 5; animation: dash 1.8s linear infinite; }
+      .step1 { animation: pop 4.6s ease-in-out infinite; }
+      .step2 { animation: pop 4.6s ease-in-out infinite; animation-delay: 0.6s; }
+      .step3 { animation: pop 4.6s ease-in-out infinite; animation-delay: 1.2s; }
+    </style>
+  </defs>
+
+  <rect width="960" height="210" rx="20" fill="#FAFBF9" stroke="#14202A" stroke-opacity="0.08"/>
+
+  <!-- Step 1 -->
+  <g transform="translate(32, 28)" class="step1">
+    <rect width="268" height="154" rx="16" fill="#FFFFFF" stroke="#14202A" stroke-opacity="0.09"/>
+    <rect x="18" y="18" width="38" height="24" rx="12" fill="#D5EEE4"/>
+    <text x="37" y="34" text-anchor="middle" class="f" font-size="11.5" font-weight="800" fill="#1E6F4E">01</text>
+    <text x="18" y="70" class="f" font-size="16" font-weight="700" fill="#14202A">Connect with Google</text>
+    <text x="18" y="95" class="f" font-size="12.5" fill="#4C5A65">One click links your Gmail &amp;</text>
+    <text x="18" y="114" class="f" font-size="12.5" fill="#4C5A65">Calendar safely. Disconnect anytime.</text>
+    <text x="18" y="138" class="f" font-size="11" font-weight="700" fill="#1E6F4E">Protected access · Zero passwords</text>
+  </g>
+
+  <path d="M 308 105 L 338 105" stroke="#1E6F4E" stroke-width="2.2" stroke-linecap="round" class="arrow"/>
+
+  <!-- Step 2 -->
+  <g transform="translate(346, 28)" class="step2">
+    <rect width="268" height="154" rx="16" fill="#FFFFFF" stroke="#14202A" stroke-opacity="0.09"/>
+    <rect x="18" y="18" width="38" height="24" rx="12" fill="#D6E8F5"/>
+    <text x="37" y="34" text-anchor="middle" class="f" font-size="11.5" font-weight="800" fill="#1D5578">02</text>
+    <text x="18" y="70" class="f" font-size="16" font-weight="700" fill="#14202A">Noise Gets Sorted</text>
+    <text x="18" y="95" class="f" font-size="12.5" fill="#4C5A65">Important emails rise to the top,</text>
+    <text x="18" y="114" class="f" font-size="12.5" fill="#4C5A65">while dates become clean tasks.</text>
+    <text x="18" y="138" class="f" font-size="11" font-weight="700" fill="#1D5578">Briefings + Smart Priority</text>
+  </g>
+
+  <path d="M 622 105 L 652 105" stroke="#1E6F4E" stroke-width="2.2" stroke-linecap="round" class="arrow"/>
+
+  <!-- Step 3 -->
+  <g transform="translate(660, 28)" class="step3">
+    <rect width="268" height="154" rx="16" fill="#FFFFFF" stroke="#14202A" stroke-opacity="0.09"/>
+    <rect x="18" y="18" width="38" height="24" rx="12" fill="#F8E1DA"/>
+    <text x="37" y="34" text-anchor="middle" class="f" font-size="11.5" font-weight="800" fill="#B1412A">03</text>
+    <text x="18" y="70" class="f" font-size="16" font-weight="700" fill="#14202A">You Approve &amp; Go</text>
+    <text x="18" y="95" class="f" font-size="12.5" fill="#4C5A65">Ask your Copilot in plain words.</text>
+    <text x="18" y="114" class="f" font-size="12.5" fill="#4C5A65">Nothing gets sent without your click.</text>
+    <text x="18" y="138" class="f" font-size="11" font-weight="700" fill="#B1412A">Human-first · Always reversible</text>
+  </g>
+</svg>

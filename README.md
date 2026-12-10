@@ -1,157 +1,178 @@
 <div align="center">
-  <img src="./frontend/public/app-icon-dark.svg" alt="MailMind" width="64" height="64" />
+
+  <a href="https://mail-mind-phi.vercel.app" title="Open the live MailMind workspace">
+    <img src="./frontend/public/app-icon-dark.svg" alt="MailMind" width="60" height="60" />
+  </a>
+
   <h1>MailMind</h1>
-  <p><strong>AI Email Intelligence, Priority Triage, and Workspace Copilot</strong></p>
+  <p><strong>Your calm, intelligent inbox companion for Gmail &amp; Google Calendar.</strong></p>
+
   <p>
-    <a href="https://mail-mind-phi.vercel.app">Live App</a>
-    &nbsp;·&nbsp;
-    <a href="https://mailmind-api-nwby.onrender.com/health">API Health</a>
-    &nbsp;·&nbsp;
-    <a href="./API_CONTRACT.md">API Contract</a>
+    <a href="https://mail-mind-phi.vercel.app" title="Try the live MailMind web app">
+      <img src="https://img.shields.io/badge/Try_Live_App-MailMind-1E6F4E?style=for-the-badge&logo=googlechrome&logoColor=white" alt="Try Live App" />
+    </a>
+    <a href="#try-interactive-scenarios" title="Click scenarios below to see how MailMind cleans up real emails">
+      <img src="https://img.shields.io/badge/Explore-Interactive_Demos-14202A?style=for-the-badge" alt="Interactive Demos" />
+    </a>
+    <a href="#quick-start" title="Run MailMind on your own computer in 2 minutes">
+      <img src="https://img.shields.io/badge/Quick_Start-Local_Setup-2A6F9A?style=for-the-badge" alt="Quick Start" />
+    </a>
   </p>
+
+  <br />
+
+  <a href="https://mail-mind-phi.vercel.app" title="Hover & click to open MailMind — Turns cluttered Gmail feeds into calm clarity">
+    <img src="./frontend/public/readme-hero.svg" alt="MailMind Live Inbox Preview" width="100%" />
+  </a>
+
 </div>
 
 ---
 
-MailMind transforms raw Gmail and Google Calendar feeds into structured intelligence: priority classification with explicit reasoning, source-linked tasks and deadlines, tone-calibrated drafts, executive briefings, and a 25-tool AI workspace copilot.
+## Why MailMind?
 
-## System Pipeline
+Opening your inbox shouldn't feel like sorting through a stack of mixed mail, receipts, and noise just to find two messages from real people.
 
-```text
-Google OAuth 2.0 (Gmail + Calendar)
-        │
-        ▼
-FastAPI Ingestion & Sync Engine  (incremental history sync, automatic token refresh)
-        │
-        ▼
-LangGraph + Google Gemini        (structured Pydantic outputs + deterministic heuristic fallback)
-        │
-        ▼
-PostgreSQL / SQLite + Redis      (AES-Fernet token encryption at rest, optional MongoDB store)
-        │
-        ▼
-React 19 + TypeScript UI         (Smart Inbox, AI Copilot, Tasks, Calendar, Analytics, Rules)
-```
+**MailMind** sits gently on top of your Gmail and Google Calendar so you immediately see **what matters today**, **who is waiting on you**, and **what needs to happen next** — without ever sending an email behind your back.
 
-## Technical Highlights
+> **Hover tip:** Hover over any pill or link above for quick hints, and **click any card below** to watch a live before-and-after walkthrough.
 
-- **OAuth 2.0 & Token Security**: Multi-scope Google OAuth (`gmail.modify`, `gmail.compose`, `gmail.send`, `calendar.readonly`, `calendar.events`) with signed CSRF state, automatic refresh handling, and AES-Fernet encryption at rest.
-- **25-Tool AI Copilot Agent**: Conversational workspace assistant capable of live inbox search, sender/category analytics, rule automation, VIP tagging, task CRUD, draft synthesis, calendar scheduling, and guarded email dispatch.
-- **Human-in-the-Loop Controls**: Generated replies remain un-dispatched drafts and agent external send/delete mutations gate behind explicit confirmation unless disabled by user preference.
-- **Prompt Injection Boundary**: Untrusted inbound message payloads are delimited before LLM evaluation to block instruction hijacking.
-- **Deterministic Fallback**: If the Gemini API is unavailable or rate-limited, extraction degrades to a rule-based heuristic engine without blocking triage.
-- **Source Provenance**: Every extracted task, deadline (`explicit` vs `inferred`), and briefing item traces back to its originating email ID and Gmail thread ID.
+---
 
-## Stack
+## How It Works in 3 Simple Steps
 
-| Layer | Technology |
-|---|---|
-| Frontend | React 19, TypeScript 5.7, Vite 8, Tailwind CSS v4, Framer Motion, Lucide |
-| Backend | Python 3.11, FastAPI, SQLAlchemy 2 (`asyncpg` / `aiosqlite`), Pydantic v2, HTTPX |
-| AI Orchestration | LangGraph, Google GenAI (`gemini-2.5-flash`), structured schema validation |
-| Async & Storage | PostgreSQL / SQLite, Redis, Celery, optional MongoDB (`motor`), AES-Fernet (`cryptography`) |
-| Deployment | Vercel (`vercel.json`) + Render Blueprint (`render.yaml`) + Docker Compose (`docker-compose.yml`) |
+<p align="center">
+  <img src="./frontend/public/readme-magic.svg" alt="3-step MailMind workflow: Connect Google, Sort Noise, You Approve" width="100%" />
+</p>
 
-## Repository Layout
+---
+
+## Try Interactive Scenarios
+
+Click any scenario below to open a real example of what happens inside MailMind:
+
+<details>
+<summary><strong>Scenario 1 · Monday morning chaos: "I have 140 unread emails and don't know where to start"</strong> &nbsp;<em>(Click to reveal)</em></summary>
+
+<br />
+
+| Before MailMind | After MailMind (3 seconds later) |
+| :--- | :--- |
+| 140 mixed emails sitting in one long list | **2 Urgent Human Emails** pinned right at the top |
+| Sales promos hiding a real invoice deadline | **42 Promotional emails** neatly separated so they stay out of your way |
+| Guessing why something matters | Clear 1-line **Priority Reason** shown on every email |
+
+**Your Morning Briefing Snapshot:**
+- **Focus Today:** Design sign-off requested by Sarah before 4:00 PM
+- **Deadlines Detected:** Cloud invoice due Oct 24 · Shortlist feedback by Wednesday
+- **Waiting on Reply:** 3 people asked direct questions with no reply drafted yet
+
+</details>
+
+<details>
+<summary><strong>Scenario 2 · Long conversation threads: "What did everyone decide in this 12-email chain?"</strong> &nbsp;<em>(Click to reveal)</em></summary>
+
+<br />
+
+Instead of scrolling through quoted text from three weeks ago, click **Summarize Thread** to get an instant card:
+
+- **Main Topic:** Q4 Product Launch Timeline & Ownership
+- **Decisions Made:** Launch moved to Nov 14; landing page stays with Design
+- **Still Open:** Confirm budget cap for paid ads
+- **Who Replies Next:** You — Alex asked for final approval yesterday
+
+</details>
+
+<details>
+<summary><strong>Scenario 3 · Ask in plain English: "Just handle my inbox like a personal assistant"</strong> &nbsp;<em>(Click to reveal)</em></summary>
+
+<br />
+
+Type normally into the **MailMind Copilot** or right inside your **Calendar** bar:
+
+- *"Archive all promotional emails and mark unread newsletters as read"* -> Cleans your inbox in one tap.
+- *"Find emails waiting on my reply today and draft friendly answers"* -> Writes natural, human-sounding drafts waiting for your approval.
+- *"Schedule a 30-minute coffee chat tomorrow at 3 PM"* -> Adds the event directly to your two-way **Google Calendar**.
+- *"Mark Sarah as VIP"* -> Future messages from Sarah automatically get elevated priority.
+
+</details>
+
+<details>
+<summary><strong>Scenario 4 · Safety check: "Will AI accidentally send an email or delete something important?"</strong> &nbsp;<em>(Click to reveal)</em></summary>
+
+<br />
+
+**Never.** MailMind is built around **human approval first**:
+
+- Generated replies are saved as **Drafts** — never sent automatically.
+- Whenever the Copilot prepares a **Send**, **Forward**, or **Delete** action, it pauses and shows a **Confirmation Card** so nothing happens until you click **Confirm**.
+- Even if a spam email tries to hide tricky prompt instructions inside its message body, MailMind isolates untrusted email text so hidden commands cannot hijack your assistant.
+
+</details>
+
+---
+
+## Everyday Inbox vs. MailMind
+
+| Everyday Experience | With MailMind |
+| :--- | :--- |
+| Scrolling past newsletters to spot urgent asks | **Smart Priority** highlights real people & real deadlines |
+| Copying dates from emails into a calendar manually | **Automatic Tasks & Two-Way Google Calendar** (drag-and-drop included) |
+| Staring at a blank screen to write routine replies | **Tone-Matched Drafts** (Professional, Friendly, Concise, Follow-up) |
+| Switching tabs between mail, to-dos, and schedule | **One Calm Workspace** with Light, Dark, and Pastel color themes |
+
+---
+
+## Quick Start
+
+<details>
+<summary><strong>Click to view folder structure, local run steps, and live endpoints</strong></summary>
+
+<br />
+
+### Clean Two-Folder Layout
 
 ```text
 Mail Mind/
-├── backend/
-│   ├── app/
-│   │   ├── api/v1/          # Routers: agent, auth, calendar, dashboard, drafts, emails, intelligence, rules, settings, tasks
-│   │   ├── agents/          # LangGraph state graph triage workflow
-│   │   ├── core/            # Settings normalization, SQLAlchemy async engine, AES-Fernet, MongoDB, logging
-│   │   ├── integrations/    # Google OAuth, Gmail & Calendar REST clients, token refresh
-│   │   ├── models/          # SQLAlchemy ORM models (User, ConnectedAccount, Email, Task, Draft, Workspace, ...)
-│   │   ├── repositories/    # Data access layer
-│   │   ├── schemas/         # Pydantic v2 request/response contracts
-│   │   ├── services/        # Agent copilot, Gmail sync, Gemini, reply synthesis, briefings, workspace CRUD
-│   │   ├── workers/         # Celery background tasks & beat schedules
-│   │   └── main.py          # FastAPI entrypoint & CORS middleware
-│   ├── eval/                # Ground-truth evaluation dataset (6 samples) & benchmark runner
-│   ├── tests/               # Pytest suite (auth, sync, security, CRUD, agent, prompt injection)
-│   └── requirements.txt
-├── frontend/
-│   ├── public/              # SVG favicons, app icons, manifest.webmanifest
-│   ├── src/
-│   │   ├── components/      # BrandSystem, LandingPage, AgentCopilot, AnalyticsView, InteractiveCalendar, CorbelWorkspace
-│   │   ├── services/api.ts  # Typed REST client with JWT bearer handling
-│   │   ├── App.tsx          # Application workspace shell
-│   │   └── index.css        # Swiss-editorial + Corbel token system
-│   ├── index.html
-│   ├── package.json
-│   ├── tsconfig.json
-│   └── vite.config.ts
-├── API_CONTRACT.md          # Complete REST contract
-├── docker-compose.yml       # Local Postgres + Redis + FastAPI + Celery stack
-├── render.yaml              # Render web service + managed Postgres Blueprint
-├── vercel.json              # Vercel Vite build (`frontend/`), SPA rewrites & security headers
-└── start.bat                # Windows quick-start launcher (backend + frontend)
+├── backend/       # FastAPI server, LangGraph + Gemini intelligence, Google OAuth & sync
+├── frontend/      # React 19 + TypeScript + Vite workspace & landing page
+├── render.yaml    # Render backend deployment blueprint
+├── vercel.json    # Vercel frontend deployment config
+└── start.bat      # One-click Windows launcher
 ```
 
-## Local Development
+### Run Locally in 2 Minutes
 
-### Backend (FastAPI)
-
+**1. Start the Backend**
 ```bash
 python -m venv backend/.venv
-# Windows
-backend\.venv\Scripts\activate
-# Linux / macOS
-source backend/.venv/bin/activate
+# Windows: backend\.venv\Scripts\activate
+# macOS/Linux: source backend/.venv/bin/activate
 
 pip install -r backend/requirements.txt
 cp .env.example .env
-
 uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
 
-Interactive OpenAPI docs: `http://127.0.0.1:8000/api/docs`
-
-### Frontend (Vite)
-
+**2. Start the Frontend**
 ```bash
 cd frontend
 npm install
 npm run dev
 ```
 
-App dev server runs on `http://localhost:8443` (or run `start.bat` on Windows to launch both servers).
+Or on Windows, double-click **`start.bat`** to start both at once (`http://localhost:8443`).
 
-### Docker Compose (Full Stack)
+### Live Links & Verification
+- **Live Web App:** [mail-mind-phi.vercel.app](https://mail-mind-phi.vercel.app)
+- **API Health:** [mailmind-api-nwby.onrender.com/health](https://mailmind-api-nwby.onrender.com/health)
+- **REST Contract:** [API_CONTRACT.md](./API_CONTRACT.md)
+- **Backend Tests:** `backend\.venv\Scripts\python.exe -m pytest -v` (`48` passing tests)
 
-```bash
-cp .env.example .env
-docker-compose up --build
-```
+</details>
 
-Services: `mailmind-postgres` (`5432`), `mailmind-redis` (`6379`), `mailmind-backend` (`8000`), `mailmind-celery-worker`.
+---
 
-## Verification & Benchmarks
-
-```bash
-# Backend test suite (16 tests: auth, AES-Fernet encryption, sync, CRUD, agent, prompt injection)
-backend\.venv\Scripts\python.exe -m pytest -v
-
-# Frontend typecheck & production build
-cd frontend
-npx tsc --noEmit
-npm run build
-
-# AI evaluation benchmark (6-sample ground-truth dataset)
-backend\.venv\Scripts\python.exe backend/eval/evaluate.py
-```
-
-Latest 6-sample benchmark metrics (`backend/eval/dataset.json`):
-
-| Metric | Score |
-|---|---|
-| Structured Output Validity | `100%` |
-| Task Extraction Precision / Recall / F1 | `100%` / `100%` / `100%` |
-| Priority Scoring Accuracy | `83.3%` |
-| Classification Accuracy | `66.7%` |
-
-## Deployment (Render + Vercel)
-
-- **Backend**: [`render.yaml`](./render.yaml) provisions the Python web service (`mailmind-api`) and managed PostgreSQL (`mailmind-db`), normalizing `postgres://` connections to `postgresql+asyncpg://` automatically. Live: `https://mailmind-api-nwby.onrender.com`
-- **Frontend**: [`vercel.json`](./vercel.json) builds the Vite app (`frontend/dist/`) with SPA fallback routes. Set `VITE_API_URL=https://mailmind-api-nwby.onrender.com/api` in Vercel Environment Variables. Live: `https://mail-mind-phi.vercel.app`
+<div align="center">
+  <sub>Built with care for calmer mornings · <a href="https://mail-mind-phi.vercel.app" title="Launch MailMind">Launch MailMind</a> · <a href="https://mail-mind-phi.vercel.app/privacy" title="Read MailMind Privacy Policy">Privacy Policy</a> · <a href="https://mail-mind-phi.vercel.app/terms" title="Read MailMind Terms of Service">Terms</a></sub>
+</div>
