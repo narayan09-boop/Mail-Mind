@@ -97,8 +97,9 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   account_disabled: 'This account has been disabled.',
 }
 
-// One login-code exchange per page load, shared by both runs of the effect in React StrictMode.
+// One login-code exchange and one initial sync per page load, shared across React StrictMode mounts.
 let pendingLoginExchange: Promise<void> | null = null
+let pendingInitialSync: Promise<void> | null = null
 
 function PriorityMark({ priority, showLabel = true }: { priority: Priority; showLabel?: boolean }) {
   return (
@@ -3036,7 +3037,7 @@ export default function App() {
 
     const exchange = pendingLoginExchange
     if (!exchange) {
-      loadInitialData(false)
+      loadInitialData(false, () => cancelled)
       return () => {
         cancelled = true
       }
@@ -3046,19 +3047,46 @@ export default function App() {
         if (cancelled) return
         setAuthError('')
         setToastMessage('Connected Gmail account successfully!')
-        loadInitialData(true)
+        loadInitialData(true, () => cancelled)
       })
       .catch((err: any) => {
         if (cancelled) return
         setAuthError(err?.message || AUTH_ERROR_MESSAGES.login_failed)
-        loadInitialData(false)
+        loadInitialData(false, () => cancelled)
       })
     return () => {
       cancelled = true
     }
   }, [])
 
-  const loadInitialData = async (syncIfEmpty = false) => {
+  const runAutoSync = (batchSize = 50, showToast = false) => {
+    if (pendingInitialSync) return pendingInitialSync
+    setIsSyncing(true)
+    if (showToast) {
+      setToastMessage('Syncing your Gmail & Google Calendar…')
+    }
+    pendingInitialSync = Promise.allSettled([
+      api.syncEmails(batchSize, false),
+      api.syncCalendar(),
+    ])
+      .then(async ([mailResult]) => {
+        if (mailResult.status === 'fulfilled') {
+          await refreshAllData()
+          if (mailResult.value?.new_emails_count > 0) {
+            setToastMessage(`Synced ${mailResult.value.new_emails_count} new email${mailResult.value.new_emails_count === 1 ? '' : 's'}`)
+          }
+        } else {
+          await refreshAllData()
+        }
+      })
+      .finally(() => {
+        pendingInitialSync = null
+        setIsSyncing(false)
+      })
+    return pendingInitialSync
+  }
+
+  const loadInitialData = async (fromFreshLogin = false, isCancelled?: () => boolean) => {
     const token = getToken()
     if (!token) {
       setLoggedIn(false)
@@ -3067,18 +3095,19 @@ export default function App() {
     }
     try {
       const me = await api.getMe()
+      if (isCancelled?.()) return
       setUser(me)
       setLoggedIn(true)
       const count = await refreshAllData()
-      if (syncIfEmpty && count === 0) {
-        setToastMessage('Syncing your Gmail & Google Calendar…')
-        await Promise.allSettled([api.syncEmails(30, false), api.syncCalendar()])
-        await refreshAllData()
-      }
+      if (isCancelled?.()) return
+      setInitializing(false)
+      // Sync live mail & calendar in the background on every dashboard reload and immediately on sign-in
+      await runAutoSync(fromFreshLogin ? 30 : 50, fromFreshLogin && count === 0)
     } catch (err: any) {
+      if (isCancelled?.()) return
       clearToken()
       setLoggedIn(false)
-      if (syncIfEmpty) {
+      if (fromFreshLogin) {
         setAuthError(err?.message || AUTH_ERROR_MESSAGES.login_failed)
       }
     } finally {
@@ -3398,7 +3427,10 @@ export default function App() {
     return (
       <LandingPage
         onGoogleLogin={handleGoogleLogin}
-        onGoToDashboard={() => setPage('overview')}
+        onGoToDashboard={() => {
+          setPage('overview')
+          void runAutoSync()
+        }}
         isLoggedIn={loggedIn}
         authError={authError}
       />
