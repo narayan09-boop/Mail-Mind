@@ -68,6 +68,7 @@ def decode_access_token(token: str) -> Optional[Dict[str, Any]]:
             token,
             settings.SECRET_KEY,
             algorithms=[settings.ALGORITHM],
+            leeway=10,
             options={"require": ["exp", "sub", "jti"]},
         )
     except jwt.PyJWTError:

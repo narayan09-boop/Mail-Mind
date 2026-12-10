@@ -484,3 +484,30 @@ def test_rate_limiter_blocks_after_limit(monkeypatch):
         limiter.check("unit-test", limit=2, window_seconds=60)
     assert exc_info.value.status_code == 429
     limiter.reset()
+
+
+@pytest.mark.asyncio
+async def test_oauth_allows_vercel_preview_origin_and_respects_https_cookie(client, monkeypatch):
+    preview_origin = "https://mail-mind-git-preview-123.vercel.app"
+    start = await client.get("/api/auth/google/start", params={"origin": f"{preview_origin}/"})
+    assert start.status_code == 302
+    state = parse_qs(urlparse(start.headers["location"]).query)["state"][0]
+    assert google_oauth.redirect_origin_from_state(state) == preview_origin
+    assert google_oauth.redirect_origin_from_state(
+        google_oauth._sign_state({"nonce": "n", "redirect_origin": "https://evil.example", "exp": 9999999999})
+    ) == settings.FRONTEND_URL
+
+    # Behind TLS proxy (x-forwarded-proto: https), cookie must be Secure even when internal URL is http
+    proxied = await client.get(
+        "/api/auth/google/start",
+        params={"origin": preview_origin},
+        headers={"x-forwarded-proto": "https"},
+    )
+    assert proxied.status_code == 302
+    assert "secure" in (proxied.headers.get("set-cookie") or "").lower()
+
+    # Over local HTTP even in production mode (e.g. Docker Compose), cookie must work without HTTPS
+    monkeypatch.setattr(settings, "ENVIRONMENT", "production")
+    local_http = await client.get("/api/auth/google/start")
+    assert local_http.status_code == 302
+    assert "secure" not in (local_http.headers.get("set-cookie") or "").lower()

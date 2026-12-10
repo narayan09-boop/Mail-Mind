@@ -2,6 +2,7 @@ import base64
 import hashlib
 import hmac
 import json
+import re
 import secrets
 import time
 from typing import Dict, Any, Optional, Tuple
@@ -55,7 +56,13 @@ class GoogleOAuthManager:
 
     @staticmethod
     def _safe_origin(origin: Optional[str]) -> str:
-        return origin if (origin and origin in settings.CORS_ORIGINS) else settings.FRONTEND_URL
+        cleaned = (origin or "").strip().rstrip("/")
+        if cleaned:
+            if cleaned in settings.CORS_ORIGINS:
+                return cleaned
+            if settings.CORS_ORIGIN_REGEX and re.match(settings.CORS_ORIGIN_REGEX, cleaned):
+                return cleaned
+        return settings.FRONTEND_URL
 
     def redirect_origin_from_state(self, state: Optional[str]) -> str:
         """Frontend origin to send the browser back to. Only trusted, allow-listed origins."""
@@ -152,11 +159,16 @@ class GoogleOAuthManager:
             )
 
             if token_response.status_code != 200:
-                # Log only the status code; the body can contain token material.
-                raise GoogleOAuthError(
-                    "token_exchange_failed",
-                    f"Google token endpoint returned HTTP {token_response.status_code}",
-                )
+                # Log only the status code and safe OAuth error identifier; never log body/tokens.
+                err_code = ""
+                try:
+                    err_code = str(token_response.json().get("error") or "")[:64]
+                except Exception:
+                    pass
+                detail = f"Google token endpoint returned HTTP {token_response.status_code}"
+                if err_code:
+                    detail = f"{detail} ({err_code})"
+                raise GoogleOAuthError("token_exchange_failed", detail)
 
             tokens = token_response.json()
             access_token = tokens.get("access_token")
@@ -171,7 +183,8 @@ class GoogleOAuthManager:
                     f"Google userinfo endpoint returned HTTP {userinfo_resp.status_code}",
                 )
             user_info = userinfo_resp.json()
-            if user_info.get("email_verified") is not True:
+            verified = user_info.get("email_verified")
+            if verified is not True and str(verified).lower() != "true":
                 raise GoogleOAuthError("email_not_verified", "Google account email is not verified")
             tokens["user_info"] = user_info
             return tokens

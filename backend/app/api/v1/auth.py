@@ -37,6 +37,21 @@ def _request_origin(request: Request, origin: Optional[str]) -> Optional[str]:
     return req_origin
 
 
+def _is_https_request(request: Request) -> bool:
+    proto = request.headers.get("x-forwarded-proto", "").split(",")[0].strip().lower()
+    if proto:
+        return proto == "https"
+    return request.url.scheme == "https"
+
+
+def _use_secure_cookie(request: Request) -> bool:
+    if _is_https_request(request):
+        return True
+    if settings.is_development:
+        return False
+    return (request.url.hostname or "") not in {"localhost", "127.0.0.1", "test"}
+
+
 def _frontend_redirect(base: str, **params: str) -> RedirectResponse:
     response = RedirectResponse(url=f"{base}/?{urlencode(params)}", status_code=302)
     response.headers["Cache-Control"] = "no-store"
@@ -55,12 +70,13 @@ def start_google_login(
     """
     url, _state, nonce = google_oauth.get_authorization_url(redirect_origin=_request_origin(request, origin))
     response = RedirectResponse(url=url, status_code=302)
+    secure_cookie = _use_secure_cookie(request)
     response.set_cookie(
         key=OAUTH_NONCE_COOKIE,
         value=nonce,
         max_age=STATE_TTL_SECONDS,
         httponly=True,
-        secure=not settings.is_development,
+        secure=secure_cookie,
         samesite="lax",
         path=OAUTH_COOKIE_PATH,
     )
@@ -77,6 +93,8 @@ def get_google_auth_url(
     to it so the anti-CSRF cookie gets set."""
     req_origin = _request_origin(request, origin)
     start_url = str(request.url_for("start_google_login"))
+    if _is_https_request(request) and start_url.startswith("http://"):
+        start_url = "https://" + start_url[len("http://"):]
     if req_origin:
         start_url = f"{start_url}?{urlencode({'origin': req_origin})}"
     return GoogleAuthUrlResponse(auth_url=start_url, state="")
@@ -93,9 +111,17 @@ async def google_callback(
     frontend_base = google_oauth.redirect_origin_from_state(state)
     cookie_nonce = request.cookies.get(OAUTH_NONCE_COOKIE)
 
+    secure_cookie = _use_secure_cookie(request)
+
     def finish(**params: str) -> RedirectResponse:
         response = _frontend_redirect(frontend_base, **params)
-        response.delete_cookie(OAUTH_NONCE_COOKIE, path=OAUTH_COOKIE_PATH)
+        response.delete_cookie(
+            OAUTH_NONCE_COOKIE,
+            path=OAUTH_COOKIE_PATH,
+            secure=secure_cookie,
+            httponly=True,
+            samesite="lax",
+        )
         return response
 
     if error:

@@ -3013,6 +3013,7 @@ export default function App() {
   }, [])
 
   useEffect(() => {
+    let cancelled = false
     const urlParams = new URLSearchParams(window.location.search)
     const loginCode = urlParams.get('login_code')
     const errParam = urlParams.get('auth_error')
@@ -3025,23 +3026,36 @@ export default function App() {
       setAuthError(AUTH_ERROR_MESSAGES[errParam] || AUTH_ERROR_MESSAGES.login_failed)
     }
     if (loginCode && !pendingLoginExchange) {
-      pendingLoginExchange = api.exchangeLoginCode(loginCode).then((res) => setToken(res.access_token))
+      pendingLoginExchange = api
+        .exchangeLoginCode(loginCode)
+        .then((res) => setToken(res.access_token))
+        .finally(() => {
+          pendingLoginExchange = null
+        })
     }
 
     const exchange = pendingLoginExchange
     if (!exchange) {
       loadInitialData(false)
-      return
+      return () => {
+        cancelled = true
+      }
     }
     exchange
       .then(() => {
+        if (cancelled) return
+        setAuthError('')
         setToastMessage('Connected Gmail account successfully!')
         loadInitialData(true)
       })
       .catch((err: any) => {
+        if (cancelled) return
         setAuthError(err?.message || AUTH_ERROR_MESSAGES.login_failed)
         loadInitialData(false)
       })
+    return () => {
+      cancelled = true
+    }
   }, [])
 
   const loadInitialData = async (syncIfEmpty = false) => {
@@ -3061,9 +3075,12 @@ export default function App() {
         await Promise.allSettled([api.syncEmails(30, false), api.syncCalendar()])
         await refreshAllData()
       }
-    } catch {
+    } catch (err: any) {
       clearToken()
       setLoggedIn(false)
+      if (syncIfEmpty) {
+        setAuthError(err?.message || AUTH_ERROR_MESSAGES.login_failed)
+      }
     } finally {
       setInitializing(false)
     }
