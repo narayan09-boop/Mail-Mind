@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react'
-import { AnimatePresence, MotionConfig, motion, useMotionValue, useSpring, useTransform } from 'framer-motion'
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion'
 import {
   ArrowRight,
-  BookOpen,
   Calendar,
   Check,
   CheckCircle2,
@@ -14,6 +13,7 @@ import {
   X,
 } from 'lucide-react'
 import { ColdEmailCrowdHero, OPEN_PEEPS, type Reach } from '@/components/ui/cold-email-crowd-hero'
+import MeadowRiseFooter from '@/components/ui/meadow-rise-footer'
 import { MailMindLogo } from './BrandSystem'
 import { MILO_AVATAR_URL, MiloAvatar } from './MiloMascot'
 
@@ -174,21 +174,39 @@ const CLEANUP_SAMPLES = [
 const WORKFLOW_STEPS = [
   {
     step: '01',
+    time: '8:15 AM',
+    tag: 'Morning Sweep',
     icon: Inbox,
+    peepIndex: 0,
+    chip: '42 promos cleared',
     title: 'Connect Gmail in one click',
-    desc: 'Authorize with Google OAuth 2.0. MailMind immediately reads unread noise, newsletters, VIP threads, and upcoming invites.',
+    desc: 'Authorize with Google OAuth 2.0. Milo immediately reads unread noise, newsletters, VIP threads, and upcoming invites—turning chaos into a calm morning brief.',
+    readoutTitle: 'Morning Briefing Ready',
+    readoutLines: ['42 marketing digests grouped & archived', 'Q4 sign-off urgent thread pinned at #1', 'AWS $2,840 invoice deadline logged'],
   },
   {
     step: '02',
+    time: '11:40 AM',
+    tag: 'Clutter Swept',
     icon: Trash2,
+    peepIndex: 8,
+    chip: 'Zero distractions',
     title: 'Sweep the crowd cleanly',
-    desc: 'Low-value promos and automated blasts are archived in batches while real people, blockers, and bills stay front and center.',
+    desc: 'Low-value promotions and automated blasts step quietly out of view while real people, blockers, and bills stay front and center without guesswork.',
+    readoutTitle: 'Inbox Triage Active',
+    readoutLines: ['Promotions & receipts filed automatically', 'Important human threads stay untouched', 'Custom domain labels routed accurately'],
   },
   {
     step: '03',
+    time: '4:50 PM',
+    tag: 'Calm Wrap-Up',
     icon: Calendar,
+    peepIndex: 17,
+    chip: 'Calendar synced',
     title: 'Sync Calendar & approve replies',
-    desc: 'Meetings sync two-way with Google Calendar, deadlines turn into tracked tasks, and AI drafts wait for your final send click.',
+    desc: 'Meetings sync two-way with Google Calendar, deadlines turn into tracked tasks, and every Milo draft waits patiently for your final send click.',
+    readoutTitle: 'Day Wrapped Cleanly',
+    readoutLines: ['Thu 10:00 AM contract call synced two-way', '2 tone-calibrated drafts ready for review', 'Zero unapproved emails sent silently'],
   },
 ]
 
@@ -327,14 +345,10 @@ export function LandingPage({
 }: LandingPageProps) {
   const [selectedSampleId, setSelectedSampleId] = useState(CLEANUP_SAMPLES[0].id)
   const [selectedMiloId, setSelectedMiloId] = useState(MILO_DEMOS[0].id)
-  const [hoveredStep, setHoveredStep] = useState<number | null>(null)
+  const [activeDayStage, setActiveDayStage] = useState(0)
   const [activeSecBadge, setActiveSecBadge] = useState(0)
   const [loadingGoogle, setLoadingGoogle] = useState(false)
   const [docsOpen, setDocsOpen] = useState(false)
-
-  const ctaMouseX = useMotionValue(0)
-  const ctaParallaxLeft = useSpring(useTransform(ctaMouseX, [-1, 1], [-14, 14]), { stiffness: 120, damping: 18 })
-  const ctaParallaxRight = useSpring(useTransform(ctaMouseX, [-1, 1], [14, -14]), { stiffness: 120, damping: 18 })
 
   const SECURITY_QUOTES = [
     'Humans stay in control',
@@ -1069,147 +1083,252 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* WORKFLOW */}
+        {/* WORKFLOW: INTERACTIVE EDITORIAL TIME-RAIL ("A DAY WITH MILO") */}
         <section id="workflow" style={{ background: '#f5f9f4' }}>
-          <div style={{ maxWidth: 1200, margin: '0 auto', padding: '84px 24px' }}>
-            <div style={{ maxWidth: 640, marginBottom: 38 }}>
-              <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 12, color: '#2e7d5b', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 10 }}>
-                HOW MAILMIND WORKS
+          <div style={{ maxWidth: 1200, margin: '0 auto', padding: '92px 24px' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 20, marginBottom: 48 }}>
+              <div style={{ maxWidth: 620 }}>
+                <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 12, color: '#2e7d5b', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 10 }}>
+                  A DAY WITH MILO
+                </div>
+                <h2
+                  style={{
+                    fontFamily: '"Source Serif 4", Georgia, serif',
+                    fontSize: 'clamp(30px, 3.8vw, 44px)',
+                    fontWeight: 400,
+                    color: '#37352f',
+                    letterSpacing: '-0.025em',
+                    lineHeight: 1.12,
+                  }}
+                >
+                  From morning inbox surge to calm 5 PM wrap-up.
+                </h2>
               </div>
-              <h2
-                style={{
-                  fontFamily: '"Source Serif 4", Georgia, serif',
-                  fontSize: 'clamp(28px, 3.6vw, 42px)',
-                  fontWeight: 400,
-                  color: '#37352f',
-                  letterSpacing: '-0.02em',
-                }}
-              >
-                From overcrowded inbox to calm focus in seconds.
-              </h2>
+              <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11.5, color: '#6b6a65' }}>
+                Click any chapter to follow Milo →
+              </span>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: 20 }}>
-              {WORKFLOW_STEPS.map((item, idx) => {
-                const Icon = item.icon
-                const peepUrl = OPEN_PEEPS[[0, 8, 17][idx] ?? 0]
-                const chipTexts = ['Connected!', '42 cleaned', 'Synced!']
-                const isCardHovered = hoveredStep === idx
-                return (
-                  <motion.div
-                    key={item.step}
-                    initial={{ opacity: 0, y: 16 }}
-                    whileInView={{ opacity: 1, y: 0 }}
-                    viewport={{ once: true, amount: 0.25 }}
-                    transition={{ duration: 0.45, delay: idx * 0.08 }}
-                    whileHover={{ y: -5 }}
-                    onMouseEnter={() => setHoveredStep(idx)}
-                    onMouseLeave={() => setHoveredStep(null)}
-                    style={{
-                      position: 'relative',
-                      overflow: 'hidden',
-                      background: '#ffffff',
-                      border: isCardHovered ? '1px solid #2e7d5b' : '1px solid rgba(55,53,47,0.09)',
-                      borderRadius: 16,
-                      padding: '26px 26px 86px',
-                      boxShadow: isCardHovered ? '0 18px 36px -22px rgba(46,125,91,0.32)' : '0 14px 32px -24px rgba(30,40,35,0.22)',
-                      transition: 'border-color 0.2s ease, box-shadow 0.2s ease',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 18 }}>
-                      <span
-                        style={{
-                          width: 40,
-                          height: 40,
-                          borderRadius: 12,
-                          background: '#e6f1eb',
-                          color: '#2e7d5b',
-                          display: 'grid',
-                          placeItems: 'center',
-                        }}
-                      >
-                        <Icon size={18} />
-                      </span>
-                      <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 12, color: '#6b6a65' }}>{item.step}</span>
-                    </div>
-                    <h3 style={{ fontSize: 18, fontWeight: 600, color: '#37352f', marginBottom: 8 }}>{item.title}</h3>
-                    <p style={{ fontSize: 14.5, lineHeight: 1.65, color: '#6b6a65' }}>{item.desc}</p>
-
-                    <motion.span
-                      initial={false}
-                      animate={{
-                        opacity: isCardHovered ? 1 : 0.78,
-                        y: isCardHovered ? -8 : [0, -3, 0],
-                        scale: isCardHovered ? 1.05 : 1,
-                      }}
-                      transition={{
-                        y: isCardHovered ? { duration: 0.25 } : { duration: 3 + idx * 0.4, repeat: Infinity, ease: 'easeInOut' },
-                        opacity: { duration: 0.2 },
-                      }}
-                      style={{
-                        position: 'absolute',
-                        right: 98,
-                        bottom: 24,
-                        padding: '3px 9px',
-                        borderRadius: 999,
-                        background: isCardHovered ? '#2e7d5b' : '#e6f1eb',
-                        color: isCardHovered ? '#ffffff' : '#256b4c',
-                        fontSize: 11,
-                        fontWeight: 600,
-                        pointerEvents: 'none',
-                        boxShadow: '0 6px 14px -8px rgba(30,40,35,0.25)',
-                      }}
-                    >
-                      {chipTexts[idx]}
-                    </motion.span>
-
-                    <motion.img
-                      src={peepUrl}
-                      alt=""
+            {(() => {
+              const stage = WORKFLOW_STEPS[activeDayStage] ?? WORKFLOW_STEPS[0]
+              const StageIcon = stage.icon
+              return (
+                <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+                  {/* Left: Borderless editorial timeline rail (no boxy cards) */}
+                  <div className="lg:col-span-7" style={{ position: 'relative', paddingLeft: 28 }}>
+                    <div
                       aria-hidden="true"
-                      animate={
-                        isCardHovered
-                          ? { y: -10, rotate: -4, scale: 1.08 }
-                          : { y: [0, -5, 0], rotate: [-2, 2, -2] }
-                      }
-                      transition={
-                        isCardHovered
-                          ? { type: 'spring', stiffness: 320, damping: 18 }
-                          : { duration: 3.2 + idx * 0.5, repeat: Infinity, ease: 'easeInOut', delay: idx * 0.35 }
-                      }
                       style={{
                         position: 'absolute',
-                        right: 12,
-                        bottom: -12,
-                        width: 84,
-                        height: 112,
-                        objectFit: 'contain',
-                        pointerEvents: 'none',
-                        opacity: 0.94,
+                        left: 7,
+                        top: 16,
+                        bottom: 16,
+                        width: 1,
+                        background: 'rgba(46,125,91,0.2)',
                       }}
                     />
-                  </motion.div>
-                )
-              })}
-            </div>
+                    <div style={{ display: 'flex', flexDirection: 'column' }}>
+                      {WORKFLOW_STEPS.map((item, idx) => {
+                        const isActive = idx === activeDayStage
+                        return (
+                          <button
+                            key={item.step}
+                            type="button"
+                            onClick={() => setActiveDayStage(idx)}
+                            onMouseEnter={() => setActiveDayStage(idx)}
+                            style={{
+                              position: 'relative',
+                              textAlign: 'left',
+                              background: 'transparent',
+                              border: 'none',
+                              borderBottom: idx < WORKFLOW_STEPS.length - 1 ? '1px solid rgba(55,53,47,0.08)' : 'none',
+                              padding: '22px 8px 22px 14px',
+                              cursor: 'pointer',
+                              display: 'block',
+                              width: '100%',
+                              transition: 'opacity 0.2s ease',
+                              opacity: isActive ? 1 : 0.62,
+                            }}
+                          >
+                            <motion.span
+                              animate={{
+                                scale: isActive ? 1.25 : 0.85,
+                                backgroundColor: isActive ? '#2e7d5b' : '#ffffff',
+                                borderColor: isActive ? '#2e7d5b' : 'rgba(46,125,91,0.45)',
+                              }}
+                              transition={{ type: 'spring', stiffness: 360, damping: 24 }}
+                              style={{
+                                position: 'absolute',
+                                left: -27,
+                                top: 27,
+                                width: 13,
+                                height: 13,
+                                borderRadius: 999,
+                                border: '2px solid #2e7d5b',
+                                boxShadow: isActive ? '0 0 0 6px rgba(46,125,91,0.12)' : 'none',
+                              }}
+                            />
+                            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6, flexWrap: 'wrap' }}>
+                              <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11.5, color: isActive ? '#2e7d5b' : '#6b6a65', fontWeight: 600 }}>
+                                {item.step} · {item.time}
+                              </span>
+                              <span
+                                style={{
+                                  fontSize: 11,
+                                  fontWeight: 600,
+                                  padding: '2px 9px',
+                                  borderRadius: 999,
+                                  background: isActive ? '#2e7d5b' : '#e6f1eb',
+                                  color: isActive ? '#ffffff' : '#256b4c',
+                                  transition: 'all 0.2s ease',
+                                }}
+                              >
+                                {item.tag}
+                              </span>
+                            </div>
+                            <h3
+                              style={{
+                                fontFamily: '"Source Serif 4", Georgia, serif',
+                                fontSize: 'clamp(21px, 2.2vw, 26px)',
+                                fontWeight: 400,
+                                color: '#37352f',
+                                letterSpacing: '-0.015em',
+                                marginBottom: 6,
+                              }}
+                            >
+                              {item.title}
+                            </h3>
+                            <p style={{ fontSize: 14.5, lineHeight: 1.65, color: '#504e49', maxWidth: 560 }}>{item.desc}</p>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  {/* Right: Organic animated live stage with Milo & Open Peeps */}
+                  <div className="lg:col-span-5">
+                    <div
+                      style={{
+                        position: 'relative',
+                        minHeight: 370,
+                        borderRadius: 24,
+                        background: 'radial-gradient(circle at 75% 22%, #e6f1eb 0%, #ffffff 70%)',
+                        border: '1px solid rgba(46,125,91,0.16)',
+                        padding: '28px 26px 26px',
+                        boxShadow: '0 24px 50px -30px rgba(30,45,35,0.28)',
+                        overflow: 'hidden',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        justifyContent: 'space-between',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12 }}>
+                        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8 }}>
+                          <span
+                            style={{
+                              width: 34,
+                              height: 34,
+                              borderRadius: 10,
+                              background: '#2e7d5b',
+                              color: '#ffffff',
+                              display: 'grid',
+                              placeItems: 'center',
+                            }}
+                          >
+                            <StageIcon size={16} />
+                          </span>
+                          <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11.5, color: '#256b4c', fontWeight: 600 }}>
+                            {stage.time} · {stage.chip}
+                          </span>
+                        </div>
+                        <MiloAvatar size={34} mood={activeDayStage === 1 ? 'syncing' : 'calm'} />
+                      </div>
+
+                      <AnimatePresence mode="wait">
+                        <motion.div
+                          key={stage.step}
+                          initial={{ opacity: 0, y: 10 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          exit={{ opacity: 0, y: -10 }}
+                          transition={{ duration: 0.25 }}
+                          style={{ marginTop: 22, marginBottom: 14, position: 'relative', zIndex: 2 }}
+                        >
+                          <div style={{ fontSize: 18, fontWeight: 600, color: '#37352f', marginBottom: 12 }}>{stage.readoutTitle}</div>
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 9, maxWidth: 260 }}>
+                            {stage.readoutLines.map((line) => (
+                              <div key={line} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13.5, color: '#504e49', lineHeight: 1.45 }}>
+                                <CheckCircle2 size={15} style={{ color: '#2e7d5b', flexShrink: 0, marginTop: 2 }} />
+                                <span>{line}</span>
+                              </div>
+                            ))}
+                          </div>
+                        </motion.div>
+                      </AnimatePresence>
+
+                      <AnimatePresence mode="wait">
+                        <motion.img
+                          key={stage.peepIndex}
+                          src={OPEN_PEEPS[stage.peepIndex]}
+                          alt=""
+                          aria-hidden="true"
+                          initial={{ opacity: 0, y: 18, scale: 0.96 }}
+                          animate={{ opacity: 0.96, y: [0, -6, 0], rotate: [-1.5, 1.5, -1.5] }}
+                          exit={{ opacity: 0, y: 12 }}
+                          transition={{
+                            opacity: { duration: 0.25 },
+                            y: { duration: 3.4, repeat: Infinity, ease: 'easeInOut' },
+                            rotate: { duration: 4.5, repeat: Infinity, ease: 'easeInOut' },
+                          }}
+                          style={{
+                            position: 'absolute',
+                            right: -4,
+                            bottom: -14,
+                            width: 142,
+                            height: 186,
+                            objectFit: 'contain',
+                            pointerEvents: 'none',
+                          }}
+                        />
+                      </AnimatePresence>
+
+                      <div style={{ position: 'relative', zIndex: 2, display: 'flex', gap: 6, paddingTop: 12 }}>
+                        {WORKFLOW_STEPS.map((s, idx) => (
+                          <button
+                            key={s.step}
+                            type="button"
+                            aria-label={`Jump to ${s.time}`}
+                            onClick={() => setActiveDayStage(idx)}
+                            style={{
+                              width: idx === activeDayStage ? 26 : 8,
+                              height: 6,
+                              borderRadius: 999,
+                              border: 'none',
+                              padding: 0,
+                              cursor: 'pointer',
+                              background: idx === activeDayStage ? '#2e7d5b' : 'rgba(46,125,91,0.22)',
+                              transition: 'all 0.25s ease',
+                            }}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )
+            })()}
           </div>
         </section>
 
-        {/* METRICS */}
+        {/* METRICS: BORDERLESS HAIRLINE EDITORIAL LEDGER */}
         <section id="evaluation" style={{ background: '#ffffff', borderTop: '1px solid rgba(55,53,47,0.08)', borderBottom: '1px solid rgba(55,53,47,0.08)' }}>
-          <div style={{ maxWidth: 1200, margin: '0 auto', padding: '72px 24px' }}>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: 18 }}>
-              {METRIC_CARDS.map((card) => (
+          <div style={{ maxWidth: 1200, margin: '0 auto', padding: '56px 24px' }}>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 divide-y sm:divide-y-0 lg:divide-x divide-black/10">
+              {METRIC_CARDS.map((card, idx) => (
                 <div
                   key={card.label}
-                  style={{
-                    padding: 24,
-                    borderRadius: 16,
-                    background: '#f5f9f4',
-                    border: '1px solid #cfe4d8',
-                  }}
+                  className={idx === 0 ? 'py-4 lg:pr-8 lg:py-2' : 'py-4 lg:px-8 lg:py-2'}
                 >
-                  <div style={{ fontFamily: '"Source Serif 4", Georgia, serif', fontSize: 40, fontWeight: 500, color: '#2e7d5b', lineHeight: 1.1, marginBottom: 8 }}>
+                  <div style={{ fontFamily: '"Source Serif 4", Georgia, serif', fontSize: 44, fontWeight: 400, color: '#2e7d5b', lineHeight: 1.05, marginBottom: 8, letterSpacing: '-0.02em' }}>
                     {card.value}
                   </div>
                   <div style={{ fontSize: 15, fontWeight: 600, color: '#37352f', marginBottom: 4 }}>{card.label}</div>
@@ -1220,18 +1339,16 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* SECURITY */}
+        {/* SECURITY: OPEN EDITORIAL STRIP LEADING INTO MEADOW SKY */}
         <section id="security" style={{ background: '#f5f9f4' }}>
-          <div style={{ maxWidth: 1200, margin: '0 auto', padding: '80px 24px' }}>
+          <div style={{ maxWidth: 1200, margin: '0 auto', padding: '88px 24px 64px' }}>
             <div
               style={{
-                background: '#ffffff',
-                border: '1px solid rgba(55,53,47,0.1)',
-                borderRadius: 20,
-                padding: 'clamp(26px, 4vw, 44px)',
+                borderTop: '1px solid rgba(46,125,91,0.18)',
+                paddingTop: 44,
                 display: 'grid',
-                gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))',
-                gap: 28,
+                gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
+                gap: 36,
                 alignItems: 'center',
               }}
             >
@@ -1329,225 +1446,113 @@ export function LandingPage({
           </div>
         </section>
 
-        {/* BOTTOM CTA WITH LIVE ANIMATED & POINTER-REACTIVE OPEN PEEPS */}
-        <section
-          onPointerMove={(e) => {
-            const rect = e.currentTarget.getBoundingClientRect()
-            ctaMouseX.set(((e.clientX - rect.left) / Math.max(1, rect.width)) * 2 - 1)
+        {/* CLOSING CTA & MEADOW RISE FOOTER */}
+        <MeadowRiseFooter
+          name="MailMind"
+          brandHref="#product"
+          onBrandClick={(e) => {
+            e.preventDefault()
+            window.scrollTo({ top: 0, behavior: 'smooth' })
           }}
-          onPointerLeave={() => ctaMouseX.set(0)}
-          style={{ position: 'relative', overflow: 'hidden', background: '#ffffff', borderTop: '1px solid rgba(55,53,47,0.08)' }}
-        >
-          <motion.div
-            style={{
-              position: 'absolute',
-              left: 'max(24px, calc(50% - 530px))',
-              bottom: -10,
-              x: ctaParallaxLeft,
-              cursor: 'pointer',
-              zIndex: 2,
-            }}
-            className="hidden md:block"
-            whileHover={{ scale: 1.06, y: -6 }}
-            whileTap={{ y: -20, scale: 1.12 }}
-          >
-            <motion.span
-              animate={{ y: [0, -4, 0] }}
-              transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
-              style={{
-                position: 'absolute',
-                left: 16,
-                top: -22,
-                padding: '4px 10px',
-                borderRadius: 999,
-                background: '#e6f1eb',
-                color: '#256b4c',
-                fontSize: 11,
-                fontWeight: 600,
-                whiteSpace: 'nowrap',
-                boxShadow: '0 8px 18px -10px rgba(30,40,35,0.28)',
-              }}
-            >
-              Inbox cleared ✓
-            </motion.span>
-            <motion.div
-              animate={{
-                y: [0, -8, 0],
-                rotate: [-2.2, 2.2, -2.2],
-              }}
-              transition={{
-                y: { duration: 3.1, repeat: Infinity, ease: 'easeInOut' },
-                rotate: { duration: 4, repeat: Infinity, ease: 'easeInOut' },
-              }}
-            >
-              <img
-                src={OPEN_PEEPS[3]}
-                alt=""
-                aria-hidden="true"
-                style={{
-                  width: 146,
-                  height: 196,
-                  objectFit: 'contain',
-                }}
-              />
-            </motion.div>
-          </motion.div>
-
-          <motion.div
-            style={{
-              position: 'absolute',
-              right: 'max(24px, calc(50% - 530px))',
-              bottom: -10,
-              x: ctaParallaxRight,
-              cursor: 'pointer',
-              zIndex: 2,
-            }}
-            className="hidden md:block"
-            whileHover={{ scale: 1.06, y: -6 }}
-            whileTap={{ y: -20, scale: 1.12 }}
-          >
-            <motion.span
-              animate={{ y: [0, -4, 0] }}
-              transition={{ duration: 2.9, repeat: Infinity, ease: 'easeInOut', delay: 0.4 }}
-              style={{
-                position: 'absolute',
-                right: 12,
-                top: -22,
-                padding: '4px 10px',
-                borderRadius: 999,
-                background: '#2e7d5b',
-                color: '#ffffff',
-                fontSize: 11,
-                fontWeight: 600,
-                whiteSpace: 'nowrap',
-                boxShadow: '0 8px 18px -10px rgba(46,125,91,0.55)',
-              }}
-            >
-              Calendar synced
-            </motion.span>
-            <motion.div
-              animate={{
-                y: [0, -8, 0],
-                rotate: [2.2, -2.2, 2.2],
-              }}
-              transition={{
-                y: { duration: 3.4, repeat: Infinity, ease: 'easeInOut', delay: 0.45 },
-                rotate: { duration: 4.2, repeat: Infinity, ease: 'easeInOut' },
-              }}
-            >
-              <img
-                src={OPEN_PEEPS[13]}
-                alt=""
-                aria-hidden="true"
-                style={{
-                  width: 146,
-                  height: 196,
-                  objectFit: 'contain',
-                  transform: 'scaleX(-1)',
-                }}
-              />
-            </motion.div>
-          </motion.div>
-          <div style={{ position: 'relative', zIndex: 1, maxWidth: 660, margin: '0 auto', padding: '88px 24px', textAlign: 'center' }}>
-            <h2
-              style={{
-                fontFamily: '"Source Serif 4", Georgia, serif',
-                fontSize: 'clamp(34px, 4.8vw, 56px)',
-                fontWeight: 400,
-                letterSpacing: '-0.025em',
-                color: '#37352f',
-                marginBottom: 14,
-              }}
-            >
-              Fed up with managing your mail? Leave it to Milo.
-            </h2>
-            <p style={{ fontSize: 16.5, color: '#6b6a65', maxWidth: 520, margin: '0 auto 28px', lineHeight: 1.6 }}>
-              Connect your Google Workspace or Gmail account in seconds and let Milo clean the clutter, track deadlines, and watch your inbox today.
-            </p>
-            <button
-              type="button"
-              onClick={handleExplore}
-              disabled={loadingGoogle}
-              style={{
-                height: 48,
-                padding: '0 24px',
-                borderRadius: 12,
-                border: 'none',
-                background: '#2e7d5b',
-                color: '#ffffff',
-                fontSize: 15,
-                fontWeight: 600,
-                display: 'inline-flex',
-                alignItems: 'center',
-                gap: 8,
-                cursor: 'pointer',
-                boxShadow: '0 14px 28px -12px rgba(46,125,91,0.65)',
-              }}
-            >
-              {isLoggedIn ? 'Open MailMind Workspace' : loadingGoogle ? 'Connecting…' : 'Try Milo Free with Google'}
-              <ArrowRight size={15} />
-            </button>
-          </div>
-        </section>
-
-        {/* FOOTER */}
-        <footer style={{ background: '#f5f9f4', borderTop: '1px solid rgba(55,53,47,0.1)' }}>
-          <div
-            style={{
-              maxWidth: 1200,
-              margin: '0 auto',
-              padding: '28px 24px',
-              display: 'flex',
-              flexWrap: 'wrap',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: 16,
-              fontSize: 13.5,
-              color: '#6b6a65',
-            }}
-          >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <MailMindHeroBrandMark size={22} />
-              <span style={{ fontWeight: 600, color: '#37352f' }}>MailMind</span>
-              <span>·</span>
-              <span>AI Inbox Cleanup & Productivity Assistant</span>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: 20, flexWrap: 'wrap' }}>
-              <a href="#features" style={{ color: '#37352f', textDecoration: 'none' }}>Cleanup</a>
-              <a href="#workflow" style={{ color: '#37352f', textDecoration: 'none' }}>How it works</a>
-              <a href="#security" style={{ color: '#37352f', textDecoration: 'none' }}>Security</a>
-              <a
-                href="/privacy"
-                onClick={(e) => {
-                  e.preventDefault()
-                  openLegal('privacy')
-                }}
-                style={{ color: '#504e49', textDecoration: 'none', fontWeight: 600 }}
-              >
-                Privacy Policy
-              </a>
-              <a
-                href="/terms"
-                onClick={(e) => {
-                  e.preventDefault()
-                  openLegal('terms')
-                }}
-                style={{ color: '#504e49', textDecoration: 'none', fontWeight: 600 }}
-              >
-                Terms of Service
-              </a>
-              <button
-                type="button"
-                onClick={() => setDocsOpen(true)}
-                style={{ background: 'none', border: 'none', color: '#2e7d5b', fontWeight: 600, cursor: 'pointer', font: 'inherit', display: 'inline-flex', alignItems: 'center', gap: 5 }}
-              >
-                <BookOpen size={14} /> Guide
-              </button>
-              <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11.5 }}>© 2026 MailMind</span>
-            </div>
-          </div>
-        </footer>
+          logo={<MailMindHeroBrandMark size={28} />}
+          heading={'Leave the inbox\nto *Milo* today.'}
+          subheading="Connect your Google Workspace or Gmail account in seconds and let Milo sweep the clutter, track deadlines, and guard your focus."
+          cta={{
+            label: isLoggedIn ? 'Open MailMind Workspace' : loadingGoogle ? 'Connecting…' : 'Try Milo Free with Google',
+            href: '#product',
+            onClick: (e) => {
+              e.preventDefault()
+              handleExplore()
+            },
+          }}
+          tagline="Calm inbox cleanup, priority triage, and two-way calendar harmony powered by Milo."
+          newsletter
+          placeholder="Enter email for Milo updates"
+          successMessage="You're on the list. Milo will share product updates soon."
+          columns={[
+            {
+              title: 'Product',
+              links: [
+                { label: 'Meet Milo', href: '#milo' },
+                { label: 'Inbox Workbench', href: '#features' },
+                { label: 'A Day with Milo', href: '#workflow' },
+                { label: 'Security', href: '#security' },
+              ],
+            },
+            {
+              title: 'Resources',
+              links: [
+                {
+                  label: 'Workspace Guide',
+                  href: '#guide',
+                  onClick: (e) => {
+                    e.preventDefault()
+                    setDocsOpen(true)
+                  },
+                },
+                {
+                  label: 'Privacy Policy',
+                  href: '/privacy',
+                  onClick: (e) => {
+                    e.preventDefault()
+                    openLegal('privacy')
+                  },
+                },
+                {
+                  label: 'Terms of Service',
+                  href: '/terms',
+                  onClick: (e) => {
+                    e.preventDefault()
+                    openLegal('terms')
+                  },
+                },
+              ],
+            },
+            {
+              title: 'Trust',
+              links: [
+                { label: 'Google OAuth 2.0', href: '#security' },
+                { label: 'AES-Fernet Encryption', href: '#security' },
+                { label: 'Contact Support', href: 'mailto:nk09092004@gmail.com' },
+              ],
+            },
+          ]}
+          socials={[]}
+          copyright="© 2026 MailMind. Crafted with Milo."
+          legal={[
+            {
+              label: 'Privacy Policy',
+              href: '/privacy',
+              onClick: (e) => {
+                e.preventDefault()
+                openLegal('privacy')
+              },
+            },
+            {
+              label: 'Terms of Service',
+              href: '/terms',
+              onClick: (e) => {
+                e.preventDefault()
+                openLegal('terms')
+              },
+            },
+          ]}
+          preset="meadow"
+          palette={{
+            sky: ['#f5f9f4', '#e8efe4'],
+            haze: '#dfe8da',
+            glow: '#fffbef',
+            ground: '#22301b',
+            ink: '#1e241c',
+            sub: '#4d574a',
+            pill: '#ffffff',
+            pillInk: '#1e241c',
+          }}
+          height="920px"
+          heroHeight="clamp(440px, 60svh, 620px)"
+          fontFamily='Inter, ui-sans-serif, system-ui, sans-serif'
+          serifFamily='"Source Serif 4", Georgia, serif'
+        />
 
         {/* PRODUCT GUIDE MODAL */}
         {docsOpen && (
