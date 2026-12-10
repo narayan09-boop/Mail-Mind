@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { ColdEmailCrowdHero, OPEN_PEEPS, type Reach } from '@/components/ui/cold-email-crowd-hero'
 import { MailMindLogo } from './BrandSystem'
+import { MILO_AVATAR_URL, MiloAvatar } from './MiloMascot'
 
 interface LandingPageProps {
   onGoogleLogin: () => void
@@ -73,6 +74,45 @@ const MAILMIND_CROWD_DATA: Reach[] = [
     rtag: 'Approved',
     rc: 'route',
     reply: 'Great, let’s schedule interviews Tuesday!',
+  },
+]
+
+const MILO_DEMOS = [
+  {
+    id: 'clean',
+    prompt: 'Hey Milo, sweep away all promo clutter',
+    chip: 'Clean 42 promos',
+    bubble: 'Done! Swept 42 promos out of Primary.',
+    status: 'Inbox Cleared · 42 Archived',
+    detail: 'I checked every promo & newsletter, kept your receipts searchable, and left only 3 real human conversations in Primary.',
+    followUp: 'Auto-archive future promos? [One click to enable]',
+  },
+  {
+    id: 'urgent',
+    prompt: "Who's waiting on my reply right now?",
+    chip: 'Spot urgent replies',
+    bubble: 'Sarah needs a sign-off before 2:00 PM!',
+    status: '2 Priority Drafts Waiting for You',
+    detail: 'Sarah Connor (VP Marketing) needs Q4 budget approval today, and Marcus asked to confirm Thursday 10 AM.',
+    followUp: 'I drafted both human-sounding replies — nothing sends until you click Send.',
+  },
+  {
+    id: 'calendar',
+    prompt: 'Book a 30-min catch-up tomorrow at 3 PM',
+    chip: 'Book Calendar slot',
+    bubble: 'Slot looks open — ready to add to Google Calendar!',
+    status: 'Two-Way Calendar Sync Ready',
+    detail: 'Checked your primary Google Calendar from 2:00–5:00 PM tomorrow. 3:00–3:30 PM is wide open with zero conflicts.',
+    followUp: 'Event synced directly to Google Calendar with invite ready.',
+  },
+  {
+    id: 'brief',
+    prompt: 'Give me my calm morning briefing',
+    chip: 'Morning briefing',
+    bubble: "Here's your calm 20-second game plan!",
+    status: '3 Focus Items · Zero Buried Surprises',
+    detail: '1 urgent approval today, 1 AWS invoice reminder for Oct 24, and 2 interviews scheduled on your calendar this week.',
+    followUp: 'Take a breath — I am keeping watch for new urgent mail.',
   },
 ]
 
@@ -286,6 +326,7 @@ export function LandingPage({
   authError = '',
 }: LandingPageProps) {
   const [selectedSampleId, setSelectedSampleId] = useState(CLEANUP_SAMPLES[0].id)
+  const [selectedMiloId, setSelectedMiloId] = useState(MILO_DEMOS[0].id)
   const [hoveredStep, setHoveredStep] = useState<number | null>(null)
   const [activeSecBadge, setActiveSecBadge] = useState(0)
   const [loadingGoogle, setLoadingGoogle] = useState(false)
@@ -339,6 +380,7 @@ export function LandingPage({
   }
 
   const selectedSample = CLEANUP_SAMPLES.find((item) => item.id === selectedSampleId) ?? CLEANUP_SAMPLES[0]
+  const selectedMilo = MILO_DEMOS.find((item) => item.id === selectedMiloId) ?? MILO_DEMOS[0]
 
   if (legalView) {
     const isPrivacy = legalView === 'privacy'
@@ -479,20 +521,21 @@ export function LandingPage({
         <section id="product">
           <ColdEmailCrowdHero
             brand="MailMind"
-            kicker="AI INBOX CLEANUP · ZERO CLUTTER"
+            kicker="MEET MILO · YOUR AI MAIL MANAGER"
             headlineStart={['Fed', 'up', 'with', 'mails?']}
             headlineSecond={[]}
-            headlineEm={['Clean', 'them', 'out.']}
-            lead="Fed up with thousands of unread emails, promos, and buried deadlines? MailMind spots the real people in the crowd, clears out the noise, syncs Google Calendar, and drafts replies you control."
-            primaryCtaLabel={isLoggedIn ? 'Open MailMind Workspace' : 'Start free with Google — Clean inbox now'}
-            secondaryCtaLabel="See how it works"
+            headlineEm={['Leave', 'it', 'to', 'Milo.']}
+            lead="Fed up with managing thousands of unread emails, promos, and buried deadlines? Leave it to Milo—your personal mail-managing pal who clears the noise, syncs Google Calendar, and drafts replies you approve."
+            primaryCtaLabel={isLoggedIn ? 'Open MailMind Workspace' : 'Try Milo Free with Google'}
+            secondaryCtaLabel="See how Milo works"
             signInLabel={isLoggedIn ? 'Workspace' : 'Sign in'}
-            navCtaLabel={isLoggedIn ? 'Open App' : 'Get Started'}
+            navCtaLabel={isLoggedIn ? 'Open App' : 'Try Milo'}
             primaryLoading={loadingGoogle}
             onPrimaryCta={handleExplore}
             onSecondaryCta={scrollToFeatures}
             onSignIn={handleExplore}
             navLinks={[
+              { label: 'Meet Milo', href: '#milo' },
               { label: 'Cleanup', href: '#features' },
               { label: 'How it works', href: '#workflow' },
               { label: 'Reliability', href: '#evaluation' },
@@ -503,6 +546,220 @@ export function LandingPage({
             beaconMarkNode={<MailMindBeaconMark />}
             data={MAILMIND_CROWD_DATA}
           />
+        </section>
+
+        {/* MEET MILO — INTERACTIVE BRAND COMPANION SECTION */}
+        <section id="milo" style={{ background: '#f5f9f4', borderTop: '1px solid rgba(55,53,47,0.08)' }}>
+          <div style={{ maxWidth: 1200, margin: '0 auto', padding: '80px 24px' }}>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))',
+                gap: 32,
+                alignItems: 'center',
+                background: '#ffffff',
+                borderRadius: 24,
+                border: '1px solid rgba(55,53,47,0.1)',
+                padding: 'clamp(24px, 4vw, 44px)',
+                boxShadow: '0 24px 56px -34px rgba(30,40,35,0.22)',
+              }}
+            >
+              {/* Left: Animated Interactive Milo Mascot Card */}
+              <div
+                style={{
+                  position: 'relative',
+                  borderRadius: 20,
+                  background: 'linear-gradient(155deg, #eef6f0 0%, #f5f9f4 60%, #e7f2f7 100%)',
+                  border: '1px solid rgba(46,125,91,0.16)',
+                  padding: '28px 24px 0',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  overflow: 'hidden',
+                  minHeight: 340,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 14, zIndex: 2 }}>
+                  <motion.span
+                    animate={{ scale: [1, 1.25, 1] }}
+                    transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+                    style={{ width: 8, height: 8, borderRadius: '50%', background: '#2e7d5b' }}
+                  />
+                  <span style={{ fontSize: 12, fontWeight: 700, color: '#256b4c', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+                    Milo · Active Mail Manager
+                  </span>
+                </div>
+
+                {/* Live reactive speech bubble from Milo */}
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={selectedMilo.id}
+                    initial={{ opacity: 0, y: 8, scale: 0.96 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    exit={{ opacity: 0, y: -6, scale: 0.96 }}
+                    transition={{ duration: 0.22 }}
+                    style={{
+                      background: '#ffffff',
+                      border: '1px solid rgba(46,125,91,0.2)',
+                      borderRadius: 16,
+                      padding: '10px 16px',
+                      fontSize: 13.5,
+                      fontWeight: 600,
+                      color: '#256b4c',
+                      boxShadow: '0 10px 24px -14px rgba(30,40,35,0.28)',
+                      textAlign: 'center',
+                      maxWidth: 290,
+                      zIndex: 2,
+                    }}
+                  >
+                    “{selectedMilo.bubble}”
+                  </motion.div>
+                </AnimatePresence>
+
+                <motion.div
+                  key={`milo-pose-${selectedMilo.id}`}
+                  initial={{ y: 10, scale: 0.96 }}
+                  animate={{ y: [0, -7, 0], rotate: [-1.8, 1.8, -1.8], scale: 1 }}
+                  transition={{
+                    y: { duration: 3.1, repeat: Infinity, ease: 'easeInOut' },
+                    rotate: { duration: 4.0, repeat: Infinity, ease: 'easeInOut' },
+                    scale: { type: 'spring', stiffness: 320, damping: 20 },
+                  }}
+                  whileHover={{ scale: 1.07, y: -10 }}
+                  whileTap={{ scale: 0.95, y: -14 }}
+                  style={{ cursor: 'pointer', marginTop: 'auto', paddingTop: 10 }}
+                  onClick={() => {
+                    const idx = MILO_DEMOS.findIndex((d) => d.id === selectedMilo.id)
+                    setSelectedMiloId(MILO_DEMOS[(idx + 1) % MILO_DEMOS.length].id)
+                  }}
+                  title="Click Milo to see his next superpower!"
+                >
+                  <img
+                    src={MILO_AVATAR_URL}
+                    alt="Milo, MailMind's friendly mail manager"
+                    style={{ width: 200, height: 220, objectFit: 'contain', display: 'block' }}
+                  />
+                </motion.div>
+              </div>
+
+              {/* Right: Interactive "Try Milo" Prompt Switcher */}
+              <div>
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    padding: '4px 12px',
+                    borderRadius: 999,
+                    background: '#e6f1eb',
+                    color: '#256b4c',
+                    fontSize: 12,
+                    fontWeight: 600,
+                    letterSpacing: '0.06em',
+                    textTransform: 'uppercase',
+                    marginBottom: 14,
+                  }}
+                >
+                  <Sparkles size={13} /> Meet Milo
+                </span>
+                <h2
+                  style={{
+                    fontFamily: '"Source Serif 4", Georgia, serif',
+                    fontSize: 'clamp(28px, 3.6vw, 42px)',
+                    fontWeight: 400,
+                    letterSpacing: '-0.025em',
+                    lineHeight: 1.12,
+                    color: '#37352f',
+                    marginBottom: 10,
+                  }}
+                >
+                  Your own mail-managing pal.
+                </h2>
+                <p style={{ fontSize: 15.5, lineHeight: 1.6, color: '#6b6a65', marginBottom: 20 }}>
+                  Fed up of managing your mail every morning? Leave it to Milo. Tap a request below to watch how Milo handles your inbox and alerts you before anything important slips:
+                </p>
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginBottom: 18 }}>
+                  {MILO_DEMOS.map((demo) => {
+                    const active = demo.id === selectedMilo.id
+                    return (
+                      <motion.button
+                        key={demo.id}
+                        type="button"
+                        whileHover={{ y: -2 }}
+                        whileTap={{ scale: 0.97 }}
+                        onClick={() => setSelectedMiloId(demo.id)}
+                        style={{
+                          padding: '8px 14px',
+                          borderRadius: 999,
+                          border: active ? '1.5px solid #2e7d5b' : '1px solid rgba(55,53,47,0.14)',
+                          background: active ? '#2e7d5b' : '#fafbfa',
+                          color: active ? '#ffffff' : '#37352f',
+                          fontSize: 13,
+                          fontWeight: 600,
+                          cursor: 'pointer',
+                          transition: 'all 0.16s ease',
+                        }}
+                      >
+                        {demo.chip}
+                      </motion.button>
+                    )
+                  })}
+                </div>
+
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={selectedMilo.id}
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -6 }}
+                    transition={{ duration: 0.2 }}
+                    style={{
+                      borderRadius: 16,
+                      background: '#f5f9f4',
+                      border: '1px solid rgba(46,125,91,0.18)',
+                      padding: 18,
+                      marginBottom: 20,
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+                      <MiloAvatar size={28} mood="calm" interactive={false} />
+                      <span style={{ fontSize: 12.5, fontWeight: 700, color: '#256b4c' }}>{selectedMilo.status}</span>
+                    </div>
+                    <p style={{ fontSize: 14, color: '#37352f', lineHeight: 1.55, marginBottom: 8 }}>
+                      {selectedMilo.detail}
+                    </p>
+                    <div style={{ fontSize: 12.5, fontWeight: 600, color: '#2e7d5b' }}>
+                      ✓ {selectedMilo.followUp}
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
+
+                <button
+                  type="button"
+                  onClick={handleExplore}
+                  disabled={loadingGoogle}
+                  style={{
+                    height: 44,
+                    padding: '0 20px',
+                    borderRadius: 12,
+                    border: 'none',
+                    background: '#14202a',
+                    color: '#ffffff',
+                    fontSize: 14,
+                    fontWeight: 600,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 8,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {isLoggedIn ? 'Talk to Milo in Workspace' : loadingGoogle ? 'Connecting…' : 'Try Milo Free with Google'}
+                  <ArrowRight size={15} />
+                </button>
+              </div>
+            </div>
+          </div>
         </section>
 
         {/* INTERACTIVE INBOX CLEANUP PREVIEW */}
@@ -1202,10 +1459,10 @@ export function LandingPage({
                 marginBottom: 14,
               }}
             >
-              Ready for a clean inbox?
+              Fed up with managing your mail? Leave it to Milo.
             </h2>
             <p style={{ fontSize: 16.5, color: '#6b6a65', maxWidth: 520, margin: '0 auto 28px', lineHeight: 1.6 }}>
-              Connect your Google Workspace or Gmail account in seconds and let MailMind clean the clutter today.
+              Connect your Google Workspace or Gmail account in seconds and let Milo clean the clutter, track deadlines, and watch your inbox today.
             </p>
             <button
               type="button"
@@ -1227,7 +1484,7 @@ export function LandingPage({
                 boxShadow: '0 14px 28px -12px rgba(46,125,91,0.65)',
               }}
             >
-              {isLoggedIn ? 'Open MailMind Workspace' : loadingGoogle ? 'Connecting…' : 'Start Free with Google'}
+              {isLoggedIn ? 'Open MailMind Workspace' : loadingGoogle ? 'Connecting…' : 'Try Milo Free with Google'}
               <ArrowRight size={15} />
             </button>
           </div>

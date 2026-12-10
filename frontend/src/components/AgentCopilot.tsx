@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { api } from '../services/api'
 import type { AgentChatMessage, AgentPendingAction, AgentSession, AgentStatus } from '../types'
 import { FormattedMarkdown as FormattedResponse } from './FormattedMarkdown'
+import { MiloAvatar } from './MiloMascot'
 import { Badge, Button, IconButton, Select, Textarea, UiIcon } from './ui'
 
 interface AgentCopilotProps {
@@ -188,23 +189,11 @@ export function AgentCopilot({
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <div
-              style={{
-                width: 30,
-                height: 30,
-                borderRadius: 6,
-                background: 'var(--bg-subtle)',
-                border: '1px solid var(--line)',
-                display: 'grid',
-                placeItems: 'center',
-              }}
-            >
-              <UiIcon name="agent" size={15} />
-            </div>
+            <MiloAvatar size={36} mood={loading ? 'syncing' : 'calm'} interactive={false} />
             <div>
               <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
                 <span style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 14 }}>
-                  Assistant
+                  Milo
                 </span>
                 {agentStatus && (
                   <Badge tone={agentStatus.gemini_connected ? 'success' : 'warning'}>
@@ -214,7 +203,7 @@ export function AgentCopilot({
                 )}
               </div>
               <div style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
-                Gmail, Drafts, Tasks, Rules & Calendar
+                Your Mail Manager · Gmail, Drafts, Tasks & Calendar
               </div>
             </div>
           </div>
@@ -291,13 +280,16 @@ export function AgentCopilot({
             </div>
           ) : messages.length === 0 ? (
             <div style={{ padding: '10px 2px', display: 'flex', flexDirection: 'column', gap: 14 }}>
-              <div className="card" style={{ padding: 16 }}>
-                <div style={{ fontWeight: 600, fontSize: 14, marginBottom: 4 }}>
-                  Workspace Assistant
+              <div className="card" style={{ padding: 16, display: 'flex', alignItems: 'center', gap: 14 }}>
+                <MiloAvatar size={48} mood="calm" />
+                <div>
+                  <div style={{ fontWeight: 600, fontSize: 14.5, marginBottom: 4 }}>
+                    Hey! I&apos;m Milo, your mail manager
+                  </div>
+                  <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.5 }}>
+                    Fed up with managing your mail? Leave it to me — ask to clean promos, spot urgent replies, extract tasks, or check your schedule.
+                  </p>
                 </div>
-                <p style={{ fontSize: 13, color: 'var(--text-muted)', lineHeight: 1.5 }}>
-                  Ask to search Gmail, triage priority mail, draft or forward replies, manage tasks, or check your schedule.
-                </p>
               </div>
               <div style={{ fontSize: 11, fontFamily: 'var(--font-mono)', fontWeight: 500, color: 'var(--text-faint)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                 Suggestions
@@ -525,7 +517,7 @@ export function AgentCopilot({
               }}
             >
               <UiIcon name="sync" size={13} className="sync-spinning" />
-              Thinking…
+              Milo is on it…
             </div>
           )}
           <div ref={bottomRef} />
@@ -544,7 +536,7 @@ export function AgentCopilot({
         >
           <Textarea
             rows={2}
-            placeholder="Message Assistant…"
+            placeholder="Ask Milo anything about your mail, tasks, or calendar…"
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={(e) => {

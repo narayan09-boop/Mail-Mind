@@ -35,6 +35,7 @@ import {
 } from './components/CorbelWorkspace'
 import { InteractiveCalendar } from './components/InteractiveCalendar'
 import { LandingPage } from './components/LandingPage'
+import { MiloCompanionDock } from './components/MiloMascot'
 import { RulesAndContactsView } from './components/RulesAndContactsView'
 import { Badge, Button, EmptyState, IconButton, Input, Modal, Select, Switch, Textarea, UiIcon, type UiIconName } from './components/ui'
 import { api, clearToken, getToken, setToken } from './services/api'
@@ -59,7 +60,7 @@ const nav: { id: Page; label: string; icon: UiIconName; countKey?: 'inbox' | 'ta
   { id: 'drafts', label: 'Drafts', icon: 'drafts', countKey: 'drafts' },
   { id: 'briefings', label: 'Briefings', icon: 'briefings' },
   { id: 'analytics', label: 'Analytics', icon: 'analytics' },
-  { id: 'agent', label: 'Assistant', icon: 'agent' },
+  { id: 'agent', label: 'Milo', icon: 'agent' },
   { id: 'rules', label: 'Rules & VIPs', icon: 'rules' },
   { id: 'settings', label: 'Settings', icon: 'settings' },
 ]
@@ -67,7 +68,7 @@ const nav: { id: Page; label: string; icon: UiIconName; countKey?: 'inbox' | 'ta
 const pageTitles: Record<Page, string> = {
   overview: 'Overview',
   inbox: 'Smart Inbox',
-  agent: 'AI Copilot Agent',
+  agent: 'Milo · Mail Manager',
   tasks: 'Tasks & Actions',
   calendar: 'Google Calendar',
   briefings: 'Executive Briefing',
@@ -3532,7 +3533,7 @@ export default function App() {
                 className="cb-dock-btn hidden lg:grid"
               >
                 <Sparkles size={18} aria-hidden="true" />
-                <span className="cb-tipr">AI Copilot</span>
+                <span className="cb-tipr">Ask Milo</span>
               </button>
 
               <button
@@ -4015,6 +4016,19 @@ export default function App() {
             await refreshAllData()
           }}
           toast={setToastMessage}
+        />
+      )}
+
+      {page !== 'agent' && !copilotOpen && (
+        <MiloCompanionDock
+          userName={user?.full_name}
+          emails={emails}
+          tasks={tasks}
+          drafts={drafts}
+          isSyncing={isSyncing}
+          onAskMilo={handleAskCopilot}
+          onOpenMiloChat={() => navigateCorbel('agent')}
+          onOpenMail={openMail}
         />
       )}
 

@@ -42,6 +42,7 @@ import type {
   UserProfile,
   WorkspaceSettings,
 } from "../types";
+import { MiloAvatar } from "./MiloMascot";
 
 export type CorbelPalette = "mono" | "pastel" | "ocean" | "sage";
 export type CorbelTheme = "light" | "dark";
@@ -1477,6 +1478,7 @@ export function CorbelOverview({
 }: CorbelOverviewProps) {
   const [scope, setScope] = useState<"all" | "unread" | "priority">("all");
   const [exported, setExported] = useState(false);
+  const [miloInput, setMiloInput] = useState("");
 
   const scopedEmails = useMemo(() => {
     if (scope === "unread") return emails.filter((e) => e.unread && !e.archived);
@@ -1579,6 +1581,87 @@ export function CorbelOverview({
 
       <div className="@container">
         <div className="grid grid-cols-12 gap-4 max-sm:gap-3">
+          {/* Interactive Milo Mail Manager Banner */}
+          <Land i={0} className="cb-pane col-span-12 p-4 sm:px-5 sm:py-4" label="Meet Milo, your mail manager">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div className="flex min-w-[240px] flex-1 items-center gap-3.5">
+                <MiloAvatar
+                  size={50}
+                  mood={isSyncing ? "syncing" : priorityCount > 0 ? "alert" : "calm"}
+                  alertCount={emails.filter((e) => !e.archived && e.priority === "critical").length}
+                />
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[15px] font-bold tracking-[-0.015em] text-[var(--cb-text)]">
+                      Meet Milo — your mail manager
+                    </span>
+                    <span
+                      className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${
+                        priorityCount > 0
+                          ? "bg-[var(--cb-down-soft)] text-[var(--cb-down)]"
+                          : "bg-[var(--cb-up-soft)] text-[var(--cb-up)]"
+                      }`}
+                    >
+                      {isSyncing
+                        ? "Syncing latest mail…"
+                        : priorityCount > 0
+                          ? `${priorityCount} priority alert${priorityCount === 1 ? "" : "s"}`
+                          : "Inbox calm"}
+                    </span>
+                  </div>
+                  <p className="cb-muted mt-0.5 text-[13px]">
+                    {priorityCount > 0
+                      ? `Fed up of managing mail? Leave it to me — ${priorityCount} urgent message${priorityCount === 1 ? "" : "s"} and ${pendingTasks.length} open task${pendingTasks.length === 1 ? "" : "s"} need eyes.`
+                      : "Fed up of managing your mail? Leave it to Milo — ask me to sweep promos, draft replies, or book your calendar."}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 max-lg:w-full">
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!miloInput.trim()) return;
+                    onAskCopilot(miloInput.trim());
+                    setMiloInput("");
+                  }}
+                  className="flex min-w-[210px] flex-1 items-center gap-1.5 rounded-full border border-[var(--cb-line-2)] bg-[var(--cb-surface)] py-1 pl-3 pr-1.5 sm:w-[260px] sm:flex-initial"
+                >
+                  <input
+                    type="text"
+                    value={miloInput}
+                    onChange={(e) => setMiloInput(e.target.value)}
+                    placeholder="Ask Milo anything…"
+                    className="min-w-0 flex-1 bg-transparent text-[12.5px] text-[var(--cb-text)] placeholder:text-[var(--cb-faint)] focus:outline-none"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!miloInput.trim()}
+                    aria-label="Send message to Milo"
+                    className="grid h-7 w-7 place-items-center rounded-full bg-[var(--cb-pill)] text-[var(--cb-on-pill)] disabled:opacity-40"
+                  >
+                    <ArrowRight size={13} />
+                  </button>
+                </form>
+                <button
+                  type="button"
+                  onClick={() => onAskCopilot("Archive all promotional emails and mark unread newsletters as read")}
+                  className="cb-btn cb-btn-sm"
+                >
+                  Sweep promos
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onAskCopilot("Summarize all critical and high priority emails waiting on me and extract tasks.")}
+                  className="cb-btn cb-btn-ink cb-btn-sm"
+                >
+                  <Sparkles size={13} aria-hidden="true" />
+                  Try Milo
+                </button>
+              </div>
+            </div>
+          </Land>
+
           <section aria-label="Key metrics" className="col-span-12 grid grid-cols-2 gap-4 max-sm:gap-2.5 @[760px]:grid-cols-4">
             <KpiTile
               i={0}
@@ -1604,7 +1687,7 @@ export function CorbelOverview({
               format={num}
               delta={priorityCount > 5 ? 0.094 : 0.042}
               deltaLabel="requiring review"
-              more="Ask Copilot"
+              more="Ask Milo"
               onMore={() => onAskCopilot("Summarize all critical and high priority emails waiting on me.")}
             >
               <Spark
@@ -1671,7 +1754,7 @@ export function CorbelOverview({
                 onClick={() => onAskCopilot("Clean out low-value promotions and summarize urgent action items for today.")}
                 className="mt-auto inline-flex items-center gap-1.5 self-start pt-3.5 text-[12.5px] font-semibold underline decoration-[var(--cb-line-2)] underline-offset-[3px] hover:decoration-current"
               >
-                Run AI inbox cleanup <ArrowRight size={14} aria-hidden="true" />
+                Run Milo inbox cleanup <ArrowRight size={14} aria-hidden="true" />
               </button>
             </div>
           </Land>

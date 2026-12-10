@@ -21,6 +21,7 @@ import { api } from "../services/api";
 import type { CalendarEvent } from "../types";
 import { CorbelSegmented } from "./CorbelWorkspace";
 import { FormattedMarkdown } from "./FormattedMarkdown";
+import { MiloAvatar } from "./MiloMascot";
 
 type CalendarViewMode = "month" | "week" | "agenda";
 
@@ -379,14 +380,12 @@ export function InteractiveCalendar({
           }}
           className="flex flex-wrap items-center gap-2.5"
         >
-          <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-[var(--cb-pill)] text-[var(--cb-on-pill)]">
-            <Sparkles size={15} aria-hidden="true" />
-          </span>
+          <MiloAvatar size={34} mood={aiBusy ? "syncing" : "calm"} />
           <input
             type="text"
             value={aiPrompt}
             onChange={(e) => setAiPrompt(e.target.value)}
-            placeholder="Ask AI to manage your calendar: 'Schedule call tomorrow at 3 PM', 'Move Testing to Dec 8', 'Cancel Go on a date'..."
+            placeholder="Ask Milo to manage your calendar: 'Schedule call tomorrow at 3 PM', 'Move Testing to Dec 8'..."
             className="min-w-[220px] flex-1 bg-transparent text-[13.5px] font-medium text-[var(--cb-text)] placeholder:text-[var(--cb-faint)] focus:outline-none"
           />
           <div className="flex flex-wrap items-center gap-1.5 max-lg:hidden">
@@ -408,7 +407,7 @@ export function InteractiveCalendar({
           </div>
           <button type="submit" disabled={aiBusy || !aiPrompt.trim()} className="cb-btn cb-btn-ink cb-btn-sm">
             <Send size={13} aria-hidden="true" />
-            {aiBusy ? "Working…" : "Ask AI"}
+            {aiBusy ? "Milo working…" : "Ask Milo"}
           </button>
         </form>
 
