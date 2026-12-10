@@ -19,7 +19,12 @@ DEVELOPMENT_ENVIRONMENTS = {"development", "dev", "local", "test", "testing"}
 
 def _is_valid_fernet_key(key: str) -> bool:
     try:
-        return len(base64.urlsafe_b64decode(key.encode())) == 32
+        from cryptography.fernet import Fernet
+        decoded = base64.urlsafe_b64decode(key.encode())
+        if len(decoded) != 32:
+            return False
+        Fernet(key.encode())
+        return True
     except (binascii.Error, ValueError):
         return False
 

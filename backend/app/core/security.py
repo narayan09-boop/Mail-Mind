@@ -1,3 +1,5 @@
+import base64
+import hashlib
 import logging
 import uuid
 from datetime import datetime, timedelta, timezone
@@ -18,7 +20,13 @@ _fernet: Optional[Fernet] = None
 def get_fernet() -> Fernet:
     global _fernet
     if _fernet is None:
-        _fernet = Fernet(settings.ENCRYPTION_KEY.encode())
+        raw = (settings.ENCRYPTION_KEY or "").strip()
+        try:
+            _fernet = Fernet(raw.encode())
+        except ValueError:
+            # Derive a valid 32-byte url-safe base64 Fernet key deterministically if raw key isn't already Fernet-formatted.
+            derived = base64.urlsafe_b64encode(hashlib.sha256((raw or settings.SECRET_KEY).encode()).digest())
+            _fernet = Fernet(derived)
     return _fernet
 
 

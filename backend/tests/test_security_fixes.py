@@ -564,3 +564,14 @@ async def test_google_token_network_error_maps_to_token_exchange_failed(monkeypa
     with pytest.raises(GoogleOAuthError) as exc_info:
         await google_oauth.exchange_code_for_tokens("code")
     assert exc_info.value.code == "token_exchange_failed"
+
+
+def test_get_fernet_handles_non_fernet_encryption_key_without_value_error(monkeypatch):
+    import backend.app.core.security as sec
+
+    monkeypatch.setattr(sec, "_fernet", None)
+    monkeypatch.setattr(settings, "ENCRYPTION_KEY", "render-generated-non-fernet-secret-value-12345")
+    token = sec.encrypt_token("ya29.test_access")
+    assert token is not None
+    assert sec.decrypt_token(token) == "ya29.test_access"
+    monkeypatch.setattr(sec, "_fernet", None)
