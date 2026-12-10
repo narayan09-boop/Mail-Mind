@@ -51,8 +51,11 @@ class AuthService:
         if user_info.get("email_verified") is False:
             raise GoogleOAuthError("email_not_verified", "Google account email is not verified")
 
-        full_name = user_info.get("name") or email.split("@")[0].title()
+        email = str(email).strip().lower()
+        full_name = (user_info.get("name") or email.split("@")[0].title())[:255]
         avatar_url = user_info.get("picture")
+        if avatar_url and len(str(avatar_url)) > 1024:
+            avatar_url = None
 
         user = await self.user_repo.get_or_create(
             email=email,
@@ -62,16 +65,16 @@ class AuthService:
         if not user.is_active:
             raise GoogleOAuthError("account_disabled", "user is inactive")
 
-        expires_in = int(token_data.get("expires_in", 3600))
+        expires_in = int(token_data.get("expires_in") or 3600)
         token_expires_at = datetime.now(timezone.utc) + timedelta(seconds=expires_in)
 
         await self.account_repo.save_or_update_account(
             user_id=user.id,
             account_email=email,
-            access_token=token_data.get("access_token", ""),
+            access_token=token_data.get("access_token") or "",
             refresh_token=token_data.get("refresh_token"),
             token_expires_at=token_expires_at,
-            scopes=token_data.get("scope", " ".join(settings.GMAIL_SCOPES)),
+            scopes=token_data.get("scope") or " ".join(settings.GMAIL_SCOPES),
         )
 
         login_code = await self.create_login_code(user.id)

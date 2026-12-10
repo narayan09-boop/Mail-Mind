@@ -1,6 +1,6 @@
 from datetime import datetime, timezone
 from typing import Optional, List
-from sqlalchemy import select, update
+from sqlalchemy import select, update, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.models.account import ConnectedAccount, SyncState
 
@@ -23,9 +23,14 @@ class AccountRepository:
         return list(res.scalars().all())
 
     async def get_by_email(self, account_email: str) -> Optional[ConnectedAccount]:
-        stmt = select(ConnectedAccount).where(ConnectedAccount.account_email == account_email)
+        clean_email = (account_email or "").strip().lower()
+        stmt = (
+            select(ConnectedAccount)
+            .where(func.lower(ConnectedAccount.account_email) == clean_email)
+            .order_by(ConnectedAccount.is_active.desc(), ConnectedAccount.updated_at.desc())
+        )
         res = await self.db.execute(stmt)
-        return res.scalar_one_or_none()
+        return res.scalars().first()
 
     async def save_or_update_account(
         self,

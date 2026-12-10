@@ -511,3 +511,56 @@ async def test_oauth_allows_vercel_preview_origin_and_respects_https_cookie(clie
     local_http = await client.get("/api/auth/google/start")
     assert local_http.status_code == 302
     assert "secure" not in (local_http.headers.get("set-cookie") or "").lower()
+
+
+@pytest.mark.asyncio
+async def test_google_callback_handles_duplicate_accounts_and_network_errors(client, db_session, monkeypatch):
+    # Duplicate ConnectedAccount rows for the same email (mixed case) must not trigger MultipleResultsFound.
+    dup = ConnectedAccount(
+        user_id="test_user_id_123",
+        account_email="Test@Example.COM",
+        provider="google",
+        scopes="",
+        is_active=False,
+    )
+    dup.access_token = "old"
+    db_session.add(dup)
+    await db_session.commit()
+
+    start = await client.get("/api/auth/google/start")
+    state = parse_qs(urlparse(start.headers["location"]).query)["state"][0]
+
+    async def fake_exchange(_code):
+        return {
+            "access_token": "ya29.fresh",
+            "refresh_token": "1//fresh",
+            "expires_in": None,
+            "scope": None,
+            "user_info": {
+                "email": "TEST@Example.com",
+                "name": "Test User",
+                "picture": "https://example.com/" + ("a" * 1200),
+                "email_verified": True,
+            },
+        }
+
+    monkeypatch.setattr(google_oauth, "exchange_code_for_tokens", fake_exchange)
+    cb = await client.get("/api/auth/callback", params={"code": "real-looking-code", "state": state})
+    assert cb.status_code == 302
+    query = parse_qs(urlparse(cb.headers["location"]).query)
+    assert "login_code" in query and "auth_error" not in query
+
+
+@pytest.mark.asyncio
+async def test_google_token_network_error_maps_to_token_exchange_failed(monkeypatch):
+    # Network errors talking to Google token endpoint map to token_exchange_failed rather than generic login_failed.
+    monkeypatch.setattr(google_oauth, "client_id", "cid")
+    monkeypatch.setattr(google_oauth, "client_secret", "csecret")
+
+    async def broken_post(self, url, **kwargs):
+        raise httpx.ConnectError("network down", request=httpx.Request("POST", url))
+
+    monkeypatch.setattr(httpx.AsyncClient, "post", broken_post)
+    with pytest.raises(GoogleOAuthError) as exc_info:
+        await google_oauth.exchange_code_for_tokens("code")
+    assert exc_info.value.code == "token_exchange_failed"

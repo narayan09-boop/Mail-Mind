@@ -125,6 +125,7 @@ async def google_callback(
         return response
 
     if error:
+        logger.warning(f"Google OAuth returned error query param: {error[:64]}")
         return finish(auth_error=error if error in _GOOGLE_ERROR_CODES else "login_failed")
     if not code:
         return finish(auth_error="missing_code")
@@ -140,7 +141,7 @@ async def google_callback(
         return finish(auth_error=exc.code)
     except Exception as exc:
         await db.rollback()
-        logger.error(f"Google sign-in failed unexpectedly ({type(exc).__name__})")
+        logger.error(f"Google sign-in failed unexpectedly ({type(exc).__name__})", exc_info=True)
         return finish(auth_error="login_failed")
 
 
