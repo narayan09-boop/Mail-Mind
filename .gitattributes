@@ -144,3 +144,7 @@
 *.stl                filter=lfs diff=lfs merge=lfs -text
 *.nc                 filter=lfs diff=lfs merge=lfs -text
 *.mat                filter=lfs diff=lfs merge=lfs -text
+
+# Keep frontend bundled web images out of Git LFS so Vercel/CI builds receive real bytes
+frontend/src/assets/** -filter -diff -merge -text
+frontend/public/**     -filter -diff -merge -text

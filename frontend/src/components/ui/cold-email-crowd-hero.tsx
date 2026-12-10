@@ -94,7 +94,7 @@ const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400..600&display=swap');
 .rch{--base:#f5f9f4;--c1:#b5d98c;--c2:#8cc5a6;--c3:#c6e4f1;--c4:#eef5e2;--ac:46,125,91;--route2:#256b4c;--tint:#e6f1eb;--rline:#cfe4d8;--route:rgb(var(--ac));--panel:#fff;--ink:#37352f;--ink2:#504e49;--muted:#6b6a65}
 .rch,.rch *{box-sizing:border-box}
-.rch{position:relative;width:100%;height:100vh;min-height:900px;overflow:hidden;background:var(--base);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.rch{position:relative;width:100%;height:100vh;min-height:944px;overflow:hidden;background:var(--base);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .rch a{color:inherit;text-decoration:none}
 .rch button{font-family:inherit}
 .rch .bg{position:absolute;inset:0;overflow:hidden;background:var(--base)}
@@ -124,10 +124,10 @@ const CSS = `
 .rch .btn.ghost:hover{background:rgba(55,53,47,.05)}
 .rch .btn.pri{border-color:transparent;background:var(--route);color:#fff;box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 10px 24px -10px rgba(var(--ac),.75)}
 .rch .btn.pri:hover:not(:disabled){background:var(--route2);transform:translateY(-1px);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 16px 30px -10px rgba(var(--ac),.8)}
-.rch .hero{position:absolute;z-index:6;left:0;right:0;top:92px;text-align:center;padding:0 20px}
+.rch .hero{position:absolute;z-index:6;left:0;right:0;top:86px;text-align:center;padding:0 20px}
 .rch .kick{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--ink2)}
 .rch .kick i{width:6px;height:6px;border-radius:50%;background:var(--route);box-shadow:0 0 0 4px rgba(var(--ac),.16)}
-.rch h1{margin:16px auto 0;max-width:1120px;font-family:"Source Serif 4",ui-serif,Georgia,serif;font-size:clamp(42px,5.3vw,82px);line-height:1.05;letter-spacing:-0.032em;font-weight:400;color:var(--ink)}
+.rch h1{margin:14px auto 0;max-width:980px;font-family:"Source Serif 4",ui-serif,Georgia,serif;font-size:clamp(38px,4.9vw,74px);line-height:1.06;letter-spacing:-0.032em;font-weight:400;color:var(--ink)}
 .rch h1 .w{display:inline-block}
 .rch h1 em{font-style:italic;color:var(--route)}
 .rch .ph{position:relative;white-space:nowrap}
@@ -135,19 +135,19 @@ const CSS = `
 .rch .ph.hit::after{animation:rch-mark 1.8s cubic-bezier(.5,0,.2,1)}
 .rch .ph.lit::after{transform:none;opacity:1}
 @keyframes rch-mark{0%{transform:scaleX(0);opacity:1}28%{transform:scaleX(1);opacity:1}76%{transform:scaleX(1);opacity:1}100%{transform:scaleX(1);opacity:0}}
-.rch .lead{max-width:740px;margin:20px auto 0;font-size:clamp(15px,1.35vw,18px);line-height:1.6;color:var(--muted)}
-.rch .ctas{display:flex;justify-content:center;gap:10px;margin-top:24px;flex-wrap:wrap}
-.rch .ctas .btn{height:48px;padding:0 22px;border-radius:12px;font-size:15.5px;font-weight:600}
-.rch .beacon{position:absolute;z-index:5;left:50%;top:414px;width:60px;height:60px;margin-left:-30px}
+.rch .lead{max-width:620px;margin:16px auto 0;font-size:clamp(14.5px,1.2vw,17px);line-height:1.58;color:var(--muted)}
+.rch .ctas{display:flex;justify-content:center;gap:10px;margin-top:20px;flex-wrap:wrap}
+.rch .ctas .btn{height:46px;padding:0 22px;border-radius:12px;font-size:15px;font-weight:600}
+.rch .beacon{position:absolute;z-index:5;left:50%;top:458px;width:60px;height:60px;margin-left:-30px}
 .rch .btile{width:100%;height:100%;border-radius:18px;background:var(--route);display:grid;place-items:center;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 0 0 6px rgba(255,255,255,.6),0 0 0 7px rgba(var(--ac),.16),0 18px 34px -12px rgba(var(--ac),.75)}
 .rch .btile img{width:27px;height:31px;display:block}
-.rch .compose{position:absolute;z-index:5;left:50%;top:488px;pointer-events:none}
+.rch .compose{position:absolute;z-index:5;left:50%;top:532px;pointer-events:none}
 .rch .cen{position:absolute;left:0;top:0;transform:translateX(-50%);width:max-content}
 .rch .cbox{display:flex;align-items:center;gap:8px;height:30px;padding:0 13px 0 5px;border-radius:999px;background:rgba(255,255,255,.92);border:1px solid rgba(55,53,47,.08);box-shadow:0 14px 30px -14px rgba(30,40,35,.4);font-size:13px;white-space:nowrap;transform:scale(0);transform-origin:50% 0}
 .rch .cbox .lab{height:20px;padding:0 8px;border-radius:999px;background:var(--tint);color:var(--route2);font:500 11px/20px "JetBrains Mono",ui-monospace,monospace}
 .rch .caret{width:1.5px;height:14px;margin-left:-6px;background:var(--route);animation:rch-blink 1s steps(1) infinite}
 @keyframes rch-blink{50%{opacity:0}}
-.rch .crowd{position:absolute;z-index:2;left:0;right:0;top:540px;height:360px;pointer-events:none}
+.rch .crowd{position:absolute;z-index:2;left:0;right:0;top:584px;height:360px;pointer-events:none}
 .rch .pw{position:absolute;left:0}
 .rch .pe{width:100%;height:100%;will-change:transform;transform-origin:50% 88%}
 .rch .hp{position:relative;width:100%;height:100%}
@@ -169,13 +169,14 @@ const CSS = `
   .rch .ph{white-space:normal}
 }
 @media (max-width: 680px){
-  .rch{min-height:860px}
+  .rch{min-height:920px}
   .rch .hero{top:80px}
-  .rch h1{font-size:clamp(34px,9vw,48px)}
-  .rch .lead{font-size:15px;margin-top:14px}
-  .rch .ctas{margin-top:18px}
-  .rch .beacon{top:450px}
-  .rch .compose{top:522px}
+  .rch h1{font-size:clamp(32px,8.5vw,44px)}
+  .rch .lead{font-size:14.5px;margin-top:12px}
+  .rch .ctas{margin-top:16px}
+  .rch .beacon{top:492px}
+  .rch .compose{top:566px}
+  .rch .crowd{top:616px}
 }
 @media (prefers-reduced-motion:reduce){.rch *{animation:none!important;transition:none!important}}
 `;
@@ -271,12 +272,26 @@ export function ColdEmailCrowdHero({
     const dpr = Math.min(devicePixelRatio || 1, 2);
     let W = root.clientWidth;
     let H = root.clientHeight;
+    let BY = 488;
+    let TOP = 584;
+    let BH = 360;
+    const syncGeometry = () => {
+      const rr = root.getBoundingClientRect();
+      const br = btile.getBoundingClientRect();
+      const cr = crowd.getBoundingClientRect();
+      if (br.height > 0) BY = br.top - rr.top + br.height / 2;
+      if (cr.height > 0) {
+        TOP = cr.top - rr.top;
+        BH = cr.height;
+      }
+    };
     const size = () => {
       W = root.clientWidth;
       H = root.clientHeight;
       fx.width = W * dpr;
       fx.height = H * dpr;
       g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      syncGeometry();
     };
     size();
     const ro = new ResizeObserver(size);
@@ -286,9 +301,6 @@ export function ColdEmailCrowdHero({
     const AC = getComputedStyle(root).getPropertyValue("--ac").trim() || "46,125,91";
     const COL = `rgb(${AC})`;
     const al = (o: number) => `rgba(${AC},${o})`;
-    const BY = 444;
-    const TOP = 540;
-    const BH = 360;
 
     /* the crowd: people nobody has a reason to handle stay faded; farther away = lighter */
     const P: Array<{

@@ -535,11 +535,11 @@ export function LandingPage({
         <section id="product">
           <ColdEmailCrowdHero
             brand="MailMind"
-            kicker="AI INBOX CLEANUP · POWERED BY MILO"
-            headlineStart={['Manage', 'your', 'mail.']}
+            kicker="AI INBOX INTELLIGENCE · ZERO CLUTTER"
+            headlineStart={['Your', 'inbox,']}
             headlineSecond={[]}
-            headlineEm={['Leave', 'it', 'to', 'MailMind.']}
-            lead="Fed up with managing thousands of unread emails, promos, and buried deadlines? Let MailMind and its built-in AI agent Milo clear the noise, sync Google Calendar, and draft replies you approve."
+            headlineEm={['finally', 'calm.']}
+            lead="MailMind sweeps away promotional noise, turns urgent threads into tracked deadlines, syncs Google Calendar two-way, and pairs you with Milo—your personal AI mail agent."
             primaryCtaLabel={isLoggedIn ? 'Open MailMind Workspace' : 'Try MailMind Free'}
             secondaryCtaLabel="See how MailMind works"
             signInLabel={isLoggedIn ? 'Workspace' : 'Sign in'}
@@ -662,7 +662,7 @@ export function LandingPage({
                   />
                   <img
                     src={MILO_AVATAR_URL}
-                    alt="Milo, MailMind's built-in AI assistant"
+                    alt="Milo avatar"
                     style={{
                       width: 212,
                       height: 212,
@@ -670,6 +670,7 @@ export function LandingPage({
                       objectFit: 'cover',
                       objectPosition: '50% 35%',
                       display: 'block',
+                      background: '#1b3b2b',
                       border: '4px solid #ffffff',
                       boxShadow: '0 22px 46px -22px rgba(24,56,42,0.45)',
                     }}
