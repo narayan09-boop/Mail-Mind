@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="./public/app-icon-dark.svg" alt="MailMind" width="64" height="64" />
+  <img src="./frontend/public/app-icon-dark.svg" alt="MailMind" width="64" height="64" />
   <h1>MailMind</h1>
   <p><strong>AI Email Intelligence, Priority Triage, and Workspace Copilot</strong></p>
   <p>
@@ -69,18 +69,23 @@ Mail Mind/
 │   │   ├── workers/         # Celery background tasks & beat schedules
 │   │   └── main.py          # FastAPI entrypoint & CORS middleware
 │   ├── eval/                # Ground-truth evaluation dataset (6 samples) & benchmark runner
-│   ├── tests/               # Pytest suite (16 passing tests across auth, sync, security, CRUD, agent)
+│   ├── tests/               # Pytest suite (auth, sync, security, CRUD, agent, prompt injection)
 │   └── requirements.txt
-├── src/
-│   ├── components/          # BrandSystem, LandingPage, AgentCopilot, AnalyticsView, RulesAndContactsView, ui
-│   ├── services/api.ts      # Typed REST client with JWT bearer handling
-│   ├── App.tsx              # Application workspace shell
-│   └── index.css            # Swiss-editorial token system (Midnight Ink, Warm Paper, Signal Coral, Acid Lime)
-├── public/                  # SVG favicons, app icons, manifest.webmanifest
+├── frontend/
+│   ├── public/              # SVG favicons, app icons, manifest.webmanifest
+│   ├── src/
+│   │   ├── components/      # BrandSystem, LandingPage, AgentCopilot, AnalyticsView, InteractiveCalendar, CorbelWorkspace
+│   │   ├── services/api.ts  # Typed REST client with JWT bearer handling
+│   │   ├── App.tsx          # Application workspace shell
+│   │   └── index.css        # Swiss-editorial + Corbel token system
+│   ├── index.html
+│   ├── package.json
+│   ├── tsconfig.json
+│   └── vite.config.ts
 ├── API_CONTRACT.md          # Complete REST contract
 ├── docker-compose.yml       # Local Postgres + Redis + FastAPI + Celery stack
 ├── render.yaml              # Render web service + managed Postgres Blueprint
-├── vercel.json              # Vercel Vite build, SPA rewrites & security headers
+├── vercel.json              # Vercel Vite build (`frontend/`), SPA rewrites & security headers
 └── start.bat                # Windows quick-start launcher (backend + frontend)
 ```
 
@@ -106,6 +111,7 @@ Interactive OpenAPI docs: `http://127.0.0.1:8000/api/docs`
 ### Frontend (Vite)
 
 ```bash
+cd frontend
 npm install
 npm run dev
 ```
@@ -128,6 +134,7 @@ Services: `mailmind-postgres` (`5432`), `mailmind-redis` (`6379`), `mailmind-bac
 backend\.venv\Scripts\python.exe -m pytest -v
 
 # Frontend typecheck & production build
+cd frontend
 npx tsc --noEmit
 npm run build
 
@@ -147,4 +154,4 @@ Latest 6-sample benchmark metrics (`backend/eval/dataset.json`):
 ## Deployment (Render + Vercel)
 
 - **Backend**: [`render.yaml`](./render.yaml) provisions the Python web service (`mailmind-api`) and managed PostgreSQL (`mailmind-db`), normalizing `postgres://` connections to `postgresql+asyncpg://` automatically. Live: `https://mailmind-api-nwby.onrender.com`
-- **Frontend**: [`vercel.json`](./vercel.json) builds the Vite app (`dist/`) with SPA fallback routes. Set `VITE_API_URL=https://mailmind-api-nwby.onrender.com/api` in Vercel Environment Variables. Live: `https://mail-mind-phi.vercel.app`
+- **Frontend**: [`vercel.json`](./vercel.json) builds the Vite app (`frontend/dist/`) with SPA fallback routes. Set `VITE_API_URL=https://mailmind-api-nwby.onrender.com/api` in Vercel Environment Variables. Live: `https://mail-mind-phi.vercel.app`

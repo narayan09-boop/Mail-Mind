@@ -1,5 +1,6 @@
 # Dependencies
 node_modules/
+frontend/node_modules/
 backend/.venv/
 .venv/
 venv/
@@ -22,9 +23,11 @@ __pycache__/
 
 # Build and dist outputs
 dist/
+frontend/dist/
 build/
 .cache/
 .vite/
+frontend/.vite/
 vite.config.*.timestamp-*
 *.tsbuildinfo
 *-debug.log*
@@ -34,6 +37,3 @@ logs/
 # Misc
 .claude-replay.*
 .tmp-*
-/.figma/design-context/
-/.plugins/
-/.opencode-skills/
