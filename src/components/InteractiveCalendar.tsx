@@ -20,6 +20,7 @@ import {
 import { api } from "../services/api";
 import type { CalendarEvent } from "../types";
 import { CorbelSegmented } from "./CorbelWorkspace";
+import { FormattedMarkdown } from "./FormattedMarkdown";
 
 type CalendarViewMode = "month" | "week" | "agenda";
 
@@ -417,9 +418,11 @@ export function InteractiveCalendar({
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}
               exit={{ opacity: 0, height: 0 }}
-              className="mt-2.5 flex items-start justify-between gap-3 rounded-xl border border-[var(--cb-line)] bg-[var(--cb-surface-2)] px-3.5 py-2.5 text-[13px] leading-relaxed"
+              className="mt-2.5 flex items-start justify-between gap-3 rounded-xl border border-[var(--cb-line)] bg-[var(--cb-surface-2)] px-4 py-3 text-[13px] leading-relaxed"
             >
-              <div className="whitespace-pre-wrap">{aiReply}</div>
+              <div className="min-w-0 flex-1 overflow-x-auto">
+                <FormattedMarkdown text={aiReply} />
+              </div>
               <button
                 type="button"
                 onClick={() => setAiReply(null)}
