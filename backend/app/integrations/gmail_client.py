@@ -183,6 +183,58 @@ class GmailClient:
         resp.raise_for_status()
         return {}
 
+    async def batch_modify_messages(
+        self,
+        message_ids: List[str],
+        add_labels: Optional[List[str]] = None,
+        remove_labels: Optional[List[str]] = None,
+    ) -> int:
+        """Applies label modifications to up to 1000 Gmail messages per API call."""
+        clean_ids = [mid for mid in dict.fromkeys(message_ids) if mid]
+        if not clean_ids:
+            return 0
+        if self.is_mock():
+            return len(clean_ids)
+
+        modified = 0
+        for i in range(0, len(clean_ids), 1000):
+            chunk = clean_ids[i : i + 1000]
+            body: Dict[str, Any] = {
+                "ids": chunk,
+                "addLabelIds": add_labels or [],
+                "removeLabelIds": remove_labels or [],
+            }
+            resp = await self._execute_with_retry("POST", "messages/batchModify", json_data=body)
+            if resp.status_code in (200, 204):
+                modified += len(chunk)
+            else:
+                resp.raise_for_status()
+        return modified
+
+    async def list_all_message_ids(
+        self,
+        query: Optional[str] = None,
+        max_total: int = 500,
+    ) -> List[str]:
+        """Paginates Gmail message IDs matching a query up to max_total."""
+        if self.is_mock():
+            res = self._get_mock_messages_list()
+            return [m["id"] for m in res.get("messages", []) if m.get("id")][:max_total]
+
+        collected: List[str] = []
+        page_token: Optional[str] = None
+        while len(collected) < max_total:
+            batch_limit = min(100, max_total - len(collected))
+            res = await self.list_messages(max_results=batch_limit, page_token=page_token, query=query)
+            msgs = res.get("messages") or []
+            for m in msgs:
+                if m.get("id"):
+                    collected.append(m["id"])
+            page_token = res.get("nextPageToken")
+            if not page_token or not msgs:
+                break
+        return collected
+
     async def trash_message(self, message_id: str) -> Dict[str, Any]:
         if self.is_mock():
             return {"id": message_id, "labelIds": ["TRASH"]}

@@ -27,3 +27,5 @@ class User(Base, TimestampMixin):
     agent_messages = relationship("AgentMessage", back_populates="user", cascade="all, delete-orphan")
     email_rules = relationship("EmailRule", back_populates="user", cascade="all, delete-orphan")
     vip_contacts = relationship("VipContact", back_populates="user", cascade="all, delete-orphan")
+    memories = relationship("UserMemory", back_populates="user", cascade="all, delete-orphan")
+    conversation_memories = relationship("ConversationMemoryState", back_populates="user", cascade="all, delete-orphan")

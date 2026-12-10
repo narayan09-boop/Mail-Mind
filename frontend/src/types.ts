@@ -168,6 +168,33 @@ export type AgentRoutingInfo = {
   latency_ms: number
 }
 
+export type AgentMemoryItem = {
+  id: string
+  category: string
+  fact: string
+  importance: number
+  source: string
+  access_count: number
+  updated_at?: string | null
+}
+
+export type AgentMemoryResponse = {
+  memories: AgentMemoryItem[]
+  session_state: {
+    session_id: string
+    last_topic: string
+    rolling_summary: string
+    pending_offer: string
+  }
+}
+
+export type AgentMemoryMeta = {
+  recalled_count: number
+  saved_facts: string[]
+  has_rolling_summary: boolean
+  pending_offer?: string
+}
+
 export type AgentChatMessage = {
   id: string
   role: 'user' | 'assistant'
@@ -175,6 +202,7 @@ export type AgentChatMessage = {
   tool_calls?: AgentToolCall[]
   mutated_resources?: string[]
   pending_actions?: AgentPendingAction[]
+  memory_meta?: AgentMemoryMeta
   routing?: AgentRoutingInfo
   created_at?: string
 }

@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { Brain } from 'lucide-react'
 import { api } from '../services/api'
-import type { AgentChatMessage, AgentPendingAction, AgentSession, AgentStatus } from '../types'
+import type { AgentChatMessage, AgentMemoryItem, AgentMemoryResponse, AgentPendingAction, AgentSession, AgentStatus } from '../types'
 import { FormattedMarkdown as FormattedResponse } from './FormattedMarkdown'
 import { MiloAvatar } from './MiloMascot'
 import { Badge, Button, IconButton, Select, Textarea, UiIcon } from './ui'
@@ -42,19 +43,39 @@ export function AgentCopilot({
   const [executedConfirmIds, setExecutedConfirmIds] = useState<Record<string, boolean>>({})
   const [confirmingKey, setConfirmingKey] = useState<string | null>(null)
   const [expandedTools, setExpandedTools] = useState<Record<string, boolean>>({})
+  const [memoryOpen, setMemoryOpen] = useState(false)
+  const [memories, setMemories] = useState<AgentMemoryItem[]>([])
+  const [sessionMemoryState, setSessionMemoryState] = useState<AgentMemoryResponse['session_state'] | null>(null)
+  const [newMemoryFact, setNewMemoryFact] = useState('')
+  const [savingMemory, setSavingMemory] = useState(false)
   const bottomRef = useRef<HTMLDivElement>(null)
+
+  const loadMemories = async (sid = sessionId) => {
+    try {
+      const memRes = await api.getAgentMemories(sid)
+      setMemories(memRes.memories || [])
+      setSessionMemoryState(memRes.session_state || null)
+    } catch {
+      // ignore
+    }
+  }
 
   const loadSessionData = async (sid: string) => {
     setLoadingHistory(true)
     try {
-      const [histRes, sessRes, statusRes] = await Promise.all([
+      const [histRes, sessRes, statusRes, memRes] = await Promise.all([
         api.getAgentHistory(sid),
         api.getAgentSessions().catch(() => ({ sessions: [] })),
         api.getAgentStatus().catch(() => null),
+        api.getAgentMemories(sid).catch(() => null),
       ])
       setMessages(histRes.messages || [])
       setSessions(sessRes.sessions || [])
       if (statusRes) setAgentStatus(statusRes)
+      if (memRes) {
+        setMemories(memRes.memories || [])
+        setSessionMemoryState(memRes.session_state || null)
+      }
     } catch {
       // ignore
     } finally {
@@ -105,6 +126,7 @@ export function AgentCopilot({
       setMessages((prev) => [...prev, reply])
       api.getAgentSessions().then((r) => setSessions(r.sessions || [])).catch(() => {})
       api.getAgentStatus().then(setAgentStatus).catch(() => {})
+      loadMemories(sessionId)
       if (reply.mutated_resources && reply.mutated_resources.length > 0) {
         await onMutated(reply.mutated_resources)
       }
@@ -128,9 +150,36 @@ export function AgentCopilot({
       await api.clearAgentHistory(sessionId)
       setMessages([])
       api.getAgentSessions().then((r) => setSessions(r.sessions || [])).catch(() => {})
-      toast('Conversation cleared')
+      loadMemories(sessionId)
+      toast('Conversation cleared (long-term memory kept)')
     } catch {
       toast('Failed to clear history')
+    }
+  }
+
+  const handleAddMemory = async () => {
+    const fact = newMemoryFact.trim()
+    if (fact.length < 4 || savingMemory) return
+    setSavingMemory(true)
+    try {
+      await api.addAgentMemory(fact, 'preference')
+      setNewMemoryFact('')
+      await loadMemories(sessionId)
+      toast('Saved to Milo Memory')
+    } catch (err: any) {
+      toast(err.message || 'Could not save memory')
+    } finally {
+      setSavingMemory(false)
+    }
+  }
+
+  const handleDeleteMemory = async (id: string) => {
+    try {
+      await api.deleteAgentMemory(id)
+      setMemories((prev) => prev.filter((m) => m.id !== id))
+      toast('Memory forgotten')
+    } catch {
+      toast('Failed to forget memory')
     }
   }
 
@@ -226,6 +275,20 @@ export function AgentCopilot({
                 ))}
               </Select>
             )}
+            <Button
+              size="sm"
+              variant={memoryOpen ? 'primary' : 'quiet'}
+              onClick={() => {
+                const next = !memoryOpen
+                setMemoryOpen(next)
+                if (next) loadMemories(sessionId)
+              }}
+              title="View what Milo remembers across chats"
+              style={{ height: 30, fontSize: 11.5, gap: 5, padding: '0 9px' }}
+            >
+              <Brain size={13} />
+              Memory{memories.length > 0 ? ` (${memories.length})` : ''}
+            </Button>
             <IconButton label="New conversation" onClick={handleNewChat}>
               <UiIcon name="plus-chat" size={15} />
             </IconButton>
@@ -259,6 +322,134 @@ export function AgentCopilot({
               <strong>Gemini engine disconnected</strong>
               {agentStatus.last_error ? ` (${agentStatus.last_error})` : ''}. Direct workspace commands still run; verify <code>GEMINI_API_KEY</code> on the server.
             </span>
+          </div>
+        )}
+
+        {/* Milo Persistent Memory Panel */}
+        {memoryOpen && (
+          <div
+            style={{
+              padding: '12px 16px',
+              background: 'var(--bg-subtle)',
+              borderBottom: '1px solid var(--line)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 10,
+              maxHeight: 290,
+              overflowY: 'auto',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12.5, fontWeight: 600 }}>
+                <Brain size={14} color="var(--accent)" />
+                Milo Memory · Persistent Across Chats
+              </div>
+              <button
+                type="button"
+                onClick={() => setMemoryOpen(false)}
+                style={{ background: 'none', border: 'none', cursor: 'pointer', color: 'var(--text-muted)', fontSize: 11.5 }}
+              >
+                Close
+              </button>
+            </div>
+
+            {sessionMemoryState && (sessionMemoryState.pending_offer || sessionMemoryState.rolling_summary) && (
+              <div
+                style={{
+                  fontSize: 11.5,
+                  padding: '7px 10px',
+                  borderRadius: 6,
+                  background: 'var(--surface)',
+                  border: '1px solid var(--line)',
+                  color: 'var(--text-secondary)',
+                  lineHeight: 1.45,
+                }}
+              >
+                {sessionMemoryState.pending_offer && (
+                  <div>
+                    <strong>Active offer:</strong> {sessionMemoryState.pending_offer}
+                  </div>
+                )}
+                {sessionMemoryState.rolling_summary && (
+                  <div style={{ marginTop: sessionMemoryState.pending_offer ? 4 : 0 }}>
+                    <strong>Session digest:</strong> {sessionMemoryState.rolling_summary}
+                  </div>
+                )}
+              </div>
+            )}
+
+            <div style={{ display: 'flex', gap: 6 }}>
+              <input
+                type="text"
+                placeholder="Teach Milo a lasting preference (e.g. 'Keep drafts under 4 lines')…"
+                value={newMemoryFact}
+                onChange={(e) => setNewMemoryFact(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    e.preventDefault()
+                    handleAddMemory()
+                  }
+                }}
+                style={{
+                  flex: 1,
+                  height: 32,
+                  padding: '0 10px',
+                  borderRadius: 6,
+                  border: '1px solid var(--line-strong)',
+                  background: 'var(--surface)',
+                  color: 'var(--text)',
+                  fontSize: 12,
+                }}
+              />
+              <Button size="sm" variant="primary" disabled={savingMemory || newMemoryFact.trim().length < 4} onClick={handleAddMemory}>
+                {savingMemory ? 'Saving…' : 'Remember'}
+              </Button>
+            </div>
+
+            {memories.length === 0 ? (
+              <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                No saved memories yet. Say &ldquo;remember that…&rdquo; in chat or add a preference above.
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+                {memories.map((m) => (
+                  <div
+                    key={m.id}
+                    style={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'space-between',
+                      gap: 10,
+                      padding: '6px 10px',
+                      borderRadius: 6,
+                      background: 'var(--surface)',
+                      border: '1px solid var(--line)',
+                      fontSize: 12,
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 7, minWidth: 0 }}>
+                      <Badge tone="neutral">{m.category}</Badge>
+                      <span style={{ color: 'var(--text)', lineHeight: 1.4 }}>{m.fact}</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => handleDeleteMemory(m.id)}
+                      title="Forget this memory"
+                      style={{
+                        background: 'none',
+                        border: 'none',
+                        cursor: 'pointer',
+                        color: 'var(--text-faint)',
+                        fontSize: 11,
+                        flexShrink: 0,
+                      }}
+                    >
+                      Forget
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
         )}
 
@@ -361,7 +552,7 @@ export function AgentCopilot({
                     >
                       <FormattedResponse text={msg.content} />
 
-                      {(msg.routing || toolsCount > 0) && (
+                      {(msg.routing || toolsCount > 0 || (msg.memory_meta && (msg.memory_meta.recalled_count > 0 || msg.memory_meta.saved_facts.length > 0))) && (
                         <div
                           style={{
                             marginTop: 10,
@@ -372,11 +563,14 @@ export function AgentCopilot({
                             gap: 6,
                           }}
                         >
-                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
                             <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11, color: 'var(--text-faint)' }}>
                               {msg.routing
                                 ? `${msg.routing.tier.replace(/_/g, ' ')} · ${msg.routing.latency_ms}ms`
                                 : 'Completed'}
+                              {msg.memory_meta && msg.memory_meta.recalled_count > 0
+                                ? ` · ${msg.memory_meta.recalled_count} mem`
+                                : ''}
                             </span>
                             {toolsCount > 0 && (
                               <button

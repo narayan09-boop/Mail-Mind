@@ -250,6 +250,17 @@ export const api = {
     request<{ messages: AgentChatMessage[]; session_id: string }>(`/agent/history?session_id=${sessionId}`),
   clearAgentHistory: (sessionId = 'default') =>
     request<{ status: string }>(`/agent/history?session_id=${sessionId}`, { method: 'DELETE' }),
+  getAgentMemories: (sessionId = 'default') =>
+    request<import('../types').AgentMemoryResponse>(`/agent/memories?session_id=${encodeURIComponent(sessionId)}`),
+  addAgentMemory: (fact: string, category = 'preference') =>
+    request<{ status: string; memory: import('../types').AgentMemoryItem }>('/agent/memories', {
+      method: 'POST',
+      body: JSON.stringify({ fact, category }),
+    }),
+  deleteAgentMemory: (memoryId: string) =>
+    request<{ status: string; id: string }>(`/agent/memories/${encodeURIComponent(memoryId)}`, { method: 'DELETE' }),
+  clearAgentMemories: () =>
+    request<{ status: string; deleted_count: number }>('/agent/memories', { method: 'DELETE' }),
   // Only the server-issued id is sent: the server executes the action it stored itself.
   confirmAgentAction: (action: AgentPendingAction) => {
     if (!action.id) {

@@ -147,6 +147,54 @@ class WorkspaceService:
         await self.email_repo.delete_email(email_obj)
         return {"status": "deleted", "id": email_id, "permanent": permanent}
 
+    async def mark_all_unread_read(self, user: User) -> Dict[str, Any]:
+        """Marks ALL unread emails read across both local workspace (inbox & archived) and live Gmail."""
+        from sqlalchemy import update as sql_update
+
+        unread_rows = list(
+            (
+                await self.db.execute(
+                    select(Email).where(Email.user_id == user.id, Email.is_unread == True)  # noqa: E712
+                )
+            )
+            .scalars()
+            .all()
+        )
+        local_count = len(unread_rows)
+        if local_count:
+            await self.db.execute(
+                sql_update(Email)
+                .where(Email.user_id == user.id, Email.is_unread == True)  # noqa: E712
+                .values(is_unread=False)
+                .execution_options(synchronize_session=False)
+            )
+            await self.db.flush()
+
+        gmail_marked = 0
+        try:
+            client = await self._get_gmail_client(user)
+            if client and not client.is_mock():
+                gmail_unread_ids = await client.list_all_message_ids(query="is:unread", max_total=500)
+                local_gids = [
+                    self._raw_gmail_id(e.gmail_message_id)
+                    for e in unread_rows
+                    if e.gmail_message_id and not e.gmail_message_id.startswith("msg_")
+                ]
+                merged_ids = list(dict.fromkeys([*gmail_unread_ids, *local_gids]))
+                if merged_ids:
+                    gmail_marked = await client.batch_modify_messages(merged_ids, remove_labels=["UNREAD"])
+        except Exception as exc:
+            logger.warning(f"Gmail batch mark-read skipped/partial for user {user.id}: {exc}")
+
+        affected = max(local_count, gmail_marked)
+        return {
+            "status": "success",
+            "action": "mark_read",
+            "affected_count": affected,
+            "local_updated": local_count,
+            "gmail_updated": gmail_marked,
+        }
+
     async def bulk_manage_by_filter(
         self,
         user: User,
@@ -163,10 +211,13 @@ class WorkspaceService:
         target_priority: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Atomically applies an inbox action across all matching emails (e.g. archive all Promotions)."""
+        if action == "mark_read" and unread_only and not any((query, sender, category, priority, starred_only)):
+            return await self.mark_all_unread_read(user)
+
         items, total = await self.email_repo.list_emails(
             user_id=user.id,
             page=1,
-            page_size=min(max(limit, 1), 200),
+            page_size=min(max(limit, 1), 500),
             category=category,
             priority=priority,
             unread_only=unread_only,
@@ -265,22 +316,72 @@ class WorkspaceService:
         category: Optional[str] = None,
         priority: Optional[str] = None,
     ) -> Dict[str, Any]:
-        updated = 0
-        for eid in email_ids:
+        clean_ids = list(dict.fromkeys(email_ids))
+        if not clean_ids:
+            return {"status": "success", "action": action, "affected_count": 0}
+
+        # Batch label operations in Gmail in one call instead of O(N) individual API calls
+        add_labels: List[str] = []
+        remove_labels: List[str] = []
+        if action == "archive":
+            remove_labels = ["INBOX"]
+        elif action == "unarchive":
+            add_labels = ["INBOX"]
+        elif action == "mark_read":
+            remove_labels = ["UNREAD"]
+        elif action == "mark_unread":
+            add_labels = ["UNREAD"]
+        elif action == "star":
+            add_labels = ["STARRED"]
+        elif action == "unstar":
+            remove_labels = ["STARRED"]
+
+        if add_labels or remove_labels:
+            rows = list(
+                (
+                    await self.db.execute(
+                        select(Email).where(Email.user_id == user.id, Email.id.in_(clean_ids))
+                    )
+                )
+                .scalars()
+                .all()
+            )
+            if not rows:
+                return {"status": "success", "action": action, "affected_count": 0}
+
             try:
+                client = await self._get_gmail_client(user)
+                if client and not client.is_mock():
+                    gids = [
+                        self._raw_gmail_id(e.gmail_message_id)
+                        for e in rows
+                        if e.gmail_message_id and not e.gmail_message_id.startswith("msg_")
+                    ]
+                    if gids:
+                        await client.batch_modify_messages(gids, add_labels=add_labels, remove_labels=remove_labels)
+            except Exception as e:
+                logger.warning(f"Gmail batch label sync skipped/failed ({action}): {e}")
+
+            for e in rows:
                 if action == "archive":
-                    await self.update_email(user, eid, is_archived=True)
+                    e.is_archived = True
                 elif action == "unarchive":
-                    await self.update_email(user, eid, is_archived=False)
+                    e.is_archived = False
                 elif action == "mark_read":
-                    await self.update_email(user, eid, is_unread=False)
+                    e.is_unread = False
                 elif action == "mark_unread":
-                    await self.update_email(user, eid, is_unread=True)
+                    e.is_unread = True
                 elif action == "star":
-                    await self.update_email(user, eid, is_starred=True)
+                    e.is_starred = True
                 elif action == "unstar":
-                    await self.update_email(user, eid, is_starred=False)
-                elif action == "delete":
+                    e.is_starred = False
+            await self.db.flush()
+            return {"status": "success", "action": action, "affected_count": len(rows)}
+
+        updated = 0
+        for eid in clean_ids:
+            try:
+                if action == "delete":
                     await self.delete_email(user, eid, permanent=False)
                 elif action == "categorize" and category:
                     await self.update_email(user, eid, category=category)

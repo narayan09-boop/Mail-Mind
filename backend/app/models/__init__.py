@@ -16,6 +16,7 @@ from backend.app.models.workspace import (
     PendingAgentAction,
 )
 from backend.app.models.auth_token import LoginCode, RevokedToken
+from backend.app.models.memory import UserMemory, ConversationMemoryState
 
 __all__ = [
     "Base",
@@ -39,4 +40,6 @@ __all__ = [
     "PendingAgentAction",
     "LoginCode",
     "RevokedToken",
+    "UserMemory",
+    "ConversationMemoryState",
 ]

@@ -64,6 +64,11 @@ TOOL_DOMAIN_MAP: Dict[str, List[str]] = {
         "get_workspace_settings",
         "update_workspace_settings",
     ],
+    "memory": [
+        "save_user_memory",
+        "recall_user_memories",
+        "forget_user_memory",
+    ],
 }
 
 ALL_DOMAINS: List[str] = list(TOOL_DOMAIN_MAP.keys())
@@ -92,12 +97,34 @@ _GREETING_SET = {
     "thanks",
     "thank you",
     "ty",
-    "ok",
-    "okay",
     "cool",
     "nice",
     "great",
 }
+
+_STANDALONE_ACK_SET = {"ok", "okay"}
+
+_AFFIRMATIVE_FOLLOWUPS = {
+    "yes", "yep", "yeah", "yea", "yup", "sure", "ok", "okay",
+    "go ahead", "do it", "please do", "yes please", "sounds good",
+    "confirm", "proceed", "yes do it", "go for it", "make it so",
+}
+
+_NEGATIVE_FOLLOWUPS = {
+    "no", "nope", "nah", "cancel", "stop", "never mind", "nevermind",
+    "don't", "do not", "skip", "leave it", "no thanks",
+}
+
+_ANAPHORA_MARKERS = (
+    "first one", "second one", "third one", "last one", "that one",
+    "this one", "these", "those", "him", "her", "them", "that email",
+    "that thread", "that task", "that meeting", "what about", "how about",
+    "and what", "anything else", "tell me more", "more details",
+)
+
+_MARK_ALL_READ_RE = re.compile(
+    r"\bmark\s+(?:all|every)(?:\s+(?:the|of\s+the|my|unread|inbox|remaining))*\s*(?:e?mails?|mails?|messages?|threads?)?\s*(?:as\s+)?read\b"
+)
 
 _COMPLEX_VERBS = (
     "summarize",
@@ -178,13 +205,17 @@ def _detect_domains(msg_norm: str) -> List[str]:
         domains.append("analytics_briefing")
     if any(k in msg_norm for k in ("setting", "preference", "confirm before send", "theme", "sync window")):
         domains.append("settings")
+    if any(k in msg_norm for k in ("remember", "forget", "prefer", "always", "never", "memory", "about me", "earlier", "last time", "previous", "before")):
+        domains.append("memory")
 
     # Actions on drafts/tasks/rules often need email lookup context first
     if any(d in domains for d in ("email_write", "tasks")) and "email_read" not in domains:
         domains.insert(0, "email_read")
 
     if not domains:
-        domains = ["email_read", "tasks", "analytics_briefing"]
+        domains = ["email_read", "tasks", "analytics_briefing", "memory"]
+    elif "memory" not in domains and len(msg_norm.split()) >= 6:
+        domains.append("memory")
 
     return domains
 
@@ -204,21 +235,73 @@ def build_scoped_tools(
     return types.Tool(function_declarations=filtered)
 
 
-def classify_query(message: str) -> SegregatedRoute:
+def classify_query(
+    message: str,
+    working_context: Optional[Dict[str, object]] = None,
+) -> SegregatedRoute:
     """
-    Query Segregation Layer:
-    Inspects user intent in <1ms and selects the minimum-latency execution tier:
+    Context-Aware Query Segregation Layer:
+    Inspects user intent + session working memory in <1ms and selects the optimal execution tier:
     - instant_chat: zero DB queries, zero LLM calls
     - direct_fast_path: deterministic workspace query/action, zero LLM calls
-    - scoped_fast_agent: Gemini with thinking_budget=0 + domain-filtered tools
-    - deep_agentic: Full 37-tool executive Chief of Staff with capped thinking budget
+    - scoped_fast_agent: Gemini with domain-filtered tools + full working/long-term memory
+    - deep_agentic: Full-tool Chief of Staff with reasoning budget + full multi-tier memory
     """
     msg_norm = _normalize(message)
     words = msg_norm.split()
+    stripped_q = msg_norm.rstrip("?")
+
+    ctx = working_context or {}
+    has_history = bool(ctx.get("has_history"))
+    pending_offer = str(ctx.get("pending_offer") or "").strip()
+    pending_action = dict(ctx.get("pending_offer_action") or {}) if isinstance(ctx.get("pending_offer_action"), dict) else {}
+
+    # Context-aware conversational follow-ups & confirmations BEFORE greeting fast-exit
+    is_affirmative = stripped_q in _AFFIRMATIVE_FOLLOWUPS
+    is_negative = stripped_q in _NEGATIVE_FOLLOWUPS
+    is_anaphora = any(m in msg_norm for m in _ANAPHORA_MARKERS) or (len(words) <= 5 and has_history and any(w in words for w in ("it", "them", "that", "those", "this", "why", "more", "explain", "yes", "ok", "okay")))
+
+    if is_affirmative and pending_offer:
+        offer_type = str(pending_action.get("type") or "")
+        if offer_type == "mark_all_read":
+            return SegregatedRoute(
+                tier="direct_fast_path",
+                reason="Confirmed pending offer to mark all unread emails as read",
+                fast_intent="mark_all_read",
+                domains=["email_write"],
+                thinking_budget=0,
+                history_limit=12,
+                max_turns=0,
+            )
+        offer_domain = str(pending_action.get("domain") or "email_read")
+        follow_domains = list(dict.fromkeys([offer_domain, "email_read", "email_write", "tasks", "calendar", "memory"]))
+        return SegregatedRoute(
+            tier="scoped_fast_agent",
+            reason=f"Conversational confirmation bound to pending offer ({offer_type or 'follow_up'})",
+            domains=follow_domains,
+            thinking_budget=64,
+            history_limit=12,
+            max_turns=6,
+        )
+
+    if (is_affirmative or is_negative or is_anaphora) and has_history:
+        ctx_domains = _detect_domains(f"{msg_norm} {ctx.get('last_topic', '')}".strip())
+        if pending_action.get("domain") and pending_action["domain"] not in ctx_domains:
+            ctx_domains.insert(0, str(pending_action["domain"]))
+        for d in ("email_read", "email_write", "memory"):
+            if d not in ctx_domains:
+                ctx_domains.append(d)
+        return SegregatedRoute(
+            tier="scoped_fast_agent",
+            reason="Context-aware conversational follow-up using working memory",
+            domains=ctx_domains,
+            thinking_budget=64,
+            history_limit=12,
+            max_turns=6,
+        )
 
     # Tier 0: Instant conversational greetings & help
-    stripped_q = msg_norm.rstrip("?")
-    if stripped_q in _GREETING_SET or (len(words) <= 3 and stripped_q.startswith(("hi ", "hello ", "hey ", "thanks "))):
+    if stripped_q in _GREETING_SET or (not has_history and stripped_q in _STANDALONE_ACK_SET) or (len(words) <= 3 and stripped_q.startswith(("hi ", "hello ", "hey ", "thanks "))):
         return SegregatedRoute(
             tier="instant_chat",
             reason="Instant conversational response without LLM latency",
@@ -235,6 +318,19 @@ def classify_query(message: str) -> SegregatedRoute:
             reason="Instant capabilities overview without LLM latency",
             fast_intent="help",
             domains=[],
+            thinking_budget=0,
+            history_limit=0,
+            max_turns=0,
+        )
+
+    # Disqualify Tier 1 if nuance, memory recall/save, sender filter, or multi-step clauses exist
+    has_filter_qualifier = any(k in msg_norm for k in ("from ", "about ", "with ", "before ", "after ", "remember", "forget"))
+    if _MARK_ALL_READ_RE.search(msg_norm) and not has_filter_qualifier:
+        return SegregatedRoute(
+            tier="direct_fast_path",
+            reason="Direct bulk mark-all-read execution without LLM overhead",
+            fast_intent="mark_all_read",
+            domains=["email_write"],
             thinking_budget=0,
             history_limit=0,
             max_turns=0,
@@ -395,6 +491,7 @@ def classify_query(message: str) -> SegregatedRoute:
             )
 
     domains = _detect_domains(msg_norm)
+    is_memory_query = any(k in msg_norm for k in ("remember", "forget", "memory", "about me", "earlier", "last time", "previous"))
     is_deep = (
         any(m in msg_norm for m in _DEEP_MARKERS)
         or len(domains) >= 3
@@ -404,18 +501,18 @@ def classify_query(message: str) -> SegregatedRoute:
     if is_deep:
         return SegregatedRoute(
             tier="deep_agentic",
-            reason="Complex multi-domain workflow routed to full-tool Chief of Staff",
+            reason="Complex multi-domain workflow routed to full-tool Chief of Staff with full memory",
             domains=ALL_DOMAINS,
             thinking_budget=256,
-            history_limit=8,
+            history_limit=16,
             max_turns=14,
         )
 
     return SegregatedRoute(
         tier="scoped_fast_agent",
-        reason=f"Scoped Gemini agent ({', '.join(domains)}) with zero thinking overhead",
+        reason=f"Scoped Gemini agent ({', '.join(domains)}) with working & long-term memory",
         domains=domains,
-        thinking_budget=0,
-        history_limit=4,
-        max_turns=5,
+        thinking_budget=64 if is_memory_query else 0,
+        history_limit=12,
+        max_turns=6,
     )

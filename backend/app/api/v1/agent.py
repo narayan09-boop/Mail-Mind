@@ -10,6 +10,7 @@ from backend.app.models.user import User
 from backend.app.services.auth_service import get_current_user
 from backend.app.services.agent_service import AGENT_TOOLS, AgentService, PendingActionError
 from backend.app.services.gemini_service import gemini_service
+from backend.app.services.memory_service import MemoryService
 from backend.app.utils.email_security import InvalidEmailInput
 
 router = APIRouter(prefix="/agent", tags=["AI Copilot Agent"])
@@ -18,6 +19,11 @@ router = APIRouter(prefix="/agent", tags=["AI Copilot Agent"])
 class AgentChatRequest(BaseModel):
     message: str = Field(..., min_length=1, max_length=4000)
     session_id: str = Field(default="default", max_length=100)
+
+
+class CreateMemoryRequest(BaseModel):
+    fact: str = Field(..., min_length=4, max_length=500)
+    category: str = Field(default="preference", max_length=40)
 
 
 class ConfirmActionRequest(BaseModel):
@@ -125,3 +131,89 @@ async def confirm_agent_action(
     except Exception as exc:
         logger.error(f"Confirming agent action failed ({type(exc).__name__})", exc_info=True)
         raise HTTPException(status_code=400, detail="The action could not be completed. Please try again.")
+
+
+@router.get("/memories", summary="List Milo's saved long-term memories and active session working summary")
+async def get_agent_memories(
+    session_id: str = Query("default", max_length=100),
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    mem_svc = MemoryService(db)
+    memories = await mem_svc.list_memories(current_user.id, active_only=True)
+    session_state = await mem_svc.get_session_state_readonly(current_user.id, session_id)
+    return {
+        "memories": [
+            {
+                "id": m.id,
+                "category": m.category,
+                "fact": m.fact,
+                "importance": round(float(m.importance or 0.7), 2),
+                "source": m.source,
+                "access_count": int(m.access_count or 1),
+                "updated_at": m.updated_at.isoformat() if m.updated_at else None,
+            }
+            for m in memories
+        ],
+        "session_state": {
+            "session_id": session_id,
+            "last_topic": (session_state.last_topic if session_state else "") or "",
+            "rolling_summary": (session_state.rolling_summary if session_state else "") or "",
+            "pending_offer": (session_state.pending_offer if session_state else "") or "",
+        },
+    }
+
+
+@router.post("/memories", summary="Save an explicit preference or fact to Milo's long-term memory")
+async def create_agent_memory(
+    payload: CreateMemoryRequest,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    mem_svc = MemoryService(db)
+    try:
+        row, created = await mem_svc.save_memory(
+            user_id=current_user.id,
+            fact=payload.fact,
+            category=payload.category,
+            importance=0.95,
+            confidence=1.0,
+            source="manual",
+        )
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
+    return {
+        "status": "created" if created else "updated",
+        "memory": {
+            "id": row.id,
+            "category": row.category,
+            "fact": row.fact,
+            "importance": round(float(row.importance or 0.95), 2),
+            "source": row.source,
+            "access_count": int(row.access_count or 1),
+            "updated_at": row.updated_at.isoformat() if row.updated_at else None,
+        },
+    }
+
+
+@router.delete("/memories/{memory_id}", summary="Forget a specific saved memory")
+async def delete_agent_memory(
+    memory_id: str,
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    mem_svc = MemoryService(db)
+    deleted = await mem_svc.delete_memory(current_user.id, memory_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Memory not found.")
+    return {"status": "deleted", "id": memory_id}
+
+
+@router.delete("/memories", summary="Clear all saved long-term memories for the current user")
+async def clear_agent_memories(
+    current_user: User = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    mem_svc = MemoryService(db)
+    count = await mem_svc.clear_all_memories(current_user.id)
+    return {"status": "cleared", "deleted_count": count}

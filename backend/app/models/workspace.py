@@ -1,7 +1,7 @@
 import uuid
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
-from sqlalchemy import String, Boolean, DateTime, ForeignKey, Text, JSON, Integer
+from sqlalchemy import String, Boolean, DateTime, ForeignKey, Text, JSON, Integer, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from backend.app.core.database import Base, TimestampMixin
 
@@ -56,6 +56,12 @@ class AgentMessage(Base, TimestampMixin):
     tool_calls: Mapped[list] = mapped_column(JSON, default=list)
     mutated_resources: Mapped[list] = mapped_column(JSON, default=list)
     pending_actions: Mapped[list] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=lambda: datetime.now(timezone.utc),
+        server_default=func.now(),
+        nullable=False,
+    )
 
     user = relationship("User", back_populates="agent_messages")
 
