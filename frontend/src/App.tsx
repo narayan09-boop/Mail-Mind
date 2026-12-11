@@ -40,6 +40,7 @@ import { InteractiveCalendar } from './components/InteractiveCalendar'
 import { LandingPage } from './components/LandingPage'
 import { MiloCompanionDock } from './components/MiloMascot'
 import { RulesAndContactsView } from './components/RulesAndContactsView'
+import { RipplePulseLoader } from './components/ui/ripple-pulse-loader'
 import { Badge, Button, EmptyState, IconButton, Input, Modal, Select, Switch, Textarea, UiIcon, type UiIconName } from './components/ui'
 import { api, clearToken, getToken, setToken } from './services/api'
 import type {
@@ -3458,11 +3459,16 @@ export default function App() {
 
   if (initializing) {
     return (
-      <div style={{ minHeight: '100vh', display: 'grid', placeItems: 'center', background: 'var(--bg)', color: 'var(--text-muted)' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <UiIcon name="sync" size={16} className="sync-spinning" />
-          <span>Loading workspace…</span>
-        </div>
+      <div
+        style={{
+          minHeight: '100vh',
+          display: 'grid',
+          placeItems: 'center',
+          background: 'radial-gradient(circle at 50% 45%, rgba(255,255,255,0.035) 0%, #050608 62%, #020304 100%)',
+          padding: 24,
+        }}
+      >
+        <RipplePulseLoader label="Syncing your workspace" size={250} />
       </div>
     )
   }
