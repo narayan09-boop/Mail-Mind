@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../services/api'
+import { playSound } from '../utils/sounds'
 import type { ContactEntry, EmailRule } from '../types'
 import { Badge, Button, EmptyState, IconButton, Input, Modal, Select, Switch, UiIcon } from './ui'
 
@@ -47,8 +48,10 @@ export function RulesAndContactsView({
     try {
       await api.updateRule(rule.id, { is_active: !rule.is_active })
       await loadData()
+      playSound('toggle')
       toast(rule.is_active ? 'Rule paused' : 'Rule activated')
     } catch (err: any) {
+      playSound('error')
       toast(err.message || 'Failed to update rule')
     }
   }
@@ -57,20 +60,25 @@ export function RulesAndContactsView({
     try {
       await api.deleteRule(id)
       await loadData()
+      playSound('delete')
       toast('Rule deleted')
     } catch (err: any) {
+      playSound('error')
       toast(err.message || 'Failed to delete rule')
     }
   }
 
   const handleRunRules = async () => {
     setRunningRules(true)
+    playSound('syncStart')
     try {
       const res = await api.runRules()
       await loadData()
       await onRefreshAll()
+      playSound('taskComplete')
       toast(`Evaluated ${res.rules_evaluated} rule(s) · ${res.emails_matched} email(s) updated`)
     } catch (err: any) {
+      playSound('error')
       toast(err.message || 'Failed to execute rules')
     } finally {
       setRunningRules(false)
@@ -81,13 +89,16 @@ export function RulesAndContactsView({
     try {
       if (contact.is_vip) {
         await api.removeVipContact(contact.email)
+        playSound('unstar')
         toast(`Removed VIP status for ${contact.name}`)
       } else {
         await api.setVipContact({ email: contact.email, name: contact.name, auto_priority: 'critical' })
+        playSound('star')
         toast(`${contact.name} marked as VIP`)
       }
       await loadData()
     } catch (err: any) {
+      playSound('error')
       toast(err.message || 'Failed to update VIP status')
     }
   }

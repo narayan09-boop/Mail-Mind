@@ -14,6 +14,7 @@ import {
 } from 'lucide-react'
 import { ColdEmailCrowdHero, OPEN_PEEPS, type Reach } from '@/components/ui/cold-email-crowd-hero'
 import MeadowRiseFooter from '@/components/ui/meadow-rise-footer'
+import { playSound } from '../utils/sounds'
 import { MailMindLogo } from './BrandSystem'
 import { MILO_AVATAR_URL, MiloAvatar } from './MiloMascot'
 
@@ -301,7 +302,7 @@ const TERMS_SECTIONS = [
 function MailMindHeroBrandMark({ size = 26 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 64 64" fill="none" aria-hidden="true" style={{ display: 'block', flexShrink: 0 }}>
-      <rect width="64" height="64" rx="16" fill="#2e7d5b" />
+      <rect width="64" height="64" rx="16" fill="#c85a32" />
       <path
         d="M15 44V22.5C15 19.6 18.4 18 20.6 19.9L32 29.6V38L21.5 29.1V44C21.5 45.4 20.4 46.5 19 46.5H17.5C16.1 46.5 15 45.4 15 44Z"
         fill="#FFFFFF"
@@ -312,7 +313,7 @@ function MailMindHeroBrandMark({ size = 26 }: { size?: number }) {
       />
       <path
         d="M32 29.6L43.4 19.9C45.6 18 49 19.6 49 22.5V23.5L32 38V29.6Z"
-        fill="#b5d98c"
+        fill="#f3a378"
       />
     </svg>
   )
@@ -331,7 +332,7 @@ function MailMindBeaconMark() {
       />
       <path
         d="M32 30.2L47.1 17.3C49.9 14.9 54 16.9 54 20.5V21.6L32 40.4V30.2Z"
-        fill="#cfe4d8"
+        fill="#f2d5c4"
       />
     </svg>
   )
@@ -363,6 +364,7 @@ export function LandingPage({
   })
 
   const openLegal = (kind: 'privacy' | 'terms' | null) => {
+    playSound(kind ? 'modalOpen' : 'modalClose')
     setLegalView(kind)
     const nextPath = kind ? `/${kind}` : '/'
     if (window.location.pathname !== nextPath) {
@@ -381,6 +383,7 @@ export function LandingPage({
   }, [])
 
   const handleExplore = () => {
+    playSound('button')
     if (isLoggedIn && onGoToDashboard) {
       onGoToDashboard()
       return
@@ -400,7 +403,7 @@ export function LandingPage({
     const isPrivacy = legalView === 'privacy'
     return (
       <MotionConfig reducedMotion="user">
-        <div style={{ minHeight: '100vh', background: '#f5f9f4', color: '#37352f', fontFamily: 'Inter, system-ui, sans-serif' }}>
+        <div style={{ minHeight: '100vh', background: '#fbf7f2', color: '#37352f', fontFamily: 'Inter, system-ui, sans-serif' }}>
           <header
             style={{
               position: 'sticky',
@@ -441,7 +444,7 @@ export function LandingPage({
           </header>
 
           <main style={{ maxWidth: 820, margin: '0 auto', padding: '64px 24px 96px', color: '#504e49', lineHeight: 1.75 }}>
-            <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11.5, color: '#2e7d5b', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 10 }}>
+            <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11.5, color: '#c85a32', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 10 }}>
               {isPrivacy ? 'LEGAL / PRIVACY POLICY' : 'LEGAL / TERMS OF SERVICE'}
             </div>
             <h1 style={{ fontFamily: '"Source Serif 4", Georgia, serif', fontSize: 'clamp(32px, 4vw, 46px)', fontWeight: 400, color: '#37352f', marginBottom: 14 }}>
@@ -451,7 +454,7 @@ export function LandingPage({
               Effective Date: {LEGAL_META.effectiveDate} · Application: {LEGAL_META.domain} · Contact: {LEGAL_META.contactEmail}
             </p>
 
-            <div style={{ display: 'inline-flex', gap: 6, padding: 4, borderRadius: 999, background: '#e6f1eb', marginBottom: 28 }}>
+            <div style={{ display: 'inline-flex', gap: 6, padding: 4, borderRadius: 999, background: '#fceee5', marginBottom: 28 }}>
               <button
                 type="button"
                 onClick={() => openLegal('privacy')}
@@ -459,8 +462,8 @@ export function LandingPage({
                   padding: '7px 16px',
                   borderRadius: 999,
                   border: 'none',
-                  background: isPrivacy ? '#2e7d5b' : 'transparent',
-                  color: isPrivacy ? '#ffffff' : '#256b4c',
+                  background: isPrivacy ? '#c85a32' : 'transparent',
+                  color: isPrivacy ? '#ffffff' : '#9e411f',
                   fontSize: 13,
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -475,8 +478,8 @@ export function LandingPage({
                   padding: '7px 16px',
                   borderRadius: 999,
                   border: 'none',
-                  background: !isPrivacy ? '#2e7d5b' : 'transparent',
-                  color: !isPrivacy ? '#ffffff' : '#256b4c',
+                  background: !isPrivacy ? '#c85a32' : 'transparent',
+                  color: !isPrivacy ? '#ffffff' : '#9e411f',
                   fontSize: 13,
                   fontWeight: 600,
                   cursor: 'pointer',
@@ -510,7 +513,7 @@ export function LandingPage({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div style={{ minHeight: '100vh', background: '#f5f9f4', color: '#37352f', fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif' }}>
+      <div style={{ minHeight: '100vh', background: '#fbf7f2', color: '#37352f', fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif' }}>
         {authError && (
           <div
             style={{
@@ -554,7 +557,7 @@ export function LandingPage({
               { label: 'How it works', href: '#workflow' },
               { label: 'Reliability', href: '#evaluation' },
               { label: 'Security', href: '#security' },
-              { label: 'Guide', onClick: () => setDocsOpen(true) },
+              { label: 'Guide', onClick: () => { playSound('modalOpen'); setDocsOpen(true) } },
             ]}
             logoNode={<MailMindHeroBrandMark size={26} />}
             beaconMarkNode={<MailMindBeaconMark />}
@@ -563,7 +566,7 @@ export function LandingPage({
         </section>
 
         {/* MEET MILO — INTERACTIVE BRAND COMPANION SECTION */}
-        <section id="milo" style={{ background: '#f5f9f4', borderTop: '1px solid rgba(55,53,47,0.08)' }}>
+        <section id="milo" style={{ background: '#fbf7f2', borderTop: '1px solid rgba(55,53,47,0.08)' }}>
           <div style={{ maxWidth: 1200, margin: '0 auto', padding: '80px 24px' }}>
             <div
               style={{
@@ -583,8 +586,8 @@ export function LandingPage({
                 style={{
                   position: 'relative',
                   borderRadius: 20,
-                  background: 'linear-gradient(155deg, #eef6f0 0%, #f5f9f4 60%, #e7f2f7 100%)',
-                  border: '1px solid rgba(46,125,91,0.16)',
+                  background: 'linear-gradient(155deg, #fdf4ea 0%, #fbf7f2 60%, #e7f2f7 100%)',
+                  border: '1px solid rgba(200,90,50,0.16)',
                   padding: '28px 24px 0',
                   display: 'flex',
                   flexDirection: 'column',
@@ -597,9 +600,9 @@ export function LandingPage({
                   <motion.span
                     animate={{ scale: [1, 1.25, 1] }}
                     transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-                    style={{ width: 8, height: 8, borderRadius: '50%', background: '#2e7d5b' }}
+                    style={{ width: 8, height: 8, borderRadius: '50%', background: '#c85a32' }}
                   />
-                  <span style={{ fontSize: 12, fontWeight: 700, color: '#256b4c', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+                  <span style={{ fontSize: 12, fontWeight: 700, color: '#9e411f', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
                     Milo · Active Mail Manager
                   </span>
                 </div>
@@ -614,12 +617,12 @@ export function LandingPage({
                     transition={{ duration: 0.22 }}
                     style={{
                       background: '#ffffff',
-                      border: '1px solid rgba(46,125,91,0.2)',
+                      border: '1px solid rgba(200,90,50,0.2)',
                       borderRadius: 16,
                       padding: '10px 16px',
                       fontSize: 13.5,
                       fontWeight: 600,
-                      color: '#256b4c',
+                      color: '#9e411f',
                       boxShadow: '0 10px 24px -14px rgba(30,40,35,0.28)',
                       textAlign: 'center',
                       maxWidth: 290,
@@ -643,6 +646,7 @@ export function LandingPage({
                   whileTap={{ scale: 0.96, y: -12 }}
                   style={{ cursor: 'pointer', margin: '18px 0 26px', position: 'relative' }}
                   onClick={() => {
+                    playSound('miloWake')
                     const idx = MILO_DEMOS.findIndex((d) => d.id === selectedMilo.id)
                     setSelectedMiloId(MILO_DEMOS[(idx + 1) % MILO_DEMOS.length].id)
                   }}
@@ -656,7 +660,7 @@ export function LandingPage({
                       position: 'absolute',
                       inset: -12,
                       borderRadius: '50%',
-                      background: 'radial-gradient(circle, rgba(46,125,91,0.28) 0%, rgba(46,125,91,0) 70%)',
+                      background: 'radial-gradient(circle, rgba(200,90,50,0.28) 0%, rgba(200,90,50,0) 70%)',
                       pointerEvents: 'none',
                     }}
                   />
@@ -687,8 +691,8 @@ export function LandingPage({
                     gap: 8,
                     padding: '4px 12px',
                     borderRadius: 999,
-                    background: '#e6f1eb',
-                    color: '#256b4c',
+                    background: '#fceee5',
+                    color: '#9e411f',
                     fontSize: 12,
                     fontWeight: 600,
                     letterSpacing: '0.06em',
@@ -724,12 +728,15 @@ export function LandingPage({
                         type="button"
                         whileHover={{ y: -2 }}
                         whileTap={{ scale: 0.97 }}
-                        onClick={() => setSelectedMiloId(demo.id)}
+                        onClick={() => {
+                          playSound('click')
+                          setSelectedMiloId(demo.id)
+                        }}
                         style={{
                           padding: '8px 14px',
                           borderRadius: 999,
-                          border: active ? '1.5px solid #2e7d5b' : '1px solid rgba(55,53,47,0.14)',
-                          background: active ? '#2e7d5b' : '#fafbfa',
+                          border: active ? '1.5px solid #c85a32' : '1px solid rgba(55,53,47,0.14)',
+                          background: active ? '#c85a32' : '#fafbfa',
                           color: active ? '#ffffff' : '#37352f',
                           fontSize: 13,
                           fontWeight: 600,
@@ -752,20 +759,20 @@ export function LandingPage({
                     transition={{ duration: 0.2 }}
                     style={{
                       borderRadius: 16,
-                      background: '#f5f9f4',
-                      border: '1px solid rgba(46,125,91,0.18)',
+                      background: '#fbf7f2',
+                      border: '1px solid rgba(200,90,50,0.18)',
                       padding: 18,
                       marginBottom: 20,
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
                       <MiloAvatar size={28} mood="calm" interactive={false} />
-                      <span style={{ fontSize: 12.5, fontWeight: 700, color: '#256b4c' }}>{selectedMilo.status}</span>
+                      <span style={{ fontSize: 12.5, fontWeight: 700, color: '#9e411f' }}>{selectedMilo.status}</span>
                     </div>
                     <p style={{ fontSize: 14, color: '#37352f', lineHeight: 1.55, marginBottom: 8 }}>
                       {selectedMilo.detail}
                     </p>
-                    <div style={{ fontSize: 12.5, fontWeight: 600, color: '#2e7d5b' }}>
+                    <div style={{ fontSize: 12.5, fontWeight: 600, color: '#c85a32' }}>
                       ✓ {selectedMilo.followUp}
                     </div>
                   </motion.div>
@@ -809,8 +816,8 @@ export function LandingPage({
                   gap: 8,
                   padding: '4px 12px',
                   borderRadius: 999,
-                  background: '#e6f1eb',
-                  color: '#256b4c',
+                  background: '#fceee5',
+                  color: '#9e411f',
                   fontSize: 12,
                   fontWeight: 600,
                   letterSpacing: '0.06em',
@@ -857,16 +864,19 @@ export function LandingPage({
                       type="button"
                       whileHover={{ x: 3 }}
                       transition={{ duration: 0.18 }}
-                      onClick={() => setSelectedSampleId(item.id)}
+                      onClick={() => {
+                        playSound(item.id === 'em_002' ? 'archive' : 'click')
+                        setSelectedSampleId(item.id)
+                      }}
                       style={{
                         textAlign: 'left',
                         padding: '14px 18px',
                         borderRadius: 14,
-                        border: active ? '1.5px solid #2e7d5b' : '1px solid rgba(55,53,47,0.1)',
-                        background: active ? '#f5f9f4' : '#ffffff',
+                        border: active ? '1.5px solid #c85a32' : '1px solid rgba(55,53,47,0.1)',
+                        background: active ? '#fbf7f2' : '#ffffff',
                         cursor: 'pointer',
                         transition: 'border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.18s ease',
-                        boxShadow: active ? '0 10px 26px -14px rgba(46,125,91,0.35)' : 'none',
+                        boxShadow: active ? '0 10px 26px -14px rgba(200,90,50,0.35)' : 'none',
                         display: 'flex',
                         alignItems: 'center',
                         gap: 14,
@@ -888,8 +898,8 @@ export function LandingPage({
                           width: 44,
                           height: 44,
                           borderRadius: '50%',
-                          background: active ? '#e6f1eb' : '#f4f6f4',
-                          border: active ? '1.5px solid #2e7d5b' : '1px solid rgba(55,53,47,0.1)',
+                          background: active ? '#fceee5' : '#f4f6f4',
+                          border: active ? '1.5px solid #c85a32' : '1px solid rgba(55,53,47,0.1)',
                           overflow: 'hidden',
                           flexShrink: 0,
                         }}
@@ -917,7 +927,7 @@ export function LandingPage({
                               width: 16,
                               height: 16,
                               borderRadius: '50%',
-                              background: '#2e7d5b',
+                              background: '#c85a32',
                               color: '#ffffff',
                               display: 'grid',
                               placeItems: 'center',
@@ -937,8 +947,8 @@ export function LandingPage({
                               fontWeight: 600,
                               padding: '2px 8px',
                               borderRadius: 999,
-                              background: active ? '#2e7d5b' : '#e6f1eb',
-                              color: active ? '#ffffff' : '#256b4c',
+                              background: active ? '#c85a32' : '#fceee5',
+                              color: active ? '#ffffff' : '#9e411f',
                               flexShrink: 0,
                             }}
                           >
@@ -959,8 +969,8 @@ export function LandingPage({
               <div
                 style={{
                   borderRadius: 18,
-                  background: '#f5f9f4',
-                  border: '1px solid #cfe4d8',
+                  background: '#fbf7f2',
+                  border: '1px solid #f2d5c4',
                   padding: 28,
                   display: 'flex',
                   flexDirection: 'column',
@@ -980,10 +990,10 @@ export function LandingPage({
                         padding: '5px 12px',
                         borderRadius: 999,
                         background: '#ffffff',
-                        border: '1px solid #cfe4d8',
+                        border: '1px solid #f2d5c4',
                         fontSize: 12.5,
                         fontWeight: 600,
-                        color: '#256b4c',
+                        color: '#9e411f',
                       }}
                     >
                       <CheckCircle2 size={14} /> {selectedSample.action}
@@ -1021,10 +1031,10 @@ export function LandingPage({
                             height: 58,
                             borderRadius: 16,
                             background: '#ffffff',
-                            border: '1px solid #cfe4d8',
+                            border: '1px solid #f2d5c4',
                             overflow: 'hidden',
                             flexShrink: 0,
-                            boxShadow: '0 10px 22px -12px rgba(46,125,91,0.35)',
+                            boxShadow: '0 10px 22px -12px rgba(200,90,50,0.35)',
                           }}
                         >
                           <img
@@ -1042,7 +1052,7 @@ export function LandingPage({
                               width: 15,
                               height: 15,
                               borderRadius: '50%',
-                              background: '#2e7d5b',
+                              background: '#c85a32',
                               color: '#ffffff',
                               display: 'grid',
                               placeItems: 'center',
@@ -1053,7 +1063,7 @@ export function LandingPage({
                           </motion.span>
                         </motion.div>
                         <div>
-                          <div style={{ fontSize: 12, fontWeight: 600, color: '#2e7d5b' }}>{selectedSample.sender}</div>
+                          <div style={{ fontSize: 12, fontWeight: 600, color: '#c85a32' }}>{selectedSample.sender}</div>
                           <h3 style={{ fontSize: 19, fontWeight: 600, color: '#37352f', lineHeight: 1.25 }}>{selectedSample.subject}</h3>
                         </div>
                       </div>
@@ -1061,14 +1071,14 @@ export function LandingPage({
                       <p style={{ fontSize: 14.5, lineHeight: 1.65, color: '#504e49', marginBottom: 18 }}>{selectedSample.summary}</p>
 
                       <div style={{ padding: 14, borderRadius: 12, background: '#ffffff', border: '1px solid rgba(55,53,47,0.08)', marginBottom: 14 }}>
-                        <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, color: '#2e7d5b', textTransform: 'uppercase', marginBottom: 4 }}>
+                        <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, color: '#c85a32', textTransform: 'uppercase', marginBottom: 4 }}>
                           Why MailMind picked this
                         </div>
                         <div style={{ fontSize: 13.5, color: '#37352f', lineHeight: 1.55 }}>{selectedSample.reason}</div>
                       </div>
 
                       <div style={{ padding: 14, borderRadius: 12, background: '#ffffff', border: '1px solid rgba(55,53,47,0.08)' }}>
-                        <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, color: '#2e7d5b', textTransform: 'uppercase', marginBottom: 4 }}>
+                        <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, color: '#c85a32', textTransform: 'uppercase', marginBottom: 4 }}>
                           Prepared Next Step / Reply Draft
                         </div>
                         <div style={{ fontSize: 13.5, color: '#37352f', lineHeight: 1.55 }}>{selectedSample.draft}</div>
@@ -1090,7 +1100,7 @@ export function LandingPage({
                       padding: '0 18px',
                       borderRadius: 10,
                       border: 'none',
-                      background: '#2e7d5b',
+                      background: '#c85a32',
                       color: '#ffffff',
                       fontSize: 13.5,
                       fontWeight: 600,
@@ -1106,11 +1116,11 @@ export function LandingPage({
         </section>
 
         {/* WORKFLOW: INTERACTIVE EDITORIAL TIME-RAIL ("A DAY WITH MILO") */}
-        <section id="workflow" style={{ background: '#f5f9f4' }}>
+        <section id="workflow" style={{ background: '#fbf7f2' }}>
           <div style={{ maxWidth: 1200, margin: '0 auto', padding: '92px 24px' }}>
             <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-end', gap: 20, marginBottom: 48 }}>
               <div style={{ maxWidth: 620 }}>
-                <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 12, color: '#2e7d5b', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 10 }}>
+                <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 12, color: '#c85a32', letterSpacing: '0.08em', textTransform: 'uppercase', marginBottom: 10 }}>
                   HOW MAILMIND WORKS
                 </div>
                 <h2
@@ -1146,7 +1156,7 @@ export function LandingPage({
                         top: 16,
                         bottom: 16,
                         width: 1,
-                        background: 'rgba(46,125,91,0.2)',
+                        background: 'rgba(200,90,50,0.2)',
                       }}
                     />
                     <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -1156,7 +1166,10 @@ export function LandingPage({
                           <button
                             key={item.step}
                             type="button"
-                            onClick={() => setActiveDayStage(idx)}
+                            onClick={() => {
+                              playSound('click')
+                              setActiveDayStage(idx)
+                            }}
                             onMouseEnter={() => setActiveDayStage(idx)}
                             style={{
                               position: 'relative',
@@ -1175,8 +1188,8 @@ export function LandingPage({
                             <motion.span
                               animate={{
                                 scale: isActive ? 1.25 : 0.85,
-                                backgroundColor: isActive ? '#2e7d5b' : '#ffffff',
-                                borderColor: isActive ? '#2e7d5b' : 'rgba(46,125,91,0.45)',
+                                backgroundColor: isActive ? '#c85a32' : '#ffffff',
+                                borderColor: isActive ? '#c85a32' : 'rgba(200,90,50,0.45)',
                               }}
                               transition={{ type: 'spring', stiffness: 360, damping: 24 }}
                               style={{
@@ -1186,12 +1199,12 @@ export function LandingPage({
                                 width: 13,
                                 height: 13,
                                 borderRadius: 999,
-                                border: '2px solid #2e7d5b',
-                                boxShadow: isActive ? '0 0 0 6px rgba(46,125,91,0.12)' : 'none',
+                                border: '2px solid #c85a32',
+                                boxShadow: isActive ? '0 0 0 6px rgba(200,90,50,0.12)' : 'none',
                               }}
                             />
                             <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6, flexWrap: 'wrap' }}>
-                              <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11.5, color: isActive ? '#2e7d5b' : '#6b6a65', fontWeight: 600 }}>
+                              <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11.5, color: isActive ? '#c85a32' : '#6b6a65', fontWeight: 600 }}>
                                 {item.step} · {item.time}
                               </span>
                               <span
@@ -1200,8 +1213,8 @@ export function LandingPage({
                                   fontWeight: 600,
                                   padding: '2px 9px',
                                   borderRadius: 999,
-                                  background: isActive ? '#2e7d5b' : '#e6f1eb',
-                                  color: isActive ? '#ffffff' : '#256b4c',
+                                  background: isActive ? '#c85a32' : '#fceee5',
+                                  color: isActive ? '#ffffff' : '#9e411f',
                                   transition: 'all 0.2s ease',
                                 }}
                               >
@@ -1234,8 +1247,8 @@ export function LandingPage({
                         position: 'relative',
                         minHeight: 370,
                         borderRadius: 24,
-                        background: 'radial-gradient(circle at 75% 22%, #e6f1eb 0%, #ffffff 70%)',
-                        border: '1px solid rgba(46,125,91,0.16)',
+                        background: 'radial-gradient(circle at 75% 22%, #fceee5 0%, #ffffff 70%)',
+                        border: '1px solid rgba(200,90,50,0.16)',
                         padding: '28px 26px 26px',
                         boxShadow: '0 24px 50px -30px rgba(30,45,35,0.28)',
                         overflow: 'hidden',
@@ -1251,7 +1264,7 @@ export function LandingPage({
                               width: 34,
                               height: 34,
                               borderRadius: 10,
-                              background: '#2e7d5b',
+                              background: '#c85a32',
                               color: '#ffffff',
                               display: 'grid',
                               placeItems: 'center',
@@ -1259,7 +1272,7 @@ export function LandingPage({
                           >
                             <StageIcon size={16} />
                           </span>
-                          <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11.5, color: '#256b4c', fontWeight: 600 }}>
+                          <span style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11.5, color: '#9e411f', fontWeight: 600 }}>
                             {stage.time} · {stage.chip}
                           </span>
                         </div>
@@ -1279,7 +1292,7 @@ export function LandingPage({
                           <div style={{ display: 'flex', flexDirection: 'column', gap: 9, maxWidth: 260 }}>
                             {stage.readoutLines.map((line) => (
                               <div key={line} style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13.5, color: '#504e49', lineHeight: 1.45 }}>
-                                <CheckCircle2 size={15} style={{ color: '#2e7d5b', flexShrink: 0, marginTop: 2 }} />
+                                <CheckCircle2 size={15} style={{ color: '#c85a32', flexShrink: 0, marginTop: 2 }} />
                                 <span>{line}</span>
                               </div>
                             ))}
@@ -1319,7 +1332,10 @@ export function LandingPage({
                             key={s.step}
                             type="button"
                             aria-label={`Jump to ${s.time}`}
-                            onClick={() => setActiveDayStage(idx)}
+                            onClick={() => {
+                              playSound('click')
+                              setActiveDayStage(idx)
+                            }}
                             style={{
                               width: idx === activeDayStage ? 26 : 8,
                               height: 6,
@@ -1327,7 +1343,7 @@ export function LandingPage({
                               border: 'none',
                               padding: 0,
                               cursor: 'pointer',
-                              background: idx === activeDayStage ? '#2e7d5b' : 'rgba(46,125,91,0.22)',
+                              background: idx === activeDayStage ? '#c85a32' : 'rgba(200,90,50,0.22)',
                               transition: 'all 0.25s ease',
                             }}
                           />
@@ -1350,7 +1366,7 @@ export function LandingPage({
                   key={card.label}
                   className={idx === 0 ? 'py-4 lg:pr-8 lg:py-2' : 'py-4 lg:px-8 lg:py-2'}
                 >
-                  <div style={{ fontFamily: '"Source Serif 4", Georgia, serif', fontSize: 44, fontWeight: 400, color: '#2e7d5b', lineHeight: 1.05, marginBottom: 8, letterSpacing: '-0.02em' }}>
+                  <div style={{ fontFamily: '"Source Serif 4", Georgia, serif', fontSize: 44, fontWeight: 400, color: '#c85a32', lineHeight: 1.05, marginBottom: 8, letterSpacing: '-0.02em' }}>
                     {card.value}
                   </div>
                   <div style={{ fontSize: 15, fontWeight: 600, color: '#37352f', marginBottom: 4 }}>{card.label}</div>
@@ -1362,11 +1378,11 @@ export function LandingPage({
         </section>
 
         {/* SECURITY: OPEN EDITORIAL STRIP LEADING INTO MEADOW SKY */}
-        <section id="security" style={{ background: '#f5f9f4' }}>
+        <section id="security" style={{ background: '#fbf7f2' }}>
           <div style={{ maxWidth: 1200, margin: '0 auto', padding: '88px 24px 64px' }}>
             <div
               style={{
-                borderTop: '1px solid rgba(46,125,91,0.18)',
+                borderTop: '1px solid rgba(200,90,50,0.18)',
                 paddingTop: 44,
                 display: 'grid',
                 gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))',
@@ -1382,8 +1398,8 @@ export function LandingPage({
                     gap: 6,
                     fontSize: 12,
                     fontWeight: 600,
-                    color: '#256b4c',
-                    background: '#e6f1eb',
+                    color: '#9e411f',
+                    background: '#fceee5',
                     padding: '4px 10px',
                     borderRadius: 999,
                     marginBottom: 12,
@@ -1406,7 +1422,10 @@ export function LandingPage({
                         key={peepIdx}
                         type="button"
                         aria-label={`Security assurance ${idx + 1}`}
-                        onClick={() => setActiveSecBadge(idx)}
+                        onClick={() => {
+                          playSound('click')
+                          setActiveSecBadge(idx)
+                        }}
                         onMouseEnter={() => setActiveSecBadge(idx)}
                         animate={{
                           y: activeSecBadge === idx ? -5 : [0, -3, 0],
@@ -1420,8 +1439,8 @@ export function LandingPage({
                           width: 44,
                           height: 44,
                           borderRadius: '50%',
-                          background: activeSecBadge === idx ? '#e6f1eb' : '#f5f9f4',
-                          border: activeSecBadge === idx ? '2px solid #2e7d5b' : '2px solid #ffffff',
+                          background: activeSecBadge === idx ? '#fceee5' : '#fbf7f2',
+                          border: activeSecBadge === idx ? '2px solid #c85a32' : '2px solid #ffffff',
                           boxShadow: '0 6px 14px -8px rgba(30,40,35,0.28)',
                           overflow: 'hidden',
                           marginLeft: idx === 0 ? 0 : -10,
@@ -1445,7 +1464,7 @@ export function LandingPage({
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, y: -4 }}
                       transition={{ duration: 0.2 }}
-                      style={{ fontSize: 12.5, fontWeight: 600, color: '#256b4c', background: '#e6f1eb', padding: '5px 12px', borderRadius: 999 }}
+                      style={{ fontSize: 12.5, fontWeight: 600, color: '#9e411f', background: '#fceee5', padding: '5px 12px', borderRadius: 999 }}
                     >
                       {SECURITY_QUOTES[activeSecBadge]}
                     </motion.span>
@@ -1457,7 +1476,7 @@ export function LandingPage({
                   'One-click disconnect and full data revocation anytime',
                 ].map((line) => (
                   <div key={line} style={{ display: 'flex', alignItems: 'center', gap: 10, fontSize: 14.5, color: '#37352f' }}>
-                    <span style={{ width: 24, height: 24, borderRadius: 999, background: '#e6f1eb', color: '#2e7d5b', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
+                    <span style={{ width: 24, height: 24, borderRadius: 999, background: '#fceee5', color: '#c85a32', display: 'grid', placeItems: 'center', flexShrink: 0 }}>
                       <Check size={14} />
                     </span>
                     {line}
@@ -1509,6 +1528,7 @@ export function LandingPage({
                   href: '#guide',
                   onClick: (e) => {
                     e.preventDefault()
+                    playSound('modalOpen')
                     setDocsOpen(true)
                   },
                 },
@@ -1559,16 +1579,16 @@ export function LandingPage({
               },
             },
           ]}
-          preset="meadow"
+          preset="golden"
           palette={{
-            sky: ['#f5f9f4', '#e8efe4'],
-            haze: '#dfe8da',
-            glow: '#fffbef',
-            ground: '#22301b',
-            ink: '#1e241c',
-            sub: '#4d574a',
+            sky: ['#fbf7f2', '#f1dcc0'],
+            haze: '#ebd5b8',
+            glow: '#ffe2b0',
+            ground: '#221a13',
+            ink: '#1c1917',
+            sub: '#57534e',
             pill: '#ffffff',
-            pillInk: '#1e241c',
+            pillInk: '#1c1917',
           }}
           height="920px"
           heroHeight="clamp(440px, 60svh, 620px)"
@@ -1580,7 +1600,10 @@ export function LandingPage({
         {docsOpen && (
           <div
             role="presentation"
-            onMouseDown={() => setDocsOpen(false)}
+            onMouseDown={() => {
+              playSound('modalClose')
+              setDocsOpen(false)
+            }}
             style={{
               position: 'fixed',
               inset: 0,
@@ -1615,7 +1638,10 @@ export function LandingPage({
                 </div>
                 <button
                   type="button"
-                  onClick={() => setDocsOpen(false)}
+                  onClick={() => {
+                    playSound('modalClose')
+                    setDocsOpen(false)
+                  }}
                   aria-label="Close guide"
                   style={{ background: 'none', border: 'none', color: '#6b6a65', cursor: 'pointer' }}
                 >
@@ -1624,13 +1650,13 @@ export function LandingPage({
               </div>
               <div style={{ padding: 24, display: 'flex', flexDirection: 'column', gap: 16, fontSize: 14, color: '#504e49', lineHeight: 1.65 }}>
                 <div>
-                  <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, color: '#2e7d5b', marginBottom: 4 }}>1. CLEAN & TRIAGE AUTOMATICALLY</div>
+                  <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, color: '#c85a32', marginBottom: 4 }}>1. CLEAN & TRIAGE AUTOMATICALLY</div>
                   <p>
                     Sign in with Google OAuth 2.0 to connect your Gmail and Google Calendar. Incoming noise is cleared cleanly, urgent threads are surfaced with clear reasons, and action items become tracked tasks.
                   </p>
                 </div>
                 <div>
-                  <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, color: '#2e7d5b', marginBottom: 4 }}>2. AI COPILOT & TWO-WAY CALENDAR</div>
+                  <div style={{ fontFamily: '"JetBrains Mono", monospace', fontSize: 11, color: '#c85a32', marginBottom: 4 }}>2. AI COPILOT & TWO-WAY CALENDAR</div>
                   <p>
                     Ask the MailMind AI Copilot to clean promotions, summarize urgent mail, reply in your preferred tone, or schedule Google Calendar events kept in live sync.
                   </p>
@@ -1653,7 +1679,7 @@ export function LandingPage({
                       padding: '0 16px',
                       borderRadius: 10,
                       border: 'none',
-                      background: '#2e7d5b',
+                      background: '#c85a32',
                       color: '#ffffff',
                       fontSize: 13.5,
                       fontWeight: 600,

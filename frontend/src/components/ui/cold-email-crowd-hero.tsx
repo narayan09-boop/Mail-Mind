@@ -5,6 +5,7 @@
    comes back. Based on the Reachable Open Peeps crowd + canvas beams hero. */
 import { useEffect, useRef, type ReactNode } from "react";
 import { animate, stagger } from "motion";
+import { playSound } from "../../utils/sounds";
 
 /* Open Peeps (CC0) crowd + default mark assets */
 const ASSET = (id: string) =>
@@ -92,7 +93,7 @@ const DEFAULT_DATA: Reach[] = [
 
 const CSS = `
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..600;1,8..60,400..600&display=swap');
-.rch{--base:#f5f9f4;--c1:#b5d98c;--c2:#8cc5a6;--c3:#c6e4f1;--c4:#eef5e2;--ac:46,125,91;--route2:#256b4c;--tint:#e6f1eb;--rline:#cfe4d8;--route:rgb(var(--ac));--panel:#fff;--ink:#37352f;--ink2:#504e49;--muted:#6b6a65}
+.rch{--base:#fbf7f2;--c1:#f5cba7;--c2:#ea9e78;--c3:#c3d4ea;--c4:#faecd8;--ac:200,90,50;--route2:#9e411f;--tint:#fceee5;--rline:#f2d5c4;--route:rgb(var(--ac));--panel:#fff;--ink:#1c1917;--ink2:#44403c;--muted:#6b645c}
 .rch,.rch *{box-sizing:border-box}
 .rch{position:relative;width:100%;height:100vh;min-height:944px;overflow:hidden;background:var(--base);color:var(--ink);font-family:Inter,ui-sans-serif,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
 .rch a{color:inherit;text-decoration:none}
@@ -162,7 +163,7 @@ const CSS = `
 .rch .tbox.reply{font-weight:500}
 .rch .tg{display:inline-flex;align-items:center;height:22px;padding:0 7px;border-radius:6px;font-size:12px;font-weight:500}
 .rch .tg.caution{color:#7a5a12;background:#fbf3db}
-.rch .tg.route{color:rgb(28,107,58);background:rgb(219,237,219)}
+.rch .tg.route{color:#9e411f;background:#fceee5}
 .rch .tg.plain{color:rgb(75,74,71);background:rgb(239,239,237)}
 @media (max-width: 900px){
   .rch .links{display:none}
@@ -819,11 +820,18 @@ export function ColdEmailCrowdHero({
           <nav className="links">
             {navLinks.map((item) =>
               item.onClick ? (
-                <button key={item.label} type="button" onClick={item.onClick}>
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => {
+                    playSound("click");
+                    item.onClick?.();
+                  }}
+                >
                   {item.label}
                 </button>
               ) : (
-                <a key={item.label} href={item.href || "#"}>
+                <a key={item.label} href={item.href || "#"} onClick={() => playSound("click")}>
                   {item.label}
                 </a>
               )
@@ -831,18 +839,28 @@ export function ColdEmailCrowdHero({
           </nav>
           <div className="acts">
             {onSignIn ? (
-              <button type="button" className="btn ghost" onClick={onSignIn}>
+              <button
+                type="button"
+                className="btn ghost"
+                onClick={() => {
+                  playSound("click");
+                  onSignIn();
+                }}
+              >
                 {signInLabel}
               </button>
             ) : (
-              <a className="btn ghost" href="#product" onClick={(e) => { if (onPrimaryCta) { e.preventDefault(); onPrimaryCta(); } }}>
+              <a className="btn ghost" href="#product" onClick={(e) => { playSound("click"); if (onPrimaryCta) { e.preventDefault(); onPrimaryCta(); } }}>
                 {signInLabel}
               </a>
             )}
             <button
               type="button"
               className="btn pri"
-              onClick={onPrimaryCta}
+              onClick={() => {
+                playSound("button");
+                onPrimaryCta?.();
+              }}
               disabled={primaryLoading}
             >
               {primaryLoading ? "Connecting…" : navCtaLabel ?? primaryCtaLabel.split("—")[0].trim()}
@@ -886,12 +904,22 @@ export function ColdEmailCrowdHero({
           <button
             type="button"
             className="btn pri"
-            onClick={onPrimaryCta}
+            onClick={() => {
+              playSound("button");
+              onPrimaryCta?.();
+            }}
             disabled={primaryLoading}
           >
             {primaryLoading ? "Connecting to Google…" : primaryCtaLabel}
           </button>
-          <button type="button" className="btn" onClick={onSecondaryCta}>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              playSound("click");
+              onSecondaryCta?.();
+            }}
+          >
             {secondaryCtaLabel}
           </button>
         </div>

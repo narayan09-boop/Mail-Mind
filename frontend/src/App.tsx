@@ -15,9 +15,12 @@ import {
   Settings as SettingsIcon,
   Sparkles,
   Sun,
+  Volume2,
+  VolumeX,
   X,
   Zap,
 } from 'lucide-react'
+import { isSoundEnabled, playSound, setSoundEnabled } from './utils/sounds'
 import { AgentCopilot } from './components/AgentCopilot'
 import { AnalyticsView } from './components/AnalyticsView'
 import { MailMindLogo } from './components/BrandSystem'
@@ -971,24 +974,32 @@ function InboxPage({
   }, [filtered, selected])
 
   const handlePatchEmail = async (emailId: string, patch: { is_unread?: boolean; is_starred?: boolean; is_archived?: boolean; category?: string; priority?: string }, msg?: string) => {
+    if (patch.is_starred === true) playSound('star')
+    else if (patch.is_starred === false) playSound('unstar')
+    else if (patch.is_archived !== undefined) playSound('archive')
+    else if (patch.is_unread !== undefined) playSound('markRead')
+    else playSound('click')
     onOptimisticPatch?.(emailId, patch)
     if (msg) toast(msg)
     try {
       await api.updateEmail(emailId, patch)
       await onRefreshAll()
     } catch (err: any) {
+      playSound('error')
       await onRefreshAll().catch(() => {})
       toast(err.message || 'Update failed')
     }
   }
 
   const handleDeleteEmail = async (emailId: string) => {
+    playSound('delete')
     onOptimisticDelete?.(emailId)
     toast('Email moved to trash')
     try {
       await api.deleteEmail(emailId, false)
       await onRefreshAll()
     } catch (err: any) {
+      playSound('error')
       await onRefreshAll().catch(() => {})
       toast(err.message || 'Delete failed')
     }
@@ -1000,8 +1011,20 @@ function InboxPage({
       const res = await api.bulkEmails(selectedIds, action)
       setSelectedIds([])
       await onRefreshAll()
+      playSound(
+        action === 'archive'
+          ? 'archive'
+          : action === 'mark_read'
+            ? 'markRead'
+            : action === 'star'
+              ? 'star'
+              : action === 'delete'
+                ? 'delete'
+                : 'click',
+      )
       toast(`Applied '${action}' to ${res.affected_count} email(s)`)
     } catch (err: any) {
+      playSound('error')
       toast(err.message || 'Bulk action failed')
     }
   }
@@ -1600,10 +1623,12 @@ function ReplyComposer({
           thread_id: mail.gmailThreadId,
         })
       }
+      playSound('send')
       toast(`Reply sent to ${mail.senderEmail}`)
       await onRefreshAll()
       onClose()
     } catch (err: any) {
+      playSound('error')
       toast(err.message || 'Failed to send reply')
     } finally {
       setIsSending(false)
@@ -2903,6 +2928,7 @@ export default function App() {
   const [composeModal, setComposeModal] = useState<{ open: boolean; prefill?: { to?: string; subject?: string; body?: string } | null }>({ open: false })
 
   const [toastMessage, setToastMessage] = useState('')
+  const [soundEnabled, setSoundEnabledState] = useState(() => isSoundEnabled())
   const [calendarError, setCalendarError] = useState('')
   const [isSyncing, setIsSyncing] = useState(false)
   const [isRefreshingBriefing, setIsRefreshingBriefing] = useState(false)
@@ -3007,6 +3033,7 @@ export default function App() {
   )
 
   const navigateCorbel = useCallback((nextPage: Page) => {
+    playSound(nextPage === 'agent' ? 'miloWake' : 'tab')
     setPage(nextPage)
     setBellOpen(false)
     setMoreMenu(false)
@@ -3244,8 +3271,10 @@ export default function App() {
         status: nextCompleted ? 'completed' : 'pending',
       })
       await refreshAllData()
+      playSound(nextCompleted ? 'taskComplete' : 'taskReopen')
       setToastMessage(nextCompleted ? 'Task marked complete' : 'Task reopened')
     } catch (err: any) {
+      playSound('error')
       setToastMessage(err.message || 'Failed to update task')
     }
   }
@@ -3254,14 +3283,17 @@ export default function App() {
     try {
       if (taskModal.editing) {
         await api.updateTask(taskModal.editing.id, data)
+        playSound('click')
         setToastMessage('Task updated')
       } else {
         await api.createTask(data)
+        playSound('taskComplete')
         setToastMessage('Task created')
       }
       setTaskModal({ open: false })
       await refreshAllData()
     } catch (err: any) {
+      playSound('error')
       setToastMessage(err.message || 'Failed to save task')
     }
   }
@@ -3270,8 +3302,10 @@ export default function App() {
     try {
       await api.deleteTask(taskId)
       await refreshAllData()
+      playSound('delete')
       setToastMessage('Task deleted')
     } catch (err: any) {
+      playSound('error')
       setToastMessage(err.message || 'Failed to delete task')
     }
   }
@@ -3280,14 +3314,17 @@ export default function App() {
     try {
       if (eventModal.editing) {
         await api.updateCalendarEvent(eventModal.editing.id, data)
+        playSound('calendarBook')
         setToastMessage('Calendar event updated')
       } else {
         const res = await api.createCalendarEvent(data)
+        playSound('calendarBook')
         setToastMessage(res?.event?.sync_warning ? 'Event saved locally (enable Google Calendar API for cloud sync)' : 'Calendar event created')
       }
       setEventModal({ open: false })
       await refreshAllData()
     } catch (err: any) {
+      playSound('error')
       setToastMessage(err.message || 'Failed to save calendar event')
     }
   }
@@ -3296,13 +3333,16 @@ export default function App() {
     try {
       await api.deleteCalendarEvent(eventId)
       await refreshAllData()
+      playSound('delete')
       setToastMessage('Event deleted')
     } catch (err: any) {
+      playSound('error')
       setToastMessage(err.message || 'Failed to delete event')
     }
   }
 
   const handleSyncAll = async () => {
+    playSound('syncStart')
     setIsSyncing(true)
     setToastMessage('Syncing Gmail & Calendar…')
     try {
@@ -3311,8 +3351,10 @@ export default function App() {
         api.syncCalendar().catch(() => null),
       ])
       await refreshAllData()
+      playSound('syncComplete')
       setToastMessage(mailRes.message || 'Workspace synced!')
     } catch (err: any) {
+      playSound('error')
       setToastMessage(err.message || 'Sync failed')
     } finally {
       setIsSyncing(false)
@@ -3320,13 +3362,16 @@ export default function App() {
   }
 
   const handleSyncCalendar = async () => {
+    playSound('syncStart')
     setIsSyncing(true)
     setCalendarError('')
     try {
       const res = await api.syncCalendar()
       await refreshAllData()
+      playSound('calendarBook')
       setToastMessage(`Calendar synced (${res.synced_count || 0} events)`)
     } catch (err: any) {
+      playSound('error')
       const msg = err.message || 'Calendar sync failed'
       setCalendarError(msg)
       setToastMessage(msg)
@@ -3705,7 +3750,24 @@ export default function App() {
             <div className="flex items-center gap-2 justify-self-end">
               <button
                 type="button"
-                onClick={() => setSearch(true)}
+                onClick={() => {
+                  const next = !soundEnabled
+                  setSoundEnabled(next)
+                  setSoundEnabledState(next)
+                }}
+                className="cb-btn cb-btn-sm"
+                title={soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
+                aria-label={soundEnabled ? 'Mute sound effects' : 'Enable sound effects'}
+              >
+                {soundEnabled ? <Volume2 size={14} aria-hidden="true" /> : <VolumeX size={14} aria-hidden="true" />}
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  playSound('modalOpen')
+                  setSearch(true)
+                }}
                 className="cb-btn cb-btn-sm"
                 title="Search workspace (Ctrl/Cmd + K)"
                 aria-label="Search workspace"
@@ -3716,7 +3778,10 @@ export default function App() {
 
               <button
                 type="button"
-                onClick={() => setComposeModal({ open: true, prefill: null })}
+                onClick={() => {
+                  playSound('modalOpen')
+                  setComposeModal({ open: true, prefill: null })
+                }}
                 className="cb-btn cb-btn-ink cb-btn-sm"
               >
                 <Plus size={14} aria-hidden="true" />
@@ -4084,8 +4149,10 @@ export default function App() {
               const res = await api.composeEmail(payload)
               setComposeModal({ open: false })
               await refreshAllData()
+              playSound('send')
               setToastMessage(res.message || 'Email sent!')
             } catch (err: any) {
+              playSound('error')
               setToastMessage(err.message || 'Failed to send email')
             }
           }}

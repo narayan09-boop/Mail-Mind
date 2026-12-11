@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import { gsap } from "gsap"
+import { playSound } from "../../utils/sounds"
 
 /*
  * Prompt Composer: liquid-glass prompt box with typing placeholder, focus-area
@@ -203,6 +204,7 @@ export default function PromptComposer({
     if (disabled) return
     const text = prompt.trim()
     if (!text) {
+      playSound("error")
       setNudge(true)
       window.setTimeout(() => setNudge(false), 500)
       inputRef.current?.focus()
@@ -397,7 +399,17 @@ export default function PromptComposer({
             <div className="ppc-tools ppc-enter">
               <div className="ppc-chips" role="radiogroup" aria-label="Focus mode">
                 {platforms.map((p, i) => (
-                  <button key={p.label} type="button" role="radio" aria-checked={platform === i} className="ppc-chip" onClick={() => setPlatform(i)}>
+                  <button
+                    key={p.label}
+                    type="button"
+                    role="radio"
+                    aria-checked={platform === i}
+                    className="ppc-chip"
+                    onClick={() => {
+                      playSound("click")
+                      setPlatform(i)
+                    }}
+                  >
                     <PixelIcon name={p.icon} />
                     <span>{p.label}</span>
                   </button>
@@ -412,7 +424,10 @@ export default function PromptComposer({
                     aria-haspopup="menu"
                     aria-expanded={menuOpen}
                     aria-controls={ids.menu}
-                    onClick={() => setMenuOpen((o) => !o)}
+                    onClick={() => {
+                      playSound("click")
+                      setMenuOpen((o) => !o)
+                    }}
                   >
                     <PixelIcon name="bolt" />
                     <span>{models[model]}</span>
@@ -430,6 +445,7 @@ export default function PromptComposer({
                           aria-checked={model === i}
                           className="ppc-menu-item"
                           onClick={() => {
+                            playSound("click")
                             setModel(i)
                             setMenuOpen(false)
                             modelBtnRef.current?.focus()

@@ -18,6 +18,7 @@ import {
   X,
 } from "lucide-react";
 import { api } from "../services/api";
+import { playSound } from "../utils/sounds";
 import type { CalendarEvent } from "../types";
 import { CorbelSegmented } from "./CorbelWorkspace";
 import { FormattedMarkdown } from "./FormattedMarkdown";
@@ -261,6 +262,7 @@ export function InteractiveCalendar({
   const runAiCalendarCommand = async (rawPrompt?: string) => {
     const promptText = (rawPrompt ?? aiPrompt).trim();
     if (!promptText || aiBusy) return;
+    playSound("send");
     setAiBusy(true);
     setAiReply(null);
     if (!rawPrompt) setAiPrompt("");
@@ -276,8 +278,10 @@ export function InteractiveCalendar({
       setAiReply(res.content || "Done.");
       await onSilentSync();
       setLastSyncedAt(new Date());
+      playSound("calendarBook");
       toast?.("Calendar updated via AI Assistant");
     } catch (err: any) {
+      playSound("error");
       setAiReply(err.message || "Could not complete AI calendar command.");
     } finally {
       setAiBusy(false);
@@ -306,7 +310,10 @@ export function InteractiveCalendar({
               { id: "agenda", label: "Agenda" },
             ]}
             value={viewMode}
-            onChange={setViewMode}
+            onChange={(next) => {
+              playSound("tab");
+              setViewMode(next);
+            }}
           />
 
           {viewMode !== "agenda" && (

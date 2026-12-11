@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, BellRing, Check, MessageCircle, RefreshCw, Sparkles, X } from 'lucide-react'
 import miloAvatarImg from '../assets/milo-avatar.png'
+import { playSound } from '../utils/sounds'
 import type { Draft, Mail as MailType, Task } from '../types'
 
 // Signature avatar for Milo across Landing Page, Copilot, and Workspace
@@ -200,6 +201,7 @@ export function MiloCompanionDock({
   const handleSendQuick = () => {
     const q = quickText.trim()
     if (!q) return
+    playSound('send')
     setQuickText('')
     setExpanded(false)
     onAskMilo(q)
@@ -355,7 +357,10 @@ export function MiloCompanionDock({
             >
               <button
                 type="button"
-                onClick={() => setExpanded(true)}
+                onClick={() => {
+                  playSound(criticalMails.length > 0 ? 'alert' : 'miloWake')
+                  setExpanded(true)
+                }}
                 className="flex min-w-0 items-center gap-1.5 text-left"
               >
                 {isSyncing ? (
@@ -381,7 +386,11 @@ export function MiloCompanionDock({
 
         <button
           type="button"
-          onClick={() => setExpanded((v) => !v)}
+          onClick={() => {
+            const next = !expanded
+            playSound(next ? (criticalMails.length > 0 ? 'alert' : 'miloWake') : 'modalClose')
+            setExpanded(next)
+          }}
           aria-label={expanded ? 'Close Milo companion' : 'Talk to Milo — your mail manager'}
           title="Meet Milo — your mail manager"
           className="group relative flex items-center gap-2 rounded-full bg-[var(--cb-glass-3)] p-1 pr-3 shadow-[var(--cb-shadow-pop)] backdrop-blur-md transition-transform hover:-translate-y-0.5 border border-[var(--cb-rim)]"

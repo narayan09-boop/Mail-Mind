@@ -3,6 +3,7 @@ import { Brain, Calendar, CheckSquare, MailCheck, Sparkles } from 'lucide-react'
 import { MiloOrb } from '@/components/ui/milo-orb'
 import PromptComposer, { type ComposerPlatform, type ComposerSubmit } from '@/components/ui/prompt-composer'
 import { api } from '../services/api'
+import { playSound } from '../utils/sounds'
 import type { AgentChatMessage, AgentMemoryItem, AgentMemoryResponse, AgentPendingAction, AgentSession, AgentStatus } from '../types'
 import { FormattedMarkdown as FormattedResponse } from './FormattedMarkdown'
 import { MiloAvatar } from './MiloMascot'
@@ -158,10 +159,18 @@ export function AgentCopilot({
       }
       setMessages((prev) => [...prev, optimisticUser])
       setLoading(true)
+      playSound('send')
 
       try {
         const reply = await api.agentChat(payloadText, sessionId)
         setMessages((prev) => [...prev, reply])
+        if (reply.pending_actions && reply.pending_actions.length > 0) {
+          playSound('confirmPrompt')
+        } else if (reply.memory_meta?.saved_facts && reply.memory_meta.saved_facts.length > 0) {
+          playSound('memorySave')
+        } else {
+          playSound('receive')
+        }
         api.getAgentSessions().then((r) => setSessions(r.sessions || [])).catch(() => {})
         api.getAgentStatus().then(setAgentStatus).catch(() => {})
         loadMemories(sessionId)
@@ -169,6 +178,7 @@ export function AgentCopilot({
           await onMutated(reply.mutated_resources)
         }
       } catch (err: any) {
+        playSound('error')
         toast(err.message || 'Assistant request failed')
         setMessages((prev) => [
           ...prev,
@@ -198,6 +208,7 @@ export function AgentCopilot({
   }
 
   const handleNewChat = () => {
+    playSound('click')
     const nextId = `session_${Date.now()}`
     setSessionId(nextId)
     setMessages([])
@@ -210,8 +221,10 @@ export function AgentCopilot({
       setMessages([])
       api.getAgentSessions().then((r) => setSessions(r.sessions || [])).catch(() => {})
       loadMemories(sessionId)
+      playSound('delete')
       toast('Conversation cleared (long-term memory kept)')
     } catch {
+      playSound('error')
       toast('Failed to clear history')
     }
   }
@@ -224,8 +237,10 @@ export function AgentCopilot({
       await api.addAgentMemory(fact, 'preference')
       setNewMemoryFact('')
       await loadMemories(sessionId)
+      playSound('memorySave')
       toast('Saved to Milo Memory')
     } catch (err: any) {
+      playSound('error')
       toast(err.message || 'Could not save memory')
     } finally {
       setSavingMemory(false)
@@ -236,8 +251,10 @@ export function AgentCopilot({
     try {
       await api.deleteAgentMemory(id)
       setMemories((prev) => prev.filter((m) => m.id !== id))
+      playSound('memoryForget')
       toast('Memory forgotten')
     } catch {
+      playSound('error')
       toast('Failed to forget memory')
     }
   }
@@ -249,11 +266,13 @@ export function AgentCopilot({
     try {
       const res = await api.confirmAgentAction(action)
       setExecutedConfirmIds((prev) => ({ ...prev, [key]: true }))
+      playSound(action.type === 'bulk_delete' ? 'delete' : 'send')
       toast(res.result?.message || 'Action executed')
       if (res.mutated_resources?.length) {
         await onMutated(res.mutated_resources)
       }
     } catch (err: any) {
+      playSound('error')
       toast(err.message || 'Failed to execute action')
     } finally {
       setConfirmingKey(null)
@@ -562,7 +581,10 @@ export function AgentCopilot({
               <MiloOrb
                 size={mode === 'page' ? 112 : 84}
                 state={loading ? 'thinking' : 'idle'}
-                onClick={() => handleSend('Give me a quick executive briefing of my inbox, tasks, and calendar')}
+                onClick={() => {
+                  playSound('miloWake')
+                  handleSend('Give me a quick executive briefing of my inbox, tasks, and calendar')
+                }}
                 title="Click Milo to run a quick executive briefing"
               >
                 <MiloAvatar size={mode === 'page' ? 74 : 56} mood="calm" interactive={false} />
