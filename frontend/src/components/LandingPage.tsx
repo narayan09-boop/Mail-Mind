@@ -668,9 +668,9 @@ export function LandingPage({
                       height: 212,
                       borderRadius: '50%',
                       objectFit: 'cover',
-                      objectPosition: '50% 35%',
+                      objectPosition: '50% 50%',
                       display: 'block',
-                      background: '#1b3b2b',
+                      background: '#16171d',
                       border: '4px solid #ffffff',
                       boxShadow: '0 22px 46px -22px rgba(24,56,42,0.45)',
                     }}

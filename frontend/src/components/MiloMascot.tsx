@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import { ArrowRight, BellRing, Check, MessageCircle, RefreshCw, Sparkles, X } from 'lucide-react'
-import miloAvatarImg from '../assets/milo-avatar.jpg'
+import miloAvatarImg from '../assets/milo-avatar.png'
 import type { Draft, Mail as MailType, Task } from '../types'
 
-// Signature generated portrait avatar for Milo across Landing Page, Copilot, and Workspace
+// Signature avatar for Milo across Landing Page, Copilot, and Workspace
 export const MILO_AVATAR_URL = miloAvatarImg
 
 export type MiloMood = 'calm' | 'alert' | 'syncing' | 'busy'
@@ -66,7 +66,7 @@ export function MiloAvatar({
           width: '100%',
           height: '100%',
           borderRadius: '50%',
-          background: isAlert ? '#f8e1da' : '#e6f1eb',
+          background: '#16171d',
           border: `2px solid ${ringColor}`,
           overflow: 'hidden',
           boxShadow: '0 8px 20px -10px rgba(20,32,42,0.35)',
@@ -79,7 +79,7 @@ export function MiloAvatar({
             width: '100%',
             height: '100%',
             objectFit: 'cover',
-            objectPosition: '50% 35%',
+            objectPosition: '50% 50%',
             display: 'block',
           }}
         />
